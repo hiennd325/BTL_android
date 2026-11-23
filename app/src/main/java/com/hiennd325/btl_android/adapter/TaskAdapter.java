@@ -139,10 +139,23 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.TaskViewHolder
 
                     tvSubtaskTitle.setText(subtask.getTitle());
                     cbSubtask.setChecked(subtask.isCompleted());
-                    tvSubtaskTitle.setTextColor(ContextCompat.getColor(context, R.color.text_black));
+                    if (subtask.isCompleted()) {
+                        tvSubtaskTitle.setPaintFlags(tvSubtaskTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+                        tvSubtaskTitle.setTextColor(ContextCompat.getColor(context, R.color.text_gray));
+                    } else {
+                        tvSubtaskTitle.setPaintFlags(tvSubtaskTitle.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
+                        tvSubtaskTitle.setTextColor(ContextCompat.getColor(context, R.color.text_black));
+                    }
 
                     cbSubtask.setOnCheckedChangeListener((bv, checked) -> {
                         subtask.setCompleted(checked);
+                        if (checked) {
+                            tvSubtaskTitle.setPaintFlags(tvSubtaskTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+                            tvSubtaskTitle.setTextColor(ContextCompat.getColor(context, R.color.text_gray));
+                        } else {
+                            tvSubtaskTitle.setPaintFlags(tvSubtaskTitle.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
+                            tvSubtaskTitle.setTextColor(ContextCompat.getColor(context, R.color.text_black));
+                        }
                         dbHelper.updateSubtaskCompleted(subtask.getId(), checked);
                     });
 
@@ -161,8 +174,13 @@ public class TaskAdapter extends RecyclerView.Adapter<TaskAdapter.TaskViewHolder
         }
 
         private void updateTextStyle(boolean completed) {
-            // In template mockup, checked items keep clean text with checkmark icon
-            tvTitle.setTextColor(ContextCompat.getColor(context, R.color.text_black));
+            if (completed) {
+                tvTitle.setPaintFlags(tvTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
+                tvTitle.setTextColor(ContextCompat.getColor(context, R.color.text_gray));
+            } else {
+                tvTitle.setPaintFlags(tvTitle.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
+                tvTitle.setTextColor(ContextCompat.getColor(context, R.color.text_black));
+            }
         }
 
         private float dpToPx(float dp) {

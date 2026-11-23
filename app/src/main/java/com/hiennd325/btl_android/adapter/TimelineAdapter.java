@@ -30,7 +30,7 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
 
     private final Context context;
     private final List<Integer> hours = new ArrayList<>();
-    private final Map<Integer, Task> scheduledTasks = new HashMap<>();
+    private final Map<Integer, List<Task>> scheduledTasks = new HashMap<>();
     private final OnTimelineTaskClickListener listener;
 
     public TimelineAdapter(Context context, OnTimelineTaskClickListener listener) {
@@ -48,7 +48,12 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
         if (tasks != null) {
             for (Task t : tasks) {
                 if (t.getStartHour() >= 6 && t.getStartHour() <= 18) {
-                    scheduledTasks.put(t.getStartHour(), t);
+                    List<Task> list = scheduledTasks.get(t.getStartHour());
+                    if (list == null) {
+                        list = new ArrayList<>();
+                        scheduledTasks.put(t.getStartHour(), list);
+                    }
+                    list.add(t);
                 }
             }
         }
@@ -66,30 +71,37 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
     public void onBindViewHolder(@NonNull TimelineViewHolder holder, int position) {
         int hour = hours.get(position);
         holder.tvHourLabel.setText(String.format(Locale.US, "%d:00", hour));
+        holder.layoutEventsContainer.removeAllViews();
 
-        Task task = scheduledTasks.get(hour);
-        if (task != null) {
-            holder.cardEvent.setVisibility(View.VISIBLE);
-            holder.tvEventTitle.setText(task.getTitle());
-            holder.tvEventDuration.setText(task.getDurationHours() + "h");
+        List<Task> tasksAtHour = scheduledTasks.get(hour);
+        if (tasksAtHour != null && !tasksAtHour.isEmpty()) {
+            LayoutInflater inflater = LayoutInflater.from(context);
+            for (Task task : tasksAtHour) {
+                View eventView = inflater.inflate(R.layout.item_timeline_event, holder.layoutEventsContainer, false);
+                CardView cardEvent = eventView.findViewById(R.id.card_timeline_event);
+                View viewEventDot = eventView.findViewById(R.id.view_event_dot);
+                TextView tvEventTitle = eventView.findViewById(R.id.tv_event_title);
+                TextView tvEventDuration = eventView.findViewById(R.id.tv_event_duration);
 
-            Category cat = task.getCategory();
-            holder.cardEvent.setCardBackgroundColor(ContextCompat.getColor(context, cat.getCardBgColorRes()));
+                tvEventTitle.setText(task.getTitle());
+                tvEventDuration.setText(task.getDurationHours() + "h");
 
-            // Set dot color
-            GradientDrawable dotDrawable = new GradientDrawable();
-            dotDrawable.setShape(GradientDrawable.OVAL);
-            dotDrawable.setColor(ContextCompat.getColor(context, cat.getAccentColorRes()));
-            holder.viewEventDot.setBackground(dotDrawable);
+                Category cat = task.getCategory();
+                cardEvent.setCardBackgroundColor(ContextCompat.getColor(context, cat.getCardBgColorRes()));
 
-            holder.cardEvent.setOnClickListener(v -> {
-                if (listener != null) {
-                    listener.onTimelineTaskClick(task);
-                }
-            });
-        } else {
-            holder.cardEvent.setVisibility(View.GONE);
-            holder.cardEvent.setOnClickListener(null);
+                GradientDrawable dotDrawable = new GradientDrawable();
+                dotDrawable.setShape(GradientDrawable.OVAL);
+                dotDrawable.setColor(ContextCompat.getColor(context, cat.getAccentColorRes()));
+                viewEventDot.setBackground(dotDrawable);
+
+                cardEvent.setOnClickListener(v -> {
+                    if (listener != null) {
+                        listener.onTimelineTaskClick(task);
+                    }
+                });
+
+                holder.layoutEventsContainer.addView(eventView);
+            }
         }
     }
 
@@ -100,18 +112,12 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
 
     static class TimelineViewHolder extends RecyclerView.ViewHolder {
         TextView tvHourLabel;
-        CardView cardEvent;
-        View viewEventDot;
-        TextView tvEventTitle;
-        TextView tvEventDuration;
+        ViewGroup layoutEventsContainer;
 
         public TimelineViewHolder(@NonNull View itemView) {
             super(itemView);
             tvHourLabel = itemView.findViewById(R.id.tv_hour_label);
-            cardEvent = itemView.findViewById(R.id.card_timeline_event);
-            viewEventDot = itemView.findViewById(R.id.view_event_dot);
-            tvEventTitle = itemView.findViewById(R.id.tv_event_title);
-            tvEventDuration = itemView.findViewById(R.id.tv_event_duration);
+            layoutEventsContainer = itemView.findViewById(R.id.layout_events_container);
         }
     }
 }

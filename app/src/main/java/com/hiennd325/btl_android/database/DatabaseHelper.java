@@ -94,45 +94,69 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public long insertTask(Task task) {
         SQLiteDatabase db = getWritableDatabase();
-        ContentValues cv = new ContentValues();
-        cv.put(COL_TASK_TITLE, task.getTitle());
-        cv.put(COL_TASK_CATEGORY, task.getCategory().name());
-        cv.put(COL_TASK_DATE, task.getDate());
-        cv.put(COL_TASK_START_HOUR, task.getStartHour());
-        cv.put(COL_TASK_DURATION, task.getDurationHours());
-        cv.put(COL_TASK_COMPLETED, task.isCompleted() ? 1 : 0);
+        db.beginTransaction();
+        long id = -1;
+        try {
+            ContentValues cv = new ContentValues();
+            cv.put(COL_TASK_TITLE, task.getTitle());
+            cv.put(COL_TASK_CATEGORY, task.getCategory().name());
+            cv.put(COL_TASK_DATE, task.getDate());
+            cv.put(COL_TASK_START_HOUR, task.getStartHour());
+            cv.put(COL_TASK_DURATION, task.getDurationHours());
+            cv.put(COL_TASK_COMPLETED, task.isCompleted() ? 1 : 0);
 
-        long id = db.insert(TABLE_TASKS, null, cv);
-        task.setId(id);
+            id = db.insert(TABLE_TASKS, null, cv);
+            task.setId(id);
 
-        if (task.getSubtasks() != null) {
-            for (Subtask s : task.getSubtasks()) {
-                s.setTaskId(id);
-                insertSubtask(s);
+            if (task.getSubtasks() != null) {
+                for (Subtask s : task.getSubtasks()) {
+                    s.setTaskId(id);
+                    ContentValues scv = new ContentValues();
+                    scv.put(COL_SUBTASK_TASK_ID, s.getTaskId());
+                    scv.put(COL_SUBTASK_TITLE, s.getTitle());
+                    scv.put(COL_SUBTASK_COMPLETED, s.isCompleted() ? 1 : 0);
+                    long subId = db.insert(TABLE_SUBTASKS, null, scv);
+                    s.setId(subId);
+                }
             }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
         }
         return id;
     }
 
     public int updateTask(Task task) {
         SQLiteDatabase db = getWritableDatabase();
-        ContentValues cv = new ContentValues();
-        cv.put(COL_TASK_TITLE, task.getTitle());
-        cv.put(COL_TASK_CATEGORY, task.getCategory().name());
-        cv.put(COL_TASK_DATE, task.getDate());
-        cv.put(COL_TASK_START_HOUR, task.getStartHour());
-        cv.put(COL_TASK_DURATION, task.getDurationHours());
-        cv.put(COL_TASK_COMPLETED, task.isCompleted() ? 1 : 0);
+        db.beginTransaction();
+        int rows = 0;
+        try {
+            ContentValues cv = new ContentValues();
+            cv.put(COL_TASK_TITLE, task.getTitle());
+            cv.put(COL_TASK_CATEGORY, task.getCategory().name());
+            cv.put(COL_TASK_DATE, task.getDate());
+            cv.put(COL_TASK_START_HOUR, task.getStartHour());
+            cv.put(COL_TASK_DURATION, task.getDurationHours());
+            cv.put(COL_TASK_COMPLETED, task.isCompleted() ? 1 : 0);
 
-        int rows = db.update(TABLE_TASKS, cv, COL_TASK_ID + " = ?", new String[]{String.valueOf(task.getId())});
+            rows = db.update(TABLE_TASKS, cv, COL_TASK_ID + " = ?", new String[]{String.valueOf(task.getId())});
 
-        // Replace subtasks
-        db.delete(TABLE_SUBTASKS, COL_SUBTASK_TASK_ID + " = ?", new String[]{String.valueOf(task.getId())});
-        if (task.getSubtasks() != null) {
-            for (Subtask s : task.getSubtasks()) {
-                s.setTaskId(task.getId());
-                insertSubtask(s);
+            // Replace subtasks
+            db.delete(TABLE_SUBTASKS, COL_SUBTASK_TASK_ID + " = ?", new String[]{String.valueOf(task.getId())});
+            if (task.getSubtasks() != null) {
+                for (Subtask s : task.getSubtasks()) {
+                    s.setTaskId(task.getId());
+                    ContentValues scv = new ContentValues();
+                    scv.put(COL_SUBTASK_TASK_ID, s.getTaskId());
+                    scv.put(COL_SUBTASK_TITLE, s.getTitle());
+                    scv.put(COL_SUBTASK_COMPLETED, s.isCompleted() ? 1 : 0);
+                    long subId = db.insert(TABLE_SUBTASKS, null, scv);
+                    s.setId(subId);
+                }
             }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
         }
         return rows;
     }

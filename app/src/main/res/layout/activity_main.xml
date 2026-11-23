@@ -21,8 +21,8 @@
         android:layout_gravity="bottom"
         android:background="@color/background_white"
         app:elevation="8dp"
-        app:itemIconTint="@color/primary_dark"
-        app:itemTextColor="@color/primary_dark"
+        app:itemIconTint="@color/bottom_nav_color"
+        app:itemTextColor="@color/bottom_nav_color"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_menu" />
 

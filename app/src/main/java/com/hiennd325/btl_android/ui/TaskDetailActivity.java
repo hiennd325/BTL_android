@@ -1,5 +1,6 @@
 package com.hiennd325.btl_android.ui;
 
+import android.app.DatePickerDialog;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -24,8 +25,10 @@ import com.hiennd325.btl_android.model.Category;
 import com.hiennd325.btl_android.model.Subtask;
 import com.hiennd325.btl_android.model.Task;
 
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -41,6 +44,7 @@ public class TaskDetailActivity extends AppCompatActivity {
     private Chip chipMental;
     private Chip chipOthers;
 
+    private TextView tvTaskDate;
     private Spinner spinnerStartHour;
     private Spinner spinnerDuration;
 
@@ -52,6 +56,9 @@ public class TaskDetailActivity extends AppCompatActivity {
     private long taskId = -1;
     private Task currentTask;
     private final List<Subtask> currentSubtasks = new ArrayList<>();
+    private String selectedDate;
+    private final SimpleDateFormat dbFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+    private final SimpleDateFormat displayDateFormat = new SimpleDateFormat("EEE, d MMM yyyy", Locale.US);
 
     private final String[] hourLabels = {
             "No time schedule",
@@ -94,12 +101,48 @@ public class TaskDetailActivity extends AppCompatActivity {
         chipMental = findViewById(R.id.chip_mental);
         chipOthers = findViewById(R.id.chip_others);
 
+        tvTaskDate = findViewById(R.id.tv_task_date);
         spinnerStartHour = findViewById(R.id.spinner_start_hour);
         spinnerDuration = findViewById(R.id.spinner_duration);
 
         layoutDetailSubtasks = findViewById(R.id.layout_detail_subtasks);
         btnAddSubtaskRow = findViewById(R.id.btn_add_subtask_row);
         btnSave = findViewById(R.id.btn_save);
+
+        selectedDate = getIntent().getStringExtra("INITIAL_DATE");
+        if (selectedDate == null) {
+            selectedDate = dbFormat.format(new Date());
+        }
+        updateDateDisplay();
+    }
+
+    private void updateDateDisplay() {
+        try {
+            Date d = dbFormat.parse(selectedDate);
+            if (d != null) {
+                tvTaskDate.setText(displayDateFormat.format(d));
+            } else {
+                tvTaskDate.setText(selectedDate);
+            }
+        } catch (ParseException e) {
+            tvTaskDate.setText(selectedDate);
+        }
+    }
+
+    private void showDatePicker() {
+        Calendar cal = Calendar.getInstance();
+        try {
+            Date d = dbFormat.parse(selectedDate);
+            if (d != null) cal.setTime(d);
+        } catch (ParseException ignored) {}
+
+        DatePickerDialog dialog = new DatePickerDialog(this, (view, year, month, dayOfMonth) -> {
+            Calendar selected = Calendar.getInstance();
+            selected.set(year, month, dayOfMonth);
+            selectedDate = dbFormat.format(selected.getTime());
+            updateDateDisplay();
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
+        dialog.show();
     }
 
     private void setupSpinners() {
@@ -114,6 +157,7 @@ public class TaskDetailActivity extends AppCompatActivity {
 
     private void setupListeners() {
         btnClose.setOnClickListener(v -> finish());
+        tvTaskDate.setOnClickListener(v -> showDatePicker());
 
         btnDeleteTask.setOnClickListener(v -> {
             new AlertDialog.Builder(this)
@@ -145,6 +189,10 @@ public class TaskDetailActivity extends AppCompatActivity {
         if (currentTask != null) {
             btnDeleteTask.setVisibility(View.VISIBLE);
             etTaskTitle.setText(currentTask.getTitle());
+            if (currentTask.getDate() != null) {
+                selectedDate = currentTask.getDate();
+                updateDateDisplay();
+            }
 
             // Select category
             switch (currentTask.getCategory()) {
@@ -253,11 +301,7 @@ public class TaskDetailActivity extends AppCompatActivity {
 
         int startHour = hourValues[spinnerStartHour.getSelectedItemPosition()];
         int duration = durationValues[spinnerDuration.getSelectedItemPosition()];
-
-        SimpleDateFormat dbFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        String dateStr = (currentTask != null && currentTask.getDate() != null)
-                ? currentTask.getDate()
-                : dbFormat.format(new Date());
+        String dateStr = selectedDate;
 
         if (currentTask == null) {
             // New task
@@ -269,6 +313,7 @@ public class TaskDetailActivity extends AppCompatActivity {
             // Update existing
             currentTask.setTitle(title);
             currentTask.setCategory(category);
+            currentTask.setDate(dateStr);
             currentTask.setStartHour(startHour);
             currentTask.setDurationHours(duration);
             currentTask.setSubtasks(currentSubtasks);

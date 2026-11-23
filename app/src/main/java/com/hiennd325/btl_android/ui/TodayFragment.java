@@ -20,6 +20,8 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.snackbar.Snackbar;
+
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.adapter.TaskAdapter;
 import com.hiennd325.btl_android.database.DatabaseHelper;
@@ -40,6 +42,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private TextView tvCatMentalCount;
     private TextView tvCatOthersCount;
     private TextView tvFilterStatus;
+    private TextView tvEmptyTasks;
 
     private CardView cardHealth;
     private CardView cardWork;
@@ -83,6 +86,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         tvCatMentalCount = view.findViewById(R.id.tv_cat_mental_count);
         tvCatOthersCount = view.findViewById(R.id.tv_cat_others_count);
         tvFilterStatus = view.findViewById(R.id.tv_filter_status);
+        tvEmptyTasks = view.findViewById(R.id.tv_empty_tasks);
 
         cardHealth = view.findViewById(R.id.card_health);
         cardWork = view.findViewById(R.id.card_work);
@@ -116,12 +120,44 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         List<Task> tasks = dbHelper.getTasks(currentDate, selectedCategoryFilter);
         taskAdapter.setTasks(tasks);
 
+        if (tasks.isEmpty()) {
+            tvEmptyTasks.setVisibility(View.VISIBLE);
+        } else {
+            tvEmptyTasks.setVisibility(View.GONE);
+        }
+
+        updateCategoryCardHighlights();
+
         if (selectedCategoryFilter != null) {
             tvFilterStatus.setVisibility(View.VISIBLE);
             tvFilterStatus.setText("Filtered by: " + selectedCategoryFilter.getDisplayName() + " (tap card to clear)");
         } else {
             tvFilterStatus.setVisibility(View.GONE);
         }
+    }
+
+    private void updateCategoryCardHighlights() {
+        highlightCard(cardHealth, selectedCategoryFilter == Category.HEALTH);
+        highlightCard(cardWork, selectedCategoryFilter == Category.WORK);
+        highlightCard(cardMental, selectedCategoryFilter == Category.MENTAL_HEALTH);
+        highlightCard(cardOthers, selectedCategoryFilter == Category.OTHERS);
+    }
+
+    private void highlightCard(CardView card, boolean isSelected) {
+        if (isSelected) {
+            card.setCardElevation(dpToPx(6));
+            card.setAlpha(1.0f);
+        } else if (selectedCategoryFilter != null) {
+            card.setCardElevation(0f);
+            card.setAlpha(0.5f);
+        } else {
+            card.setCardElevation(0f);
+            card.setAlpha(1.0f);
+        }
+    }
+
+    private float dpToPx(float dp) {
+        return dp * getResources().getDisplayMetrics().density;
     }
 
     private void setupCategoryClickListeners() {
@@ -152,8 +188,18 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
             @Override
             public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
                 int position = viewHolder.getAdapterPosition();
+                Task deletedTask = taskAdapter.getTaskAt(position);
+                if (deletedTask == null) return;
+
                 taskAdapter.removeTaskAt(position);
                 loadData(); // Update counts
+
+                Snackbar.make(rvTasks, "Task deleted", Snackbar.LENGTH_LONG)
+                        .setAction("Undo", v -> {
+                            dbHelper.insertTask(deletedTask);
+                            loadData();
+                        })
+                        .show();
             }
 
             @Override
