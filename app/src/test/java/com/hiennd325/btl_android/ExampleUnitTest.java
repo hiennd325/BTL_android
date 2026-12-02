@@ -33,8 +33,29 @@ public class ExampleUnitTest {
     @Test
     public void testCategoryParsing() {
         assertEquals(Category.HEALTH, Category.fromString("Health"));
+        assertEquals(Category.HEALTH, Category.fromString("health"));
         assertEquals(Category.WORK, Category.fromString("WORK"));
+        assertEquals(Category.WORK, Category.fromString("work"));
         assertEquals(Category.MENTAL_HEALTH, Category.fromString("Mental Health"));
+        assertEquals(Category.MENTAL_HEALTH, Category.fromString("mental health"));
+        assertEquals(Category.MENTAL_HEALTH, Category.fromString("MeNtAl_HeAlTh"));
+        assertEquals(Category.OTHERS, Category.fromString("Others"));
+        assertEquals(Category.OTHERS, Category.fromString("others"));
+        assertEquals(Category.OTHERS, Category.fromString(null));
+        assertEquals(Category.OTHERS, Category.fromString(""));
         assertEquals(Category.OTHERS, Category.fromString("Unknown"));
+    }
+
+    @Test
+    public void testCategoryMetadata() {
+        for (Category category : Category.values()) {
+            assertNotNull(category.getDisplayName());
+            assertNotNull(category.getBadgeText());
+            assertTrue(category.getCardBgColorRes() != 0);
+            assertTrue(category.getAccentColorRes() != 0);
+            assertTrue(category.getBadgeBgRes() != 0);
+            assertTrue(category.getBadgeTextColorRes() != 0);
+            assertTrue(category.getIconRes() != 0);
+        }
     }
 }

@@ -2,31 +2,44 @@
 <androidx.cardview.widget.CardView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/card_timeline_event"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="6dp"
+    android:foreground="?attr/selectableItemBackground"
     app:cardCornerRadius="12dp"
     app:cardElevation="0dp"
     app:cardBackgroundColor="@color/cat_health_bg">
 
     <LinearLayout
+        android:id="@+id/layout_event_content"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="center_vertical"
+        android:gravity="top"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
         android:paddingTop="12dp"
         android:paddingBottom="12dp">
+
+        <!-- Completion checkbox -->
+        <CheckBox
+            android:id="@+id/cb_timeline_event"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="8dp"
+            android:button="@null"
+            android:background="@drawable/selector_checkbox" />
 
         <!-- Colored circle dot -->
         <View
             android:id="@+id/view_event_dot"
             android:layout_width="8dp"
             android:layout_height="8dp"
+            android:layout_marginTop="6dp"
             android:background="@drawable/bg_circle_dot"
-            android:layout_marginEnd="10dp" />
+            android:layout_marginEnd="8dp" />
 
         <!-- Event title -->
         <TextView
@@ -34,7 +47,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Drink 8 glasses of water"
+            tools:text="Drink 8 glasses of water"
             android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="@color/text_black" />
@@ -45,7 +58,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="1h"
+            tools:text="1h"
             android:textSize="12sp"
             android:textColor="@color/text_gray" />
     </LinearLayout>

@@ -10,9 +10,7 @@ import com.hiennd325.btl_android.model.Category;
 import com.hiennd325.btl_android.model.Subtask;
 import com.hiennd325.btl_android.model.Task;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -92,33 +90,42 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     // ==================== TASK OPERATIONS ====================
 
+    private ContentValues buildTaskContentValues(Task task) {
+        ContentValues cv = new ContentValues();
+        cv.put(COL_TASK_TITLE, task.getTitle());
+        cv.put(COL_TASK_CATEGORY, task.getCategory().name());
+        cv.put(COL_TASK_DATE, task.getDate());
+        cv.put(COL_TASK_START_HOUR, task.getStartHour());
+        cv.put(COL_TASK_DURATION, task.getDurationHours());
+        cv.put(COL_TASK_COMPLETED, task.isCompleted() ? 1 : 0);
+        return cv;
+    }
+
+    private void insertSubtasksForTask(SQLiteDatabase db, long taskId, List<Subtask> subtasks) {
+        if (subtasks == null) {
+            return;
+        }
+        for (Subtask s : subtasks) {
+            s.setTaskId(taskId);
+            ContentValues scv = new ContentValues();
+            scv.put(COL_SUBTASK_TASK_ID, s.getTaskId());
+            scv.put(COL_SUBTASK_TITLE, s.getTitle());
+            scv.put(COL_SUBTASK_COMPLETED, s.isCompleted() ? 1 : 0);
+            long subId = db.insert(TABLE_SUBTASKS, null, scv);
+            s.setId(subId);
+        }
+    }
+
     public long insertTask(Task task) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         long id = -1;
         try {
-            ContentValues cv = new ContentValues();
-            cv.put(COL_TASK_TITLE, task.getTitle());
-            cv.put(COL_TASK_CATEGORY, task.getCategory().name());
-            cv.put(COL_TASK_DATE, task.getDate());
-            cv.put(COL_TASK_START_HOUR, task.getStartHour());
-            cv.put(COL_TASK_DURATION, task.getDurationHours());
-            cv.put(COL_TASK_COMPLETED, task.isCompleted() ? 1 : 0);
-
+            ContentValues cv = buildTaskContentValues(task);
             id = db.insert(TABLE_TASKS, null, cv);
             task.setId(id);
 
-            if (task.getSubtasks() != null) {
-                for (Subtask s : task.getSubtasks()) {
-                    s.setTaskId(id);
-                    ContentValues scv = new ContentValues();
-                    scv.put(COL_SUBTASK_TASK_ID, s.getTaskId());
-                    scv.put(COL_SUBTASK_TITLE, s.getTitle());
-                    scv.put(COL_SUBTASK_COMPLETED, s.isCompleted() ? 1 : 0);
-                    long subId = db.insert(TABLE_SUBTASKS, null, scv);
-                    s.setId(subId);
-                }
-            }
+            insertSubtasksForTask(db, id, task.getSubtasks());
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -131,29 +138,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.beginTransaction();
         int rows = 0;
         try {
-            ContentValues cv = new ContentValues();
-            cv.put(COL_TASK_TITLE, task.getTitle());
-            cv.put(COL_TASK_CATEGORY, task.getCategory().name());
-            cv.put(COL_TASK_DATE, task.getDate());
-            cv.put(COL_TASK_START_HOUR, task.getStartHour());
-            cv.put(COL_TASK_DURATION, task.getDurationHours());
-            cv.put(COL_TASK_COMPLETED, task.isCompleted() ? 1 : 0);
-
+            ContentValues cv = buildTaskContentValues(task);
             rows = db.update(TABLE_TASKS, cv, COL_TASK_ID + " = ?", new String[]{String.valueOf(task.getId())});
 
             // Replace subtasks
             db.delete(TABLE_SUBTASKS, COL_SUBTASK_TASK_ID + " = ?", new String[]{String.valueOf(task.getId())});
-            if (task.getSubtasks() != null) {
-                for (Subtask s : task.getSubtasks()) {
-                    s.setTaskId(task.getId());
-                    ContentValues scv = new ContentValues();
-                    scv.put(COL_SUBTASK_TASK_ID, s.getTaskId());
-                    scv.put(COL_SUBTASK_TITLE, s.getTitle());
-                    scv.put(COL_SUBTASK_COMPLETED, s.isCompleted() ? 1 : 0);
-                    long subId = db.insert(TABLE_SUBTASKS, null, scv);
-                    s.setId(subId);
-                }
-            }
+            insertSubtasksForTask(db, task.getId(), task.getSubtasks());
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -170,11 +160,35 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public int deleteTask(long taskId) {
         SQLiteDatabase db = getWritableDatabase();
-        db.delete(TABLE_SUBTASKS, COL_SUBTASK_TASK_ID + " = ?", new String[]{String.valueOf(taskId)});
-        return db.delete(TABLE_TASKS, COL_TASK_ID + " = ?", new String[]{String.valueOf(taskId)});
+        db.beginTransaction();
+        int rows = 0;
+        try {
+            rows = db.delete(TABLE_TASKS, COL_TASK_ID + " = ?", new String[]{String.valueOf(taskId)});
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        return rows;
+    }
+
+    public Task getTaskById(long id) {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.query(TABLE_TASKS, null, COL_TASK_ID + " = ?",
+                new String[]{String.valueOf(id)}, null, null, null);
+        Task task = null;
+        if (cursor.moveToFirst()) {
+            task = parseTask(cursor);
+            task.setSubtasks(getSubtasksForTask(task.getId()));
+        }
+        cursor.close();
+        return task;
     }
 
     public List<Task> getTasks(String dateFilter, Category categoryFilter) {
+        return getTasks(dateFilter, categoryFilter, null);
+    }
+
+    public List<Task> getTasks(String dateFilter, Category categoryFilter, String searchQuery) {
         List<Task> list = new ArrayList<>();
         SQLiteDatabase db = getReadableDatabase();
 
@@ -188,6 +202,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (categoryFilter != null) {
             query.append(" AND " + COL_TASK_CATEGORY + " = ?");
             args.add(categoryFilter.name());
+        }
+        if (searchQuery != null && !searchQuery.trim().isEmpty()) {
+            query.append(" AND LOWER(" + COL_TASK_TITLE + ") LIKE ?");
+            args.add("%" + searchQuery.trim().toLowerCase(Locale.ROOT) + "%");
         }
 
         query.append(" ORDER BY " + COL_TASK_COMPLETED + " ASC, " + COL_TASK_ID + " ASC");
@@ -292,60 +310,69 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     // ==================== SEED SAMPLE DATA ====================
 
     public void seedSampleDataIfEmpty(String currentDate) {
-        SQLiteDatabase db = getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_TASKS, null);
-        boolean isEmpty = true;
-        if (cursor.moveToFirst()) {
-            isEmpty = cursor.getInt(0) == 0;
-        }
-        cursor.close();
-
-        if (isEmpty) {
-            // Task 1: "Drink 8 glasses of water" (Health, 6:00, 1h)
-            Task t1 = new Task(-1, "Drink 8 glasses of water", Category.HEALTH, currentDate, 6, 1, false);
-            insertTask(t1);
-
-            // Task 2: "Edit the PDF" (Work, not scheduled)
-            Task t2 = new Task(-1, "Edit the PDF", Category.WORK, currentDate, -1, 1, false);
-            insertTask(t2);
-
-            // Task 3: "Write in a gratitude journal" (Mental Health, with subtasks)
-            Task t3 = new Task(-1, "Write in a gratitude journal", Category.MENTAL_HEALTH, currentDate, -1, 1, false);
-            List<Subtask> subtasks3 = new ArrayList<>();
-            subtasks3.add(new Subtask("Get a notebook"));
-            subtasks3.add(new Subtask("Follow the youtube tutorial"));
-            t3.setSubtasks(subtasks3);
-            insertTask(t3);
-
-            // Task 4: "Stretch everyday for 15 mins" (Health)
-            Task t4 = new Task(-1, "Stretch everyday for 15 mins", Category.HEALTH, currentDate, -1, 1, false);
-            insertTask(t4);
-
-            // Additional tasks to match counts and calendar timeline
-            // Task 5: "Get a notebook" (Mental Health, 9:00, 1h)
-            Task t5 = new Task(-1, "Get a notebook", Category.MENTAL_HEALTH, currentDate, 9, 1, false);
-            insertTask(t5);
-
-            // Task 6: "Work" (Work, 10:00, 4h)
-            Task t6 = new Task(-1, "Work", Category.WORK, currentDate, 10, 4, false);
-            insertTask(t6);
-
-            // More sample tasks for counts (Work: 5, Health: 6, Mental: 4, Others: 13)
-            insertTask(new Task(-1, "Team sync meeting", Category.WORK, currentDate, -1, 1, false));
-            insertTask(new Task(-1, "Review PRs", Category.WORK, currentDate, -1, 1, false));
-            insertTask(new Task(-1, "Send report email", Category.WORK, currentDate, -1, 1, false));
-
-            insertTask(new Task(-1, "Morning run 3km", Category.HEALTH, currentDate, -1, 1, false));
-            insertTask(new Task(-1, "Take vitamin D", Category.HEALTH, currentDate, -1, 1, false));
-            insertTask(new Task(-1, "Sleep before 11 PM", Category.HEALTH, currentDate, -1, 1, false));
-            insertTask(new Task(-1, "Eye rest exercise", Category.HEALTH, currentDate, -1, 1, false));
-
-            insertTask(new Task(-1, "10 mins meditation", Category.MENTAL_HEALTH, currentDate, -1, 1, false));
-            insertTask(new Task(-1, "Read book chapter 5", Category.MENTAL_HEALTH, currentDate, -1, 1, false));
-
-            for (int i = 1; i <= 13; i++) {
-                insertTask(new Task(-1, "Daily chore #" + i, Category.OTHERS, currentDate, -1, 1, false));
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_TASKS, null);
+            boolean isEmpty = true;
+            try {
+                if (cursor.moveToFirst()) {
+                    isEmpty = cursor.getInt(0) == 0;
+                }
+            } finally {
+                cursor.close();
             }
+
+            if (isEmpty) {
+                // Task 1: "Drink 8 glasses of water" (Health, 6:00, 1h)
+                Task t1 = new Task(-1, "Drink 8 glasses of water", Category.HEALTH, currentDate, 6, 1, false);
+                insertTask(t1);
+
+                // Task 2: "Edit the PDF" (Work, not scheduled)
+                Task t2 = new Task(-1, "Edit the PDF", Category.WORK, currentDate, -1, 1, false);
+                insertTask(t2);
+
+                // Task 3: "Write in a gratitude journal" (Mental Health, with subtasks)
+                Task t3 = new Task(-1, "Write in a gratitude journal", Category.MENTAL_HEALTH, currentDate, -1, 1, false);
+                List<Subtask> subtasks3 = new ArrayList<>();
+                subtasks3.add(new Subtask("Get a notebook"));
+                subtasks3.add(new Subtask("Follow the youtube tutorial"));
+                t3.setSubtasks(subtasks3);
+                insertTask(t3);
+
+                // Task 4: "Stretch everyday for 15 mins" (Health)
+                Task t4 = new Task(-1, "Stretch everyday for 15 mins", Category.HEALTH, currentDate, -1, 1, false);
+                insertTask(t4);
+
+                // Additional tasks to match counts and calendar timeline
+                // Task 5: "Get a notebook" (Mental Health, 9:00, 1h)
+                Task t5 = new Task(-1, "Get a notebook", Category.MENTAL_HEALTH, currentDate, 9, 1, false);
+                insertTask(t5);
+
+                // Task 6: "Work" (Work, 10:00, 4h)
+                Task t6 = new Task(-1, "Work", Category.WORK, currentDate, 10, 4, false);
+                insertTask(t6);
+
+                // More sample tasks for counts (Work: 5, Health: 6, Mental: 4, Others: 13)
+                insertTask(new Task(-1, "Team sync meeting", Category.WORK, currentDate, -1, 1, false));
+                insertTask(new Task(-1, "Review PRs", Category.WORK, currentDate, -1, 1, false));
+                insertTask(new Task(-1, "Send report email", Category.WORK, currentDate, -1, 1, false));
+
+                insertTask(new Task(-1, "Morning run 3km", Category.HEALTH, currentDate, -1, 1, false));
+                insertTask(new Task(-1, "Take vitamin D", Category.HEALTH, currentDate, -1, 1, false));
+                insertTask(new Task(-1, "Sleep before 11 PM", Category.HEALTH, currentDate, -1, 1, false));
+                insertTask(new Task(-1, "Eye rest exercise", Category.HEALTH, currentDate, -1, 1, false));
+
+                insertTask(new Task(-1, "10 mins meditation", Category.MENTAL_HEALTH, currentDate, -1, 1, false));
+                insertTask(new Task(-1, "Read book chapter 5", Category.MENTAL_HEALTH, currentDate, -1, 1, false));
+
+                for (int i = 1; i <= 13; i++) {
+                    insertTask(new Task(-1, "Daily chore #" + i, Category.OTHERS, currentDate, -1, 1, false));
+                }
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
         }
     }
 }

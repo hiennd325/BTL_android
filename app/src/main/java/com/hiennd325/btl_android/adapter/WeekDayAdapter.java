@@ -11,8 +11,8 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.hiennd325.btl_android.R;
+import com.hiennd325.btl_android.util.DateUtils;
 
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -47,30 +47,34 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
     public WeekDayAdapter(Context context, OnDaySelectedListener listener) {
         this.context = context;
         this.listener = listener;
-        generateWeekDays();
+        generateWeekDays(new Date());
     }
 
-    private void generateWeekDays() {
+    private void generateWeekDays(Date anchorDate) {
         Calendar cal = Calendar.getInstance();
-        // Start 1 day before today or current week
+        if (anchorDate != null) {
+            cal.setTime(anchorDate);
+        }
+        // Start 1 day before anchorDate
         cal.add(Calendar.DAY_OF_YEAR, -1);
-
-        SimpleDateFormat dayNameFormat = new SimpleDateFormat("EEE", Locale.US);
-        SimpleDateFormat dayNumberFormat = new SimpleDateFormat("d", Locale.US);
-        SimpleDateFormat dateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
 
         days.clear();
         for (int i = 0; i < 14; i++) {
             Date d = cal.getTime();
             days.add(new DayItem(
-                    dayNameFormat.format(d).toUpperCase(),
-                    dayNumberFormat.format(d),
-                    dateFormat.format(d),
+                    DateUtils.formatDayName(d).toUpperCase(Locale.US),
+                    DateUtils.formatDayNumber(d),
+                    DateUtils.formatDbDate(d),
                     d
             ));
             cal.add(Calendar.DAY_OF_YEAR, 1);
         }
-        selectedPosition = 1; // Default to index 1 (Today)
+        selectedPosition = 1; // Default to index 1 (anchorDate)
+    }
+
+    public void setAnchorDate(Date targetDate) {
+        generateWeekDays(targetDate);
+        notifyDataSetChanged();
     }
 
     public DayItem getSelectedDay() {
@@ -106,8 +110,10 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         }
 
         holder.itemView.setOnClickListener(v -> {
+            int pos = holder.getAdapterPosition();
+            if (pos == RecyclerView.NO_POSITION) return;
             int previousPos = selectedPosition;
-            selectedPosition = holder.getAdapterPosition();
+            selectedPosition = pos;
             notifyItemChanged(previousPos);
             notifyItemChanged(selectedPosition);
             if (listener != null) {

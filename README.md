@@ -10,6 +10,7 @@
 - [Kiến trúc & Công nghệ sử dụng](#-kiến-trúc--công-nghệ-sử-dụng)
 - [Cấu trúc mã nguồn](#-cấu-trúc-mã-nguồn)
 - [Thiết kế Cơ sở dữ liệu](#-thiết-kế-cơ-sở-dữ-liệu)
+- [Kiểm thử tự động](#-kiểm-thử-tự-động)
 - [Hướng dẫn cài đặt & Khởi chạy](#-hướng-dẫn-cài-đặt--khởi-chạy)
 
 ---
@@ -22,33 +23,39 @@
   - 💼 **Work**: Học tập, công việc, dự án.
   - 🧘 **Mental Health**: Thư giãn, thiền, đọc sách, nhật ký.
   - 📁 **Others**: Các công việc sinh hoạt cá nhân khác.
-- **Lọc nhanh công việc**: Chạm vào bất kỳ thẻ danh mục nào để lọc ngay danh sách công việc thuộc nhóm đó; chạm lại để huỷ lọc.
-- **Đánh dấu hoàn thành tức thì**: Tích chọn checkbox để chuyển trạng thái công việc kèm hiệu ứng gạch ngang tiêu đề.
-- **Tiến độ công việc con (Subtasks progress)**: Thanh hiển thị tỷ lệ hoàn thành các đầu việc con trực tiếp trên từng thẻ công việc.
-- **Xoá nhanh bằng cử chỉ vuốt (Swipe to Delete)**: Vuốt sang trái để xoá công việc với hiệu ứng nền đỏ và nhãn `Delete`.
+- **Lọc nhanh công việc & Tìm kiếm thời gian thực (Real-time Search)**: Chạm vào bất kỳ thẻ danh mục nào để lọc danh sách công việc (chạm lại để huỷ lọc), kết hợp thanh tìm kiếm theo tiêu đề không phân biệt hoa thường cùng nút xoá nhanh từ khoá.
+- **Tự động cập nhật ngày (Auto-refresh Date)**: Tự động đồng bộ ngày hiện tại trong `onResume()` khi ứng dụng chuyển sang ngày mới.
+- **Đánh dấu hoàn thành tức thì**: Tích chọn checkbox để chuyển trạng thái công việc kèm hiệu ứng gạch ngang tiêu đề và huỷ/lập lịch lại thông báo nhắc nhở tương ứng.
+- **Tiến độ công việc con (Subtasks Progress)**: Thanh tiến trình (`ProgressBar`) cùng bộ đếm `x/y` hiển thị tỷ lệ hoàn thành các đầu việc con trực tiếp trên từng thẻ công việc.
+- **Xoá nhanh bằng cử chỉ vuốt & Hoàn tác (Swipe to Delete + Undo)**: Vuốt sang trái để xoá công việc với nền đỏ/nhãn `Delete`, kèm thanh `Snackbar` cho phép bấm **Undo** để khôi phục cả công việc, subtasks và lịch nhắc nhở.
 
 ### 2. 📅 Lịch tuần & Dòng thời gian biểu (Calendar & Timeline View)
-- **Thanh chọn ngày trong tuần (Horizontal Week Calendar)**: Hiển thị danh sách các ngày kế tiếp với thứ và ngày tháng, hỗ trợ chọn ngày nhanh.
-- **Dòng thời gian trực quan (Timeline 6:00 - 18:00+)**:
-  - Tự động sắp xếp các công việc đã hẹn giờ vào đúng khung giờ trong ngày.
-  - Hiển thị thời lượng công việc (`1h`, `2h`, `4h`,...) và chấm màu phân biệt theo từng danh mục.
-  - Chạm trực tiếp vào block công việc trên timeline để xem và chỉnh sửa thông tin.
+- **Thanh chọn ngày 14 ngày & DatePickerDialog**: Hiển thị dải lịch ngang 14 ngày liên tiếp; chạm vào phần tiêu đề ngày để mở `DatePickerDialog` nhảy tới bất kỳ ngày nào trong năm.
+- **Dòng thời gian 24 giờ (`0:00 - 23:00`)**:
+  - Tự động sắp xếp công việc đã hẹn giờ vào đúng khung giờ, cuộn tới công việc sớm nhất trong ngày (mặc định `6:00`).
+  - Thẻ sự kiện co giãn chiều cao theo thời lượng (`1h` - `4h`), hiển thị chấm màu phân biệt theo danh mục và tích hợp checkbox đánh dấu hoàn thành ngay trên timeline.
+  - Chạm vào thẻ sự kiện trên timeline để mở màn hình chi tiết chỉnh sửa.
+- **Danh sách việc chưa hẹn giờ & Trạng thái trống**: Hiển thị thanh tóm tắt số công việc chưa đặt giờ trong ngày (chạm để mở hộp thoại xem và chọn chỉnh sửa nhanh) và trạng thái trống khi ngày chưa có lịch hẹn.
+- **Tạo mới theo ngày đang chọn**: Bấm nút `+` từ tab Calendar tự động truyền `EXTRA_INITIAL_DATE` sang màn hình tạo mới.
 
 ### 3. ✍️ Thêm mới & Chỉnh sửa công việc (Task Detail)
-- **Tiêu đề công việc**: Nhập tên nhiệm vụ cần thực hiện.
-- **Chọn danh mục**: Dễ dàng lựa chọn nhóm danh mục bằng hệ thống Chip UI hiện đại.
-- **Lập lịch thời gian (Schedule)**: 
-  - Chọn giờ bắt đầu (*Start hour*: 6:00 AM đến 6:00 PM hoặc *No time schedule*).
-  - Chọn thời lượng ước tính (*Duration*: 1 đến 4 giờ).
+- **Tiêu đề, Danh mục & Chọn ngày**: Nhập tiêu đề, chọn danh mục bằng `ChipGroup`, chọn ngày qua `DatePickerDialog`.
+- **Lập lịch thời gian 24 giờ (Schedule)**:
+  - Chọn giờ bắt đầu (*No time schedule* hoặc `0:00` - `23:00`).
+  - Chọn thời lượng ước tính (`1` đến `4` giờ); tự động vô hiệu hoá và làm mờ bộ chọn thời lượng khi công việc chưa hẹn giờ.
 - **Quản lý danh sách việc con (Subtasks)**:
-  - Thêm không giới hạn các công việc phụ thông qua hộp thoại nhập nhanh.
-  - Tích chọn hoàn thành từng subtask riêng biệt.
-  - Nút xoá từng subtask tiện lợi.
-- **Xoá công việc**: Hỗ trợ nút xoá kèm hộp thoại xác nhận (AlertDialog) tránh thao tác nhầm lẫn.
+  - Thêm mới, chạm vào tên subtask để chỉnh sửa nội dung, tích chọn hoàn thành hoặc xoá từng subtask.
+- **Bảo vệ dữ liệu & Xác nhận an toàn**:
+  - Kiểm tra thay đổi chưa lưu (*Unsaved changes guard*) khi bấm nút đóng hoặc nút Back hệ thống, hiển thị hộp thoại xác nhận trước khi huỷ thay đổi.
+  - Hộp thoại xác nhận (`AlertDialog`) trước khi xoá công việc.
 
-### 4. 💾 Lưu trữ dữ liệu Offline bền vững (SQLite Database)
-- Cơ sở dữ liệu cục bộ SQLite lưu trữ toàn bộ dữ liệu offline an toàn, phản hồi nhanh.
-- Tự động khởi tạo dữ liệu mẫu phong phú khi lần đầu mở ứng dụng.
+### 4. 🔔 Nhắc nhở cục bộ & Giao diện tối (Reminders & Dark Mode)
+- **Thông báo nhắc nhở cục bộ (Local Notification Reminders)**: Sử dụng `AlarmManager` và `TaskReminderReceiver` gửi thông báo trước giờ bắt đầu **15 phút** (kèm xin quyền `POST_NOTIFICATIONS` trên Android 13+); tự động huỷ thông báo khi công việc hoàn thành hoặc bị xoá.
+- **Hỗ trợ Dark Mode (`values-night`)**: Giao diện tự động thích ứng sáng/tối theo hệ thống với `Theme.MaterialComponents.DayNight.NoActionBar` và bảng màu riêng trong `res/values-night/`.
+
+### 5. 💾 Lưu trữ dữ liệu Offline bền vững (SQLite Database)
+- Cơ sở dữ liệu cục bộ SQLite lưu trữ toàn bộ dữ liệu offline an toàn với khoá ngoại `ON DELETE CASCADE`, phản hồi nhanh qua `AppExecutors`.
+- Tự động khởi tạo 28 công việc mẫu khi lần đầu mở ứng dụng.
 
 ---
 
@@ -62,7 +69,7 @@
 | 3. Lịch tuần & Timeline | 4. Tạo mới công việc |
 | :---: | :---: |
 | <img src="screenshots/05_calendar_timeline.png" width="360" alt="Lịch tuần & Timeline" /> | <img src="screenshots/06_create_task.png" width="360" alt="Tạo mới công việc" /> |
-| *Dòng thời gian các khung giờ từ 6:00 đến 18:00 hiển thị các event đã lên lịch* | *Giao diện nhập tiêu đề, chọn danh mục Chip, chọn khung giờ & subtasks* |
+| *Dòng thời gian 24 giờ hiển thị các event đã lên lịch và dải chọn ngày 14 ngày* | *Giao diện nhập tiêu đề, chọn danh mục Chip, chọn ngày, khung giờ & subtasks* |
 
 | 5. Chỉnh sửa chi tiết & Subtasks | 6. Hộp thoại thêm Subtask |
 | :---: | :---: |
@@ -79,16 +86,19 @@
 ## 🛠 Kiến trúc & Công nghệ sử dụng
 
 - **Ngôn ngữ**: Java 11
-- **Nền tảng**: Android SDK (Min SDK: 24 `Android 7.0`, Target SDK: 36)
-- **Kiến trúc phần mềm**: MVC (Model - View - Controller / Helper pattern)
+- **Nền tảng**: Android SDK (Min SDK: 24 `Android 7.0`, Target SDK: 36, Compile SDK: 36)
+- **Kiến trúc phần mềm**: MVC (Model - View - Controller / Helper pattern) kết hợp `AppExecutors` xử lý bất đồng bộ
   - `model`: Đối tượng dữ liệu (`Task`, `Subtask`, `Category`).
   - `ui`: Các màn hình Activity (`MainActivity`, `TaskDetailActivity`) và Fragment (`TodayFragment`, `CalendarFragment`).
   - `adapter`: Các adapter cho danh sách RecyclerView (`TaskAdapter`, `TimelineAdapter`, `WeekDayAdapter`).
-  - `database`: Lớp xử lý dữ liệu SQLite (`DatabaseHelper`).
+  - `database`: Lớp xử lý dữ liệu SQLite (`DatabaseHelper` Singleton).
+  - `receiver`: `TaskReminderReceiver` (`BroadcastReceiver` hiển thị thông báo nhắc việc).
+  - `util`: Các lớp tiện ích (`AppExecutors`, `DateUtils`, `UiUtils`, `ReminderScheduler`).
 - **Thư viện UI & Hỗ trợ**:
   - `androidx.appcompat:appcompat:1.8.0`
-  - `com.google.android.material:material:1.14.0` (BottomNavigationView, Material ChipGroup, CardView, FloatingActionButton)
-  - `androidx.recyclerview:recyclerview` & `ItemTouchHelper` (Vuốt xoá danh sách với Canvas custom vẽ background & text)
+  - `com.google.android.material:material:1.14.0` (`BottomNavigationView`, Material `ChipGroup`, `CardView`, `Snackbar`, `Theme.MaterialComponents.DayNight.NoActionBar`)
+  - `androidx.recyclerview:recyclerview` & `ItemTouchHelper` (Vuốt xoá danh sách với `Canvas` custom vẽ background & text)
+  - `AlarmManager` + `NotificationCompat` (Thông báo nhắc việc trước 15 phút)
 
 ---
 
@@ -98,33 +108,51 @@
 BTL_android/
 ├── app/
 │   ├── src/
-│   │   └── main/
-│   │       ├── AndroidManifest.xml
-│   │       ├── java/com/hiennd325/btl_android/
-│   │       │   ├── adapter/
-│   │       │   │   ├── TaskAdapter.java          # Adapter cho danh sách task kèm checkbox, subtask count
-│   │       │   │   ├── TimelineAdapter.java      # Adapter cho dòng thời gian 24h & block lịch
-│   │       │   │   └── WeekDayAdapter.java       # Adapter cho thanh cuộn chọn ngày trong tuần
-│   │       │   ├── database/
-│   │       │   │   └── DatabaseHelper.java       # Quản lý SQLite database (CRUD tasks & subtasks, seed data)
-│   │       │   ├── model/
-│   │       │   │   ├── Category.java             # Enum 4 danh mục công việc kèm màu sắc, nhãn hiển thị
-│   │       │   │   ├── Subtask.java              # Lớp dữ liệu công việc con
-│   │       │   │   └── Task.java                 # Lớp dữ liệu công việc chính
-│   │       │   └── ui/
-│   │       │       ├── MainActivity.java         # Màn hình chính điều hướng BottomNav & mở TaskDetail
-│   │       │       ├── TodayFragment.java        # Tab danh sách công việc, thống kê danh mục & cử chỉ vuốt
-│   │       │       ├── CalendarFragment.java     # Tab lịch tuần & dòng thời gian (Timeline)
-│   │       │       └── TaskDetailActivity.java   # Màn hình thêm mới / chỉnh sửa công việc & subtasks
-│   │       └── res/
-│   │           ├── layout/                       # Giao diện XML các màn hình và item RecyclerView
-│   │           ├── drawable/                     # Các shape, icon vector và selector tuỳ chỉnh
-│   │           ├── menu/                         # Bottom navigation menu
-│   │           └── values/                       # colors.xml, strings.xml, themes.xml
+│   │   ├── main/
+│   │   │   ├── AndroidManifest.xml
+│   │   │   ├── java/com/hiennd325/btl_android/
+│   │   │   │   ├── adapter/
+│   │   │   │   │   ├── TaskAdapter.java          # Adapter danh sách task kèm thanh tiến độ subtask x/y
+│   │   │   │   │   ├── TimelineAdapter.java      # Adapter dòng thời gian 24h (0:00 - 23:00) & checkbox
+│   │   │   │   │   └── WeekDayAdapter.java       # Adapter dải chọn ngày ngang 14 ngày
+│   │   │   │   ├── database/
+│   │   │   │   │   └── DatabaseHelper.java       # Quản lý SQLite database (CRUD, search, seed data)
+│   │   │   │   ├── model/
+│   │   │   │   │   ├── Category.java             # Enum 4 danh mục công việc kèm màu sắc, icon, badge
+│   │   │   │   │   ├── Subtask.java              # Lớp dữ liệu công việc con
+│   │   │   │   │   └── Task.java                 # Lớp dữ liệu công việc chính
+│   │   │   │   ├── receiver/
+│   │   │   │   │   └── TaskReminderReceiver.java # BroadcastReceiver nhận báo thức & tạo Notification
+│   │   │   │   ├── ui/
+│   │   │   │   │   ├── MainActivity.java         # Điều hướng BottomNav, khôi phục Fragment, FAB (+), EXTRA_INITIAL_DATE
+│   │   │   │   │   ├── TodayFragment.java        # Tab hôm nay: thống kê, lọc, tìm kiếm, vuốt xoá + Undo
+│   │   │   │   │   ├── CalendarFragment.java     # Tab lịch: DatePicker, 14-day strip, timeline 24h, việc chưa hẹn giờ
+│   │   │   │   │   └── TaskDetailActivity.java   # Thêm mới/chỉnh sửa task, subtasks, nhắc nhở & cảnh báo chưa lưu
+│   │   │   │   └── util/
+│   │   │   │       ├── AppExecutors.java         # Điều phối SingleThreadExecutor (diskIO) & MainThread Handler
+│   │   │   │       ├── DateUtils.java            # Định dạng & phân tích ngày thread-safe (ThreadLocal)
+│   │   │   │       ├── ReminderScheduler.java    # Lập lịch & huỷ AlarmManager nhắc trước 15 phút
+│   │   │   │       └── UiUtils.java              # Quy đổi đơn vị dpToPx / spToPx
+│   │   │   └── res/
+│   │   │       ├── color/                        # bottom_nav_color.xml
+│   │   │       ├── drawable/                     # Các shape, icon vector và selector tuỳ chỉnh
+│   │   │       ├── layout/                       # Giao diện XML các màn hình và item RecyclerView
+│   │   │       ├── menu/                         # Bottom navigation menu
+│   │   │       ├── values/                       # colors.xml, strings.xml, themes.xml (Light mode)
+│   │   │       └── values-night/                 # colors.xml, themes.xml (Dark mode)
+│   │   ├── test/java/com/hiennd325/btl_android/
+│   │   │   ├── DateUtilsUnitTest.java            # 7 JVM unit tests cho DateUtils
+│   │   │   ├── ExampleUnitTest.java              # 3 JVM unit tests cho Task, Subtask, Category
+│   │   │   └── FunctionalityUnitTest.java        # 7 JVM unit tests cho logic 24h timeline & ReminderScheduler
+│   │   └── androidTest/java/com/hiennd325/btl_android/
+│   │       ├── DatabaseHelperInstrumentedTest.java # 8 instrumented tests CRUD/Search/Cascade/Seed SQLite
+│   │       └── ExampleInstrumentedTest.java      # Kiểm tra package context trên Android Runtime
 │   └── build.gradle.kts
 ├── gradle/
 │   └── libs.versions.toml
-├── screenshots/                                  # Thư mục chứa ảnh chụp màn hình minh hoạ
+├── screenshots/                                  # Thư mục chứa 7 ảnh chụp màn hình minh hoạ
+├── generate_doc.py                               # Script Python sinh báo cáo Word (.docx)
+├── Bao_Cao_Bai_Tap_Lon_Android.docx              # Báo cáo bài tập lớn hoàn chỉnh
 └── README.md
 ```
 
@@ -142,7 +170,7 @@ erDiagram
         TEXT title "Tiêu đề công việc"
         TEXT category "HEALTH | WORK | MENTAL_HEALTH | OTHERS"
         TEXT date "Định dạng YYYY-MM-DD"
-        INTEGER start_hour "Giờ bắt đầu (-1 nếu không hẹn giờ)"
+        INTEGER start_hour "Giờ bắt đầu (-1 nếu không hẹn giờ, 0-23)"
         INTEGER duration_hours "Thời lượng công việc (1-4h)"
         INTEGER is_completed "0: Chưa xong, 1: Hoàn thành"
     }
@@ -152,6 +180,25 @@ erDiagram
         TEXT title "Tên công việc phụ"
         INTEGER is_completed "0: Chưa xong, 1: Hoàn thành"
     }
+```
+
+---
+
+## 🧪 Kiểm thử tự động
+
+Dự án bao gồm bộ kiểm thử đơn vị JVM và kiểm thử thiết bị Android:
+- **JVM Unit Tests (17 ca kiểm thử)**:
+  - `ExampleUnitTest` (3 test): Kiểm tra `Task`, `Subtask`, `Category.fromString()` và metadata màu sắc/icon.
+  - `FunctionalityUnitTest` (7 test): Kiểm tra giá trị mặc định, chuẩn hoá `durationHours`, edge cases `hasSubtasks()`, trạng thái subtask, nhóm sự kiện timeline 24h (`0..23`), guard clauses của `ReminderScheduler`, và định dạng ngày.
+  - `DateUtilsUnitTest` (7 test): Kiểm tra `formatDbDate`, `parseDbDate` (kể cả chuỗi rỗng/lỗi), `formatHeaderDate`, `formatDisplayDate`, `formatDayName`, `formatDayNumber`.
+- **Android Instrumented Tests (9 ca kiểm thử)**:
+  - `DatabaseHelperInstrumentedTest` (8 test): Kiểm tra `insertTask`, `updateTask` (thay thế subtasks), `deleteTask` (`ON DELETE CASCADE`), `getTasks` (lọc theo ngày, danh mục và tìm kiếm không phân biệt hoa thường), `getScheduledTasksForDate`, `getCategoryCounts`, toggle trạng thái hoàn thành, và `seedSampleDataIfEmpty` (28 bản ghi, idempotent).
+  - `ExampleInstrumentedTest` (1 test): Kiểm tra `targetContext.getPackageName()`.
+
+Chạy kiểm thử qua dòng lệnh:
+```bash
+./gradlew testDebugUnitTest
+./gradlew connectedDebugAndroidTest
 ```
 
 ---

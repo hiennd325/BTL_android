@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Basic / Brand -->
+    <color name="primary_dark">#4C6EF5</color>
+    <color name="accent_black">#364FC7</color>
+    <color name="background_white">#121212</color>
+    <color name="background_light">#1E1E22</color>
+    <color name="text_black">#F2F2F7</color>
+    <color name="text_gray">#98989D</color>
+    <color name="text_light_gray">#636366</color>
+    <color name="divider_color">#2C2C2E</color>
+    <color name="checkbox_unchecked">#48484A</color>
+
+    <!-- Category: Health -->
+    <color name="cat_health_bg">#1A263D</color>
+    <color name="cat_health_badge_bg">#223456</color>
+    <color name="cat_health_badge_text">#8AB4FF</color>
+
+    <!-- Category: Work -->
+    <color name="cat_work_bg">#182C21</color>
+    <color name="cat_work_badge_bg">#203B2C</color>
+    <color name="cat_work_badge_text">#6EE798</color>
+
+    <!-- Category: Mental Health -->
+    <color name="cat_mental_bg">#331D29</color>
+    <color name="cat_mental_badge_bg">#452436</color>
+    <color name="cat_mental_badge_text">#F48FB8</color>
+
+    <!-- Category: Others -->
+    <color name="cat_others_bg">#282521</color>
+    <color name="cat_others_badge_bg">#38332D</color>
+    <color name="cat_others_badge_text">#D1C7BA</color>
+</resources>

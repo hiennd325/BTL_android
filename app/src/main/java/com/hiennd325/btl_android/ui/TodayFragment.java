@@ -6,9 +6,13 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -26,12 +30,15 @@ import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.adapter.TaskAdapter;
 import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.Subtask;
 import com.hiennd325.btl_android.model.Task;
+import com.hiennd325.btl_android.util.AppExecutors;
+import com.hiennd325.btl_android.util.DateUtils;
+import com.hiennd325.btl_android.util.ReminderScheduler;
+import com.hiennd325.btl_android.util.UiUtils;
 
-import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickListener {
@@ -48,6 +55,8 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private CardView cardWork;
     private CardView cardMental;
     private CardView cardOthers;
+    private EditText etSearch;
+    private ImageView btnClearSearch;
 
     private RecyclerView rvTasks;
     private TaskAdapter taskAdapter;
@@ -55,6 +64,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
 
     private String currentDate;
     private Category selectedCategoryFilter = null;
+    private String currentSearchQuery = "";
 
     @Nullable
     @Override
@@ -68,18 +78,16 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
 
         dbHelper = DatabaseHelper.getInstance(requireContext());
 
-        // Format dates
-        SimpleDateFormat headerDateFormat = new SimpleDateFormat("d MMM", Locale.US);
-        SimpleDateFormat dbDateFormat = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
-        Date now = new Date();
-        currentDate = dbDateFormat.format(now);
-
-        // Pre-seed sample data if empty
-        dbHelper.seedSampleDataIfEmpty(currentDate);
-
         // Init views
         tvHeaderDate = view.findViewById(R.id.tv_header_date);
-        tvHeaderDate.setText(headerDateFormat.format(now));
+        refreshTodayDate();
+
+        // Pre-seed sample data if empty
+        final String seedDate = currentDate;
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            dbHelper.seedSampleDataIfEmpty(seedDate);
+            loadData();
+        });
 
         tvCatHealthCount = view.findViewById(R.id.tv_cat_health_count);
         tvCatWorkCount = view.findViewById(R.id.tv_cat_work_count);
@@ -92,6 +100,8 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         cardWork = view.findViewById(R.id.card_work);
         cardMental = view.findViewById(R.id.card_mental);
         cardOthers = view.findViewById(R.id.card_others);
+        etSearch = view.findViewById(R.id.et_search);
+        btnClearSearch = view.findViewById(R.id.btn_clear_search);
 
         rvTasks = view.findViewById(R.id.rv_tasks);
         rvTasks.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -99,41 +109,75 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         rvTasks.setAdapter(taskAdapter);
 
         setupCategoryClickListeners();
+        setupSearch();
         setupSwipeToDelete();
     }
 
     @Override
     public void onResume() {
         super.onResume();
+        refreshTodayDate();
         loadData();
     }
 
+    private void refreshTodayDate() {
+        Date now = new Date();
+        currentDate = DateUtils.formatDbDate(now);
+        if (tvHeaderDate != null) {
+            tvHeaderDate.setText(DateUtils.formatHeaderDate(now));
+        }
+    }
+
+    private void setupSearch() {
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                currentSearchQuery = s != null ? s.toString().trim() : "";
+                btnClearSearch.setVisibility(currentSearchQuery.isEmpty() ? View.GONE : View.VISIBLE);
+                loadData();
+            }
+        });
+        btnClearSearch.setOnClickListener(v -> etSearch.setText(""));
+    }
+
     public void loadData() {
-        // Load category counts
-        Map<Category, Integer> counts = dbHelper.getCategoryCounts(currentDate);
-        tvCatHealthCount.setText(counts.get(Category.HEALTH) + " Health");
-        tvCatWorkCount.setText(counts.get(Category.WORK) + " Work");
-        tvCatMentalCount.setText(counts.get(Category.MENTAL_HEALTH) + " Mental Health");
-        tvCatOthersCount.setText(counts.get(Category.OTHERS) + " Others");
+        final String date = currentDate;
+        final Category filter = selectedCategoryFilter;
+        final String query = currentSearchQuery;
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            Map<Category, Integer> counts = dbHelper.getCategoryCounts(date);
+            List<Task> tasks = dbHelper.getTasks(date, filter, query);
 
-        // Load tasks with category filter
-        List<Task> tasks = dbHelper.getTasks(currentDate, selectedCategoryFilter);
-        taskAdapter.setTasks(tasks);
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (!isAdded()) {
+                    return;
+                }
+                tvCatHealthCount.setText(getString(R.string.category_count_format, counts.get(Category.HEALTH), getString(R.string.cat_health)));
+                tvCatWorkCount.setText(getString(R.string.category_count_format, counts.get(Category.WORK), getString(R.string.cat_work)));
+                tvCatMentalCount.setText(getString(R.string.category_count_format, counts.get(Category.MENTAL_HEALTH), getString(R.string.cat_mental)));
+                tvCatOthersCount.setText(getString(R.string.category_count_format, counts.get(Category.OTHERS), getString(R.string.cat_others)));
 
-        if (tasks.isEmpty()) {
-            tvEmptyTasks.setVisibility(View.VISIBLE);
-        } else {
-            tvEmptyTasks.setVisibility(View.GONE);
-        }
+                taskAdapter.setTasks(tasks);
+                tvEmptyTasks.setVisibility(tasks.isEmpty() ? View.VISIBLE : View.GONE);
 
-        updateCategoryCardHighlights();
+                updateCategoryCardHighlights();
 
-        if (selectedCategoryFilter != null) {
-            tvFilterStatus.setVisibility(View.VISIBLE);
-            tvFilterStatus.setText("Filtered by: " + selectedCategoryFilter.getDisplayName() + " (tap card to clear)");
-        } else {
-            tvFilterStatus.setVisibility(View.GONE);
-        }
+                if (selectedCategoryFilter != null) {
+                    tvFilterStatus.setVisibility(View.VISIBLE);
+                    tvFilterStatus.setText(getString(R.string.filter_status_format, selectedCategoryFilter.getDisplayName()));
+                } else {
+                    tvFilterStatus.setVisibility(View.GONE);
+                }
+            });
+        });
     }
 
     private void updateCategoryCardHighlights() {
@@ -145,7 +189,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
 
     private void highlightCard(CardView card, boolean isSelected) {
         if (isSelected) {
-            card.setCardElevation(dpToPx(6));
+            card.setCardElevation(UiUtils.dpToPx(requireContext(), 6));
             card.setAlpha(1.0f);
         } else if (selectedCategoryFilter != null) {
             card.setCardElevation(0f);
@@ -154,10 +198,6 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
             card.setCardElevation(0f);
             card.setAlpha(1.0f);
         }
-    }
-
-    private float dpToPx(float dp) {
-        return dp * getResources().getDisplayMetrics().density;
     }
 
     private void setupCategoryClickListeners() {
@@ -192,13 +232,19 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 if (deletedTask == null) return;
 
                 taskAdapter.removeTaskAt(position);
-                loadData(); // Update counts
+                final android.content.Context appContext = requireContext().getApplicationContext();
+                ReminderScheduler.cancelReminder(appContext, deletedTask.getId());
+                AppExecutors.getInstance().diskIO().execute(() -> {
+                    dbHelper.deleteTask(deletedTask.getId());
+                    loadData();
+                });
 
-                Snackbar.make(rvTasks, "Task deleted", Snackbar.LENGTH_LONG)
-                        .setAction("Undo", v -> {
+                Snackbar.make(rvTasks, R.string.task_deleted, Snackbar.LENGTH_LONG)
+                        .setAction(R.string.undo, v -> AppExecutors.getInstance().diskIO().execute(() -> {
                             dbHelper.insertTask(deletedTask);
+                            ReminderScheduler.scheduleReminder(appContext, deletedTask);
                             loadData();
-                        })
+                        }))
                         .show();
             }
 
@@ -221,7 +267,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
 
                     // Draw white "Delete" text matching mockup
                     paint.setColor(Color.WHITE);
-                    paint.setTextSize(spToPx(15));
+                    paint.setTextSize(UiUtils.spToPx(requireContext(), 15));
                     paint.setAntiAlias(true);
                     paint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                     paint.setTextAlign(Paint.Align.CENTER);
@@ -230,7 +276,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                     float textY = itemView.getTop() + ((float) (itemView.getBottom() - itemView.getTop()) / 2) + (paint.getTextSize() / 3);
 
                     if (Math.abs(dX) > 100) {
-                        c.drawText("Delete", textX, textY, paint);
+                        c.drawText(getString(R.string.delete), textX, textY, paint);
                     }
                 }
                 super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
@@ -241,19 +287,29 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         itemTouchHelper.attachToRecyclerView(rvTasks);
     }
 
-    private float spToPx(float sp) {
-        return sp * getResources().getDisplayMetrics().scaledDensity;
-    }
-
     @Override
     public void onTaskClick(Task task) {
         Intent intent = new Intent(requireContext(), TaskDetailActivity.class);
-        intent.putExtra("TASK_ID", task.getId());
+        intent.putExtra(TaskDetailActivity.EXTRA_TASK_ID, task.getId());
         startActivity(intent);
     }
 
     @Override
     public void onTaskStatusChanged(Task task, boolean isCompleted) {
-        // Can reload data or counts if needed
+        final android.content.Context appContext = requireContext().getApplicationContext();
+        if (isCompleted) {
+            ReminderScheduler.cancelReminder(appContext, task.getId());
+        } else {
+            ReminderScheduler.scheduleReminder(appContext, task);
+        }
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            dbHelper.updateTaskCompleted(task.getId(), isCompleted);
+            loadData();
+        });
+    }
+
+    @Override
+    public void onSubtaskStatusChanged(Subtask subtask, boolean isCompleted) {
+        AppExecutors.getInstance().diskIO().execute(() -> dbHelper.updateSubtaskCompleted(subtask.getId(), isCompleted));
     }
 }

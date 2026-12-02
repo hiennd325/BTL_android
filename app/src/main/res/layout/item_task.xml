@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@color/background_white">
+    android:background="@color/background_white"
+    tools:ignore="Overdraw">
 
     <LinearLayout
         android:id="@+id/layout_task_content"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
+        android:baselineAligned="false"
         android:paddingTop="14dp"
         android:paddingBottom="14dp"
         android:foreground="?attr/selectableItemBackground">
@@ -44,28 +47,61 @@
                 android:id="@+id/tv_task_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Drink 8 glasses of water"
+                tools:text="Drink 8 glasses of water"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_black"
                 android:lineSpacingExtra="2dp" />
 
-            <!-- Category Badge Pill -->
-            <TextView
-                android:id="@+id/tv_task_category_badge"
-                android:layout_width="wrap_content"
+            <!-- Category Badge Pill + Compact Subtask Progress -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/bg_category_badge"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:paddingTop="3dp"
-                android:paddingBottom="3dp"
-                android:text="HEALTH"
-                android:textAllCaps="true"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                android:textColor="@color/cat_health_badge_text" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/tv_task_category_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_category_badge"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    tools:text="HEALTH"
+                    android:textAllCaps="true"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cat_health_badge_text" />
+
+                <LinearLayout
+                    android:id="@+id/layout_subtask_progress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:visibility="gone">
+
+                    <ProgressBar
+                        android:id="@+id/pb_subtask_progress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="56dp"
+                        android:layout_height="4dp"
+                        android:progressTint="@color/primary_dark"
+                        android:progressBackgroundTint="@color/divider_color" />
+
+                    <TextView
+                        android:id="@+id/tv_subtask_progress"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:textSize="11sp"
+                        android:textColor="@color/text_gray" />
+                </LinearLayout>
+            </LinearLayout>
 
             <!-- Subtasks Container (Indented below) -->
             <LinearLayout

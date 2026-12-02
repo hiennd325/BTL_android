@@ -182,8 +182,8 @@ def create_report():
 
     def add_p(text, bold_prefix=None, indent=True):
         p = doc.add_paragraph()
-        p.paragraph_format.line_spacing = 1.25
-        p.paragraph_format.space_after = Pt(5)
+        p.paragraph_format.line_spacing = 1.2
+        p.paragraph_format.space_after = Pt(4)
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         if indent:
             p.paragraph_format.first_line_indent = Inches(0.3)
@@ -199,8 +199,8 @@ def create_report():
 
     def add_bullet(text, bold_title=None, level=0):
         p = doc.add_paragraph(style='List Bullet')
-        p.paragraph_format.line_spacing = 1.2
-        p.paragraph_format.space_after = Pt(3)
+        p.paragraph_format.line_spacing = 1.18
+        p.paragraph_format.space_after = Pt(2.5)
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         if bold_title:
             r_bold = p.add_run(bold_title)
@@ -219,29 +219,34 @@ def create_report():
         cell = table.rows[0].cells[0]
         cell.width = Inches(6.5)
         set_cell_background(cell, COLOR_CODE_BG)
-        set_cell_margins(cell, top=120, bottom=120, left=180, right=180)
+        set_cell_margins(cell, top=80, bottom=80, left=140, right=140)
         
         p = cell.paragraphs[0]
-        p.paragraph_format.line_spacing = 1.15
+        p.paragraph_format.line_spacing = 1.1
         p.paragraph_format.space_after = Pt(0)
         p.paragraph_format.space_before = Pt(0)
         run = p.add_run(code_str.strip())
         run.font.name = 'Courier New'
-        run.font.size = Pt(9.5)
+        run.font.size = Pt(9.0)
         run.font.color.rgb = RGBColor(0x1F, 0x29, 0x37)
 
         p_sp = doc.add_paragraph()
-        p_sp.paragraph_format.space_after = Pt(4)
+        p_sp.paragraph_format.space_before = Pt(0)
+        p_sp.paragraph_format.space_after = Pt(0)
+        p_sp.paragraph_format.line_spacing = Pt(4)
 
-    def add_image_figure(img_path, caption, width=Inches(3.2)):
-        if os.path.exists(img_path):
+    def add_image_figure(img_path, caption, width=Inches(2.5)):
+        resolved_path = img_path
+        if not os.path.isabs(resolved_path):
+            resolved_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), img_path)
+        if os.path.exists(resolved_path):
             p = doc.add_paragraph()
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(8)
             p.paragraph_format.space_after = Pt(4)
             p.paragraph_format.keep_with_next = True
             run = p.add_run()
-            run.add_picture(img_path, width=width)
+            run.add_picture(resolved_path, width=width)
             
             p_cap = doc.add_paragraph()
             p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -264,13 +269,13 @@ def create_report():
             if col_widths and idx < len(col_widths):
                 cell.width = col_widths[idx]
             set_cell_background(cell, COLOR_TABLE_HEADER)
-            set_cell_margins(cell, top=120, bottom=120, left=140, right=140)
+            set_cell_margins(cell, top=80, bottom=80, left=110, right=110)
             p = cell.paragraphs[0]
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            p.paragraph_format.space_after = Pt(2)
+            p.paragraph_format.space_after = Pt(1)
             run = p.add_run(title)
             run.font.name = 'Times New Roman'
-            run.font.size = Pt(11)
+            run.font.size = Pt(10.5)
             run.font.bold = True
             run.font.color.rgb = RGBColor(0x0F, 0x17, 0x2A)
 
@@ -283,17 +288,19 @@ def create_report():
                 if col_widths and c_idx < len(col_widths):
                     cell.width = col_widths[c_idx]
                 set_cell_background(cell, bg_color)
-                set_cell_margins(cell, top=100, bottom=100, left=140, right=140)
+                set_cell_margins(cell, top=65, bottom=65, left=110, right=110)
                 p = cell.paragraphs[0]
-                p.paragraph_format.line_spacing = 1.15
-                p.paragraph_format.space_after = Pt(2)
+                p.paragraph_format.line_spacing = 1.1
+                p.paragraph_format.space_after = Pt(1)
                 p.alignment = WD_ALIGN_PARAGRAPH.LEFT if c_idx > 0 else WD_ALIGN_PARAGRAPH.CENTER
                 run = p.add_run(str(val))
                 run.font.name = 'Times New Roman'
-                run.font.size = Pt(10.5)
+                run.font.size = Pt(10.0)
 
         p_sp = doc.add_paragraph()
-        p_sp.paragraph_format.space_after = Pt(6)
+        p_sp.paragraph_format.space_before = Pt(0)
+        p_sp.paragraph_format.space_after = Pt(0)
+        p_sp.paragraph_format.line_spacing = Pt(4)
 
     # ------------------ GENERATE CONTENT ------------------
     print("Generating Cover Page...")
@@ -319,95 +326,111 @@ def create_report():
     add_heading_1("MỤC LỤC TỔNG QUÁT")
     
     toc_data = [
-        ("CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI VÀ CƠ SỞ LÝ THUYẾT", "3"),
-        ("  1.1. Tính cấp thiết của đề tài", "3"),
-        ("  1.2. Mục tiêu nghiên cứu và phạm vi của đề tài", "4"),
-        ("  1.3. Phương pháp nghiên cứu và cách tiếp cận", "5"),
+        ("CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI VÀ CƠ SỞ LÝ THUYẾT", "5"),
+        ("  1.1. Tính cấp thiết của đề tài", "5"),
+        ("  1.2. Mục tiêu nghiên cứu và phạm vi của đề tài", "5"),
+        ("  1.3. Phương pháp nghiên cứu và cách tiếp cận", "6"),
         ("  1.4. Tổng quan về hệ điều hành Android và môi trường phát triển", "6"),
         ("    1.4.1. Kiến trúc phân tầng của hệ điều hành Android", "6"),
         ("    1.4.2. Vòng đời của Activity và Fragment trong Android", "7"),
-        ("    1.4.3. Ngôn ngữ lập trình Java trong phát triển Android", "8"),
-        ("    1.4.4. Hệ quản trị cơ sở dữ liệu SQLite trong ứng dụng di động", "9"),
-        ("    1.4.5. Ngôn ngữ thiết kế Material Design và các thành phần cốt lõi", "10"),
-        ("CHƯƠNG 2: PHÂN TÍCH YÊU CẦU VÀ THIẾT KẾ HỆ THỐNG", "11"),
-        ("  2.1. Yêu cầu bài toán và khảo sát thực tế", "11"),
-        ("  2.2. Phân tích yêu cầu chức năng (Functional Requirements)", "12"),
-        ("  2.3. Phân tích yêu cầu phi chức năng (Non-Functional Requirements)", "13"),
-        ("  2.4. Sơ đồ ca sử dụng (Use Case Diagram) và phân tích các Use Case chính", "14"),
-        ("    2.4.1. Sơ đồ Use Case tổng quát", "14"),
-        ("    2.4.2. Đặc tả chi tiết các Use Case quan trọng", "15"),
-        ("  2.5. Thiết kế kiến trúc phần mềm (Software Architecture)", "16"),
-        ("  2.6. Thiết kế cơ sở dữ liệu (Database Design)", "17"),
-        ("    2.6.1. Mô hình thực thể liên kết (ERD)", "17"),
-        ("    2.6.2. Thiết kế chi tiết các bảng dữ liệu (Data Dictionary)", "18"),
-        ("  2.7. Thiết kế giao diện người dùng (UI/UX Design)", "19"),
-        ("CHƯƠNG 3: CÀI ĐẶT VÀ HIỆN THỰC HÓA ỨNG DỤNG", "20"),
-        ("  3.1. Cấu trúc thư mục và tổ chức mã nguồn", "20"),
-        ("  3.2. Hiện thực hóa tầng dữ liệu (DatabaseHelper)", "21"),
-        ("    3.2.1. Quản lý vòng đời cơ sở dữ liệu với SQLiteOpenHelper", "21"),
-        ("    3.2.2. Xây dựng các thao tác CRUD an toàn và tối ưu", "22"),
-        ("  3.3. Hiện thực hóa màn hình chính (Today Screen - TodayFragment)", "24"),
-        ("    3.3.1. Phân loại danh mục và thanh tiến độ hoàn thành", "24"),
-        ("    3.3.2. Tối ưu danh sách với RecyclerView và ViewHolder Pattern", "25"),
-        ("    3.3.3. Hiện thực hóa cử chỉ vuốt xoá (Swipe to Delete với ItemTouchHelper)", "26"),
-        ("  3.4. Hiện thực hóa màn hình lịch biểu (Calendar & Timeline View)", "27"),
-        ("    3.4.1. Xử lý logic chọn ngày theo tuần (WeekDayAdapter)", "27"),
-        ("    3.4.2. Biểu diễn thời gian biểu trực quan (TimelineAdapter)", "28"),
-        ("  3.5. Hiện thực hóa màn hình chi tiết công việc (TaskDetailActivity)", "29"),
-        ("    3.5.1. Thêm mới và cập nhật công việc", "29"),
-        ("    3.5.2. Quản lý việc phụ (Subtasks Checklist)", "30"),
-        ("CHƯƠNG 4: KIỂM THỬ VÀ ĐÁNH GIÁ KẾT QUẢ", "31"),
-        ("  4.1. Mục tiêu và chiến lược kiểm thử", "31"),
-        ("  4.2. Môi trường kiểm thử phần mềm", "31"),
-        ("  4.3. Bảng kịch bản kiểm thử chi tiết (Test Cases)", "32"),
-        ("  4.4. Kết quả nghiệm thu và đánh giá hiệu năng", "33"),
-        ("CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN", "34"),
-        ("  5.1. Những kết quả đã đạt được", "34"),
-        ("  5.2. Những hạn chế còn tồn tại", "34"),
-        ("  5.3. Hướng phát triển và mở rộng trong tương lai", "35"),
-        ("TÀI LIỆU THAM KHẢO", "36")
+        ("    1.4.3. Ngôn ngữ lập trình Java trong phát triển Android", "7"),
+        ("    1.4.4. Hệ quản trị cơ sở dữ liệu SQLite trong ứng dụng di động", "7"),
+        ("    1.4.5. Ngôn ngữ thiết kế Material Design và các thành phần cốt lõi", "8"),
+        ("    1.4.6. Phân tích phiên bản Android mục tiêu và tính tương thích ngược", "8"),
+        ("CHƯƠNG 2: PHÂN TÍCH YÊU CẦU VÀ THIẾT KẾ HỆ THỐNG", "10"),
+        ("  2.1. Yêu cầu bài toán và khảo sát thực tế", "10"),
+        ("  2.2. Phân tích yêu cầu chức năng (Functional Requirements)", "10"),
+        ("  2.3. Phân tích yêu cầu phi chức năng (Non-Functional Requirements)", "10"),
+        ("  2.4. Sơ đồ ca sử dụng (Use Case Diagram) và phân tích các Use Case chính", "11"),
+        ("    2.4.1. Sơ đồ Use Case tổng quát", "11"),
+        ("    2.4.2. Đặc tả chi tiết các Use Case quan trọng", "11"),
+        ("  2.5. Thiết kế kiến trúc phần mềm (Software Architecture)", "12"),
+        ("  2.6. Thiết kế cơ sở dữ liệu (Database Design)", "12"),
+        ("    2.6.1. Mô hình thực thể liên kết (ERD)", "12"),
+        ("    2.6.2. Thiết kế chi tiết các bảng dữ liệu (Data Dictionary)", "13"),
+        ("  2.7. Thiết kế giao diện người dùng và phân tích Layout XML (UI/UX)", "14"),
+        ("    2.7.1. Hệ thống bảng màu và thiết kế danh mục (Color Tokens & Category)", "14"),
+        ("    2.7.2. Phân tích cấu trúc các tệp giao diện XML cốt lõi", "15"),
+        ("CHƯƠNG 3: CÀI ĐẶT VÀ HIỆN THỰC HÓA ỨNG DỤNG", "17"),
+        ("  3.1. Cấu trúc thư mục, AndroidManifest.xml và build.gradle.kts", "17"),
+        ("  3.2. Hiện thực hóa tầng dữ liệu (DatabaseHelper)", "18"),
+        ("    3.2.1. Mẫu Singleton và quản lý vòng đời SQLiteOpenHelper", "18"),
+        ("    3.2.2. Các thao tác CRUD với Transaction, tìm kiếm và dữ liệu mẫu", "19"),
+        ("  3.3. Hiện thực hóa màn hình chính (TodayFragment & TaskAdapter)", "20"),
+        ("    3.3.1. Thống kê danh mục, tìm kiếm và tiến độ công việc con", "20"),
+        ("    3.3.2. Cử chỉ vuốt xóa kèm hoàn tác (ItemTouchHelper & Snackbar)", "21"),
+        ("  3.4. Hiện thực hóa màn hình lịch biểu (CalendarFragment & Adapters)", "22"),
+        ("    3.4.1. Thanh chọn ngày 14 ngày & DatePickerDialog (WeekDayAdapter)", "22"),
+        ("    3.4.2. Dòng thời gian biểu 24 giờ từ 0:00 đến 23:00 (TimelineAdapter)", "23"),
+        ("  3.5. Hiện thực hóa màn hình chi tiết công việc (TaskDetailActivity)", "24"),
+        ("    3.5.1. Tạo mới, chỉnh sửa, Subtasks và cảnh báo thay đổi chưa lưu", "24"),
+        ("  3.6. Phân tích chi tiết các luồng xử lý nghiệp vụ (Sequence Flows)", "25"),
+        ("    3.6.1. Luồng khởi tạo dữ liệu mẫu và khôi phục trạng thái Fragment", "25"),
+        ("    3.6.2. Luồng lọc nhanh theo danh mục và tìm kiếm thời gian thực", "26"),
+        ("    3.6.3. Luồng vuốt xóa và hoàn tác (Swipe-to-Delete & Undo Snackbar)", "26"),
+        ("    3.6.4. Luồng lập lịch và đồng bộ dòng thời gian 24 giờ", "26"),
+        ("    3.6.5. Luồng tạo, sửa và xóa công việc trong TaskDetailActivity", "27"),
+        ("  3.7. Xử lý bất đồng bộ và an toàn đa luồng (Concurrency & Thread-Safety)", "27"),
+        ("    3.7.1. Điều phối luồng với AppExecutors và bảo vệ vòng đời UI", "27"),
+        ("    3.7.2. Tính an toàn đa luồng của DatabaseHelper và ThreadLocal trong DateUtils", "28"),
+        ("  3.8. Thông báo nhắc nhở cục bộ và Giao diện tối (Reminders & Dark Mode)", "29"),
+        ("CHƯƠNG 4: KIỂM THỬ VÀ ĐÁNH GIÁ KẾT QUẢ", "30"),
+        ("  4.1. Mục tiêu và chiến lược kiểm thử", "30"),
+        ("  4.2. Môi trường kiểm thử phần mềm", "30"),
+        ("  4.3. Kết quả kiểm thử tự động và kịch bản kiểm thử thủ công", "30"),
+        ("    4.3.1. Kiểm thử đơn vị JVM (ExampleUnitTest, FunctionalityUnitTest, DateUtilsUnitTest)", "30"),
+        ("    4.3.2. Kiểm thử thiết bị Android (DatabaseHelperInstrumentedTest & ExampleInstrumentedTest)", "32"),
+        ("    4.3.3. Bảng kịch bản kiểm thử giao diện và chức năng thủ công", "33"),
+        ("    4.3.4. Phân tích kiểm thử bảo mật, toàn vẹn dữ liệu và giá trị biên", "34"),
+        ("  4.4. Kết quả nghiệm thu và đánh giá hiệu năng", "35"),
+        ("CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN", "36"),
+        ("  5.1. Những kết quả đã đạt được", "36"),
+        ("  5.2. Những hạn chế còn tồn tại", "36"),
+        ("  5.3. Hướng phát triển và mở rộng trong tương lai", "36"),
+        ("TÀI LIỆU THAM KHẢO", "37")
     ]
 
     for item, page in toc_data:
         p_toc = doc.add_paragraph()
-        p_toc.paragraph_format.space_after = Pt(2)
-        p_toc.paragraph_format.line_spacing = 1.15
+        p_toc.paragraph_format.space_after = Pt(0)
+        p_toc.paragraph_format.line_spacing = 0.98
         r_item = p_toc.add_run(item)
         r_item.font.name = 'Times New Roman'
-        r_item.font.size = Pt(11)
+        r_item.font.size = Pt(9.5)
         if "CHƯƠNG" in item or "TÀI LIỆU" in item:
             r_item.font.bold = True
             r_item.font.color.rgb = COLOR_PRIMARY
         
         # Dots leader
-        dots_len = max(5, 75 - len(item))
+        dots_len = max(5, 78 - len(item))
         r_dots = p_toc.add_run(" " + "." * dots_len + " ")
         r_dots.font.name = 'Times New Roman'
+        r_dots.font.size = Pt(9.5)
         r_dots.font.color.rgb = RGBColor(0x9C, 0xA3, 0xAF)
 
         r_page = p_toc.add_run(page)
         r_page.font.name = 'Times New Roman'
         r_page.font.bold = True
-        r_page.font.size = Pt(11)
+        r_page.font.size = Pt(9.5)
 
     doc.add_page_break()
 
     # ------------------ DANH MỤC HÌNH VẼ & BẢNG BIỂU ------------------
-    add_heading_1("DANH MỤC HÌNH VẼ VÀ BẢNG BIỂU")
+    add_heading_1("DANH MỤC SƠ ĐỒ VÀ BẢNG BIỂU")
     
-    add_heading_2("1. Danh mục hình vẽ (Figures)")
+    add_heading_2("1. Danh mục sơ đồ và hình ảnh minh họa (Diagrams & Figures)")
     figures = [
-        ("Hình 1.1: Kiến trúc phân tầng của hệ điều hành Android", "Trang 6"),
-        ("Hình 1.2: Chu trình vòng đời của Activity trong Android", "Trang 7"),
-        ("Hình 2.1: Sơ đồ Use Case tổng quát của hệ thống quản lý công việc", "Trang 14"),
-        ("Hình 2.2: Sơ đồ kiến trúc phần mềm MVC trong ứng dụng", "Trang 16"),
-        ("Hình 2.3: Sơ đồ quan hệ thực thể cơ sở dữ liệu (ERD)", "Trang 17"),
-        ("Hình 3.1: Giao diện màn hình chính Today và thống kê công việc theo danh mục", "Trang 24"),
-        ("Hình 3.2: Giao diện tương tác lọc nhanh công việc theo thẻ danh mục Work", "Trang 25"),
-        ("Hình 3.3: Thao tác vuốt sang trái (Swipe-to-Delete) để xoá công việc", "Trang 26"),
-        ("Hình 3.4: Giao diện lịch tuần và dòng thời gian trực quan (Timeline 6h-18h)", "Trang 27"),
-        ("Hình 3.5: Giao diện tạo mới công việc với lựa chọn Category và Schedule", "Trang 29"),
-        ("Hình 3.6: Giao diện chi tiết công việc, quản lý subtasks và hộp thoại xác nhận xoá", "Trang 30"),
+        ("Sơ đồ 2.1: Sơ đồ kiến trúc tổng thể MVC kết hợp Executors, Receiver và SQLite Singleton", "Chương 2"),
+        ("Sơ đồ 2.2: Sơ đồ quan hệ thực thể cơ sở dữ liệu (ERD) todo_app.db", "Chương 2"),
+        ("Sơ đồ 2.3: Cây phân cấp thành phần giao diện XML chính của ứng dụng", "Chương 2"),
+        ("Hình 3.1: Màn hình chính Today với 4 thẻ danh mục, thanh tìm kiếm và tiến độ subtasks", "Chương 3"),
+        ("Hình 3.2: Trạng thái lọc công việc theo danh mục trên màn hình Today", "Chương 3"),
+        ("Hình 3.3: Màn hình Calendar với dải chọn ngày 14 ngày và dòng thời gian 24 giờ", "Chương 3"),
+        ("Hình 3.4: Giao diện tạo mới công việc trong TaskDetailActivity", "Chương 3"),
+        ("Hình 3.5: Giao diện chỉnh sửa chi tiết công việc và danh sách subtasks", "Chương 3"),
+        ("Hình 3.6: Hộp thoại thêm và chỉnh sửa công việc con (Subtask)", "Chương 3"),
+        ("Hình 3.7: Hộp thoại xác nhận xóa công việc trong TaskDetailActivity", "Chương 3"),
+        ("Sơ đồ 3.1: Luồng điều phối bất đồng bộ giữa Fragment/Activity và AppExecutors", "Chương 3"),
     ]
     for fig, pge in figures:
         p = doc.add_paragraph(style='List Bullet')
@@ -420,13 +443,18 @@ def create_report():
 
     add_heading_2("2. Danh mục bảng biểu (Tables)")
     tables = [
-        ("Bảng 1.1: Bảng so sánh các phiên bản Android và thị phần", "Trang 8"),
-        ("Bảng 2.1: Bảng đặc tả Use Case Thêm mới công việc (Create Task)", "Trang 15"),
-        ("Bảng 2.2: Bảng đặc tả Use Case Quản lý Subtasks", "Trang 15"),
-        ("Bảng 2.3: Bảng cấu trúc thực thể Tasks trong cơ sở dữ liệu SQLite", "Trang 18"),
-        ("Bảng 2.4: Bảng cấu trúc thực thể Subtasks trong cơ sở dữ liệu SQLite", "Trang 18"),
-        ("Bảng 4.1: Bảng thông số môi trường thiết bị kiểm thử ứng dụng", "Trang 31"),
-        ("Bảng 4.2: Bảng tổng hợp kịch bản kiểm thử chức năng và kết quả nghiệm thu", "Trang 32"),
+        ("Bảng 1.1: Bảng so sánh các phiên bản Android và mức độ hỗ trợ", "Chương 1"),
+        ("Bảng 2.1: Bảng đặc tả Use Case Tạo mới công việc (Create Task)", "Chương 2"),
+        ("Bảng 2.2: Bảng đặc tả Use Case Quản lý công việc con (Manage Subtasks)", "Chương 2"),
+        ("Bảng 2.3: Bảng cấu trúc thực thể tasks trong cơ sở dữ liệu SQLite", "Chương 2"),
+        ("Bảng 2.4: Bảng cấu trúc thực thể subtasks trong cơ sở dữ liệu SQLite", "Chương 2"),
+        ("Bảng 2.5: Bảng hệ thống mã màu ngữ nghĩa và danh mục (values/ và values-night/)", "Chương 2"),
+        ("Bảng 2.6: Bảng phân tích các tệp giao diện XML và thành phần điều khiển", "Chương 2"),
+        ("Bảng 3.1: Bảng tổng hợp các lớp tiện ích và nhắc nhở (DateUtils, UiUtils, ReminderScheduler, Receiver)", "Chương 3"),
+        ("Bảng 4.1: Bảng thông số môi trường thiết bị kiểm thử ứng dụng", "Chương 4"),
+        ("Bảng 4.2: Bảng tổng hợp 17 ca kiểm thử đơn vị JVM (Unit Test Cases)", "Chương 4"),
+        ("Bảng 4.3: Bảng tổng hợp 9 ca kiểm thử tích hợp thiết bị (Instrumented Tests)", "Chương 4"),
+        ("Bảng 4.4: Bảng tổng hợp kịch bản kiểm thử giao diện và chức năng thủ công", "Chương 4"),
     ]
     for tb, pge in tables:
         p = doc.add_paragraph(style='List Bullet')
@@ -456,7 +484,7 @@ def create_report():
     add_p("Đề tài tập trung vào việc nghiên cứu kiến trúc hệ thống và xây dựng hoàn chỉnh một ứng dụng quản lý công việc di động Native trên nền tảng Android. Cụ thể, các mục tiêu bao gồm:")
     add_bullet(" Nắm vững kiến trúc ứng dụng Android, vòng đời linh kiện (Activity, Fragment Lifecycle), cơ chế quản lý giao diện qua RecyclerView và Adapter Pattern.", "Mục tiêu về mặt kiến thức:")
     add_bullet(" Làm chủ kỹ thuật lưu trữ dữ liệu cục bộ bằng SQLite Database, tối ưu hóa các truy vấn SQL, đảm bảo tính toàn vẹn dữ liệu thông qua ràng buộc khóa ngoại (Foreign Key Constraints) và thao tác xóa theo tầng (ON DELETE CASCADE).", "Mục tiêu về lưu trữ dữ liệu:")
-    add_bullet(" Xây dựng ứng dụng hoàn chỉnh 'To-Do & Schedule Planner' chạy mượt mà trên các thiết bị Android từ phiên bản 7.0 (API level 24) đến phiên bản mới nhất (Android 16, API level 36), cung cấp đầy đủ các tính năng: phân loại công việc theo danh mục, quản lý công việc con, lọc nhanh, cử chỉ vuốt xóa thông minh, và lập lịch trình trực quan theo dòng thời gian từ 6:00 đến 18:00.", "Mục tiêu về sản phẩm:")
+    add_bullet(" Xây dựng ứng dụng hoàn chỉnh 'To-Do & Schedule Planner' chạy mượt mà trên các thiết bị Android từ phiên bản 7.0 (API level 24) đến phiên bản mới nhất (Android 16, API level 36), cung cấp đầy đủ các tính năng: phân loại công việc theo danh mục, quản lý công việc con, tìm kiếm thời gian thực, lọc nhanh, cử chỉ vuốt xóa thông minh, dòng thời gian 24 giờ (0:00 đến 23:00), thông báo nhắc nhở cục bộ và giao diện tối (Dark Mode).", "Mục tiêu về sản phẩm:")
     add_p("Phạm vi đề tài:")
     add_bullet(" Ứng dụng di động độc lập (Standalone Native App), dữ liệu được lưu trữ an toàn trong bộ nhớ nội bộ của thiết bị mà không phụ thuộc vào kết nối Internet hay server bên ngoài.", "Phạm vi hệ thống:")
     add_bullet(" Hướng tới học sinh, sinh viên, nhân viên văn phòng và bất kỳ cá nhân nào có nhu cầu quản lý công việc, thiết lập lối sống kỷ luật và cân bằng quỹ thời gian mỗi ngày.", "Đối tượng phục vụ:")
@@ -502,12 +530,6 @@ def create_report():
     add_bullet(" Cho phép người dùng chọn danh mục (Work, Health, Mental Health, Others) một cách trực quan, có hiệu ứng đổi màu khi được kích hoạt.", "Chip và ChipGroup:")
     add_bullet(" Nút hành động nổi ở góc dưới màn hình, tạo điểm nhấn nổi bật khuyến khích người dùng thêm mới công việc nhanh chóng.", "FloatingActionButton (FAB):")
 
-    doc.add_page_break()
-
-    # =========================================================================
-    # CHƯƠNG 2
-    # =========================================================================
-    
     add_heading_3("1.4.6. Phân tích phiên bản Android mục tiêu và tính tương thích ngược")
     add_p("Trong dự án này, thông số kỹ thuật biên dịch được lựa chọn chiến lược là minSdk = 24 (Android 7.0 Nougat) và targetSdk = 36 (Android 16). Việc thiết lập này đem lại những lợi thế kỹ thuật rõ rệt:")
     add_bullet("Theo thống kê chính thức từ Google Play Console, việc hỗ trợ từ Android 7.0 (API 24) trở lên giúp ứng dụng có thể tiếp cận và cài đặt được trên hơn 96.8% tổng số thiết bị Android đang hoạt động trên toàn thế giới.", "Độ phủ thiết bị cực rộng:")
@@ -524,6 +546,11 @@ def create_report():
     ]
     add_table_data(["Phiên bản Android", "Mức API", "Điểm nổi bật chính", "Mức độ hỗ trợ trong dự án"], android_versions, [Inches(1.5), Inches(1.1), Inches(2.4), Inches(1.5)])
 
+    doc.add_page_break()
+
+    # =========================================================================
+    # CHƯƠNG 2
+    # =========================================================================
     add_heading_1("CHƯƠNG 2: PHÂN TÍCH YÊU CẦU VÀ THIẾT KẾ HỆ THỐNG")
     
     add_heading_2("2.1. Yêu cầu bài toán và khảo sát thực tế")
@@ -535,11 +562,12 @@ def create_report():
 
     add_heading_2("2.2. Phân tích yêu cầu chức năng (Functional Requirements)")
     add_p("Hệ thống phần mềm cung cấp các phân hệ chức năng chính như sau:")
-    add_bullet(" Cho phép người dùng nhập tiêu đề, chọn danh mục, thiết lập khung giờ thực hiện (Start hour từ 6h đến 18h), thời lượng dự kiến (Duration từ 1h đến 4h), thêm danh sách các việc phụ cần làm.", "1. Phân hệ Quản lý công việc (Task Management):")
-    add_bullet(" Cho phép chỉnh sửa toàn bộ thông tin của công việc đã có; đánh dấu hoàn thành nhanh bằng checkbox; xóa công việc bằng cử chỉ vuốt hoặc nút xóa có cảnh báo an toàn.", "2. Phân hệ Cập nhật trạng thái và Thao tác nhanh:")
-    add_bullet(" Cho phép thêm, xóa, tích chọn hoàn thành từng subtask riêng biệt; tự động cập nhật thanh tiến độ % hoàn thành trên thẻ công việc chính.", "3. Phân hệ Quản lý công việc con (Subtasks Checklist):")
-    add_bullet(" Thống kê tổng số công việc của 4 nhóm danh mục: Sức khỏe (Health), Công việc (Work), Tinh thần (Mental Health) và Khác (Others); chạm vào thẻ để lọc danh sách hiển thị tức thì.", "4. Phân hệ Phân loại và Lọc theo Danh mục:")
-    add_bullet(" Hiển thị thanh chọn thứ và ngày trong tuần; hiển thị danh sách các khung giờ trong ngày từ 6:00 đến 18:00+; tự động đặt các công việc đã hẹn giờ vào đúng vị trí và thể hiện độ dài thời lượng.", "5. Phân hệ Lịch biểu và Dòng thời gian (Timeline):")
+    add_bullet(" Cho phép người dùng nhập tiêu đề, chọn danh mục, chọn ngày qua DatePickerDialog, thiết lập khung giờ thực hiện 24 giờ (Start hour từ 0:00 đến 23:00 hoặc không hẹn giờ), thời lượng dự kiến (Duration từ 1h đến 4h), và thêm danh sách các việc phụ cần làm.", "1. Phân hệ Quản lý công việc (Task Management):")
+    add_bullet(" Cho phép chỉnh sửa toàn bộ thông tin của công việc đã có; đánh dấu hoàn thành nhanh bằng checkbox (trên cả Today và Timeline); xóa công việc bằng cử chỉ vuốt kèm Undo Snackbar hoặc nút xóa có hộp thoại xác nhận; cảnh báo thay đổi chưa lưu (Unsaved changes guard) khi thoát.", "2. Phân hệ Cập nhật trạng thái và Bảo vệ dữ liệu:")
+    add_bullet(" Cho phép thêm, chạm để chỉnh sửa tiêu đề, xóa và tích chọn hoàn thành từng subtask riêng biệt; hiển thị thanh tiến độ ProgressBar cùng tỷ lệ hoàn thành (x/y) và danh sách subtask thụt lề ngay trên thẻ công việc chính.", "3. Phân hệ Quản lý công việc con (Subtasks Checklist & Progress):")
+    add_bullet(" Thống kê tổng số công việc của 4 nhóm danh mục: Sức khỏe (Health), Công việc (Work), Tinh thần (Mental Health) và Khác (Others); chạm vào thẻ để lọc tức thì; hỗ trợ thanh tìm kiếm thời gian thực (Real-time Search) theo tiêu đề kết hợp với bộ lọc danh mục.", "4. Phân hệ Phân loại, Lọc và Tìm kiếm thời gian thực:")
+    add_bullet(" Hiển thị thanh chọn ngày 14 ngày liên tiếp kèm DatePickerDialog khi chạm vào tiêu đề ngày để nhảy nhanh tới bất kỳ ngày nào; hiển thị dòng thời gian 24 giờ (0:00 - 23:00) với thẻ sự kiện co giãn theo thời lượng, tóm tắt danh sách việc chưa hẹn giờ và trạng thái trống.", "5. Phân hệ Lịch biểu và Dòng thời gian 24 giờ (Calendar & Timeline):")
+    add_bullet(" Tự động lập lịch nhắc nhở cục bộ qua AlarmManager và TaskReminderReceiver trước giờ bắt đầu 15 phút; hỗ trợ giao diện tối (Dark Mode) tự động theo hệ thống thông qua tài nguyên res/values-night/.", "6. Phân hệ Thông báo nhắc nhở và Giao diện tối (Reminders & Dark Mode):")
 
     add_heading_2("2.3. Phân tích yêu cầu phi chức năng (Non-Functional Requirements)")
     add_bullet(" Thời gian khởi động ứng dụng và nạp dữ liệu dưới 1 giây. Các thao tác vuốt, chạm, mở dialog và chuyển tab đạt tốc độ khung hình 60 FPS, không có hiện tượng giật lag.", "1. Hiệu năng (Performance):")
@@ -585,38 +613,128 @@ def create_report():
     add_table_data(["Thuộc tính", "Nội dung chi tiết"], uc2_data, [Inches(1.8), Inches(4.7)])
 
     add_heading_2("2.5. Thiết kế kiến trúc phần mềm (Software Architecture)")
-    add_p("Hệ thống áp dụng mô hình kiến trúc MVC (Model - View - Controller / Helper). Sự phân tách rõ ràng giữa các tầng giúp mã nguồn có tính kết nối lỏng (Loose Coupling) và tính gắn kết cao (High Cohesion):")
-    add_bullet(" Đại diện cho thực thể dữ liệu nghiệp vụ, bao gồm các lớp Task, Subtask, Category. Các lớp này chứa thuộc tính, hàm khởi tạo (constructor), getter/setter và phương thức chuyển đổi dữ liệu.", "Tầng Mô hình (Model):")
-    add_bullet(" Đại diện cho giao diện người dùng, bao gồm các file giao diện XML (layout, drawable, values), các Activity (MainActivity, TaskDetailActivity), các Fragment (TodayFragment, CalendarFragment) và các ViewHolder trong RecyclerView.", "Tầng Khung nhìn (View):")
-    add_bullet(" Đóng vai trò điều phối luồng xử lý, tiếp nhận tương tác từ người dùng trên View, thực hiện truy vấn và cập nhật dữ liệu với CSDL thông qua DatabaseHelper, sau đó cập nhật lại giao diện thông qua các Adapter (TaskAdapter, TimelineAdapter, WeekDayAdapter).", "Tầng Điều khiển (Controller / Adapter / Helper):")
+    add_p("Hệ thống áp dụng mô hình kiến trúc MVC (Model - View - Controller / Helper) kết hợp lớp điều phối đa luồng AppExecutors, thành phần BroadcastReceiver cho nhắc việc (TaskReminderReceiver) và mẫu Singleton cho tầng truy xuất dữ liệu. Sự phân tách rõ ràng giữa các gói giúp mã nguồn có tính kết nối lỏng (Loose Coupling) và tính gắn kết cao (High Cohesion):")
+    add_bullet(" Đại diện cho thực thể dữ liệu nghiệp vụ, bao gồm các lớp Task, Subtask (triển khai Serializable) và enum Category. Các lớp này chứa thuộc tính, hàm khởi tạo (constructor), getter/setter và ánh xạ tài nguyên giao diện theo từng danh mục.", "Tầng Mô hình (model/):")
+    add_bullet(" Đại diện cho giao diện người dùng, bao gồm các tệp XML (layout, drawable, menu, color, values, values-night hỗ trợ Dark Mode), các Activity (MainActivity hỗ trợ lưu/khôi phục Fragment qua onSaveInstanceState và truyền EXTRA_INITIAL_DATE, TaskDetailActivity) cùng các Fragment (TodayFragment, CalendarFragment).", "Tầng Khung nhìn (ui/ & res/):")
+    add_bullet(" Tiếp nhận tương tác từ người dùng trên View, đẩy tác vụ đọc/ghi SQLite sang luồng nền qua AppExecutors.getInstance().diskIO(), truy xuất CSDL qua DatabaseHelper.getInstance(context), lập lịch nhắc nhở qua ReminderScheduler / TaskReminderReceiver, và trả kết quả về mainThread() để cập nhật các Adapter (TaskAdapter, TimelineAdapter, WeekDayAdapter).", "Tầng Điều khiển, Tiện ích & Thông báo (adapter/, util/, receiver/):")
+
+    arch_diagram = """
++-----------------------------------------------------------------------+
+|                       UI / VIEW LAYER (Main Thread)                   |
+|  MainActivity (Fragment State Restore + EXTRA_INITIAL_DATE)           |
+|  -> TodayFragment | CalendarFragment | TaskDetailActivity             |
+|       Adapters: TaskAdapter, WeekDayAdapter, TimelineAdapter          |
++-----------------------------------+-----------------------------------+
+                                    | diskIO() / mainThread() / Alarm
+                                    v
++-----------------------------------------------------------------------+
+|            CONCURRENCY, UTILITY & RECEIVER (util/, receiver/)         |
+|  AppExecutors (SingleThreadExecutor + MainThread Handler)             |
+|  DateUtils (ThreadLocal) | UiUtils | ReminderScheduler -> Receiver    |
++-----------------------------------+-----------------------------------+
+                                    | CRUD + Search + Transactions
+                                    v
++-----------------------------------------------------------------------+
+|                  DATA & MODEL LAYER (database/ & model/)              |
+|  DatabaseHelper (Singleton SQLiteOpenHelper, FK ON DELETE CASCADE)    |
+|  Models: Task, Subtask, Category (Enum with Color/Icon Resources)     |
++-----------------------------------------------------------------------+
+"""
+    add_code_block(arch_diagram, "Text")
 
     add_heading_2("2.6. Thiết kế cơ sở dữ liệu (Database Design)")
     add_heading_3("2.6.1. Mô hình thực thể liên kết (ERD)")
-    add_p("Cơ sở dữ liệu của ứng dụng có tên tệp là todo_app.db gồm 2 thực thể chính có mối quan hệ một - nhiều (1 - N):")
-    add_bullet(" Một công việc cha (Task) có thể chứa từ 0 đến nhiều công việc con (Subtasks).", "Mối quan hệ Tasks - Subtasks:")
-    add_bullet(" Khóa ngoại task_id trong bảng subtasks tham chiếu trực tiếp đến khóa chính id của bảng tasks. Thiết lập ràng buộc ON DELETE CASCADE để đảm bảo khi một task chính bị xóa, toàn bộ subtasks liên quan sẽ được tự động xóa sạch, tránh hiện tượng dữ liệu rác mồ côi (orphaned records).", "Ràng buộc toàn vẹn:")
+    add_p("Cơ sở dữ liệu của ứng dụng có tên tệp là todo_app.db (DATABASE_VERSION = 1) gồm 2 bảng chính có mối quan hệ một - nhiều (1 - N):")
+    add_bullet(" Một công việc cha (Task) trong bảng tasks có thể liên kết với từ 0 đến nhiều công việc con (Subtask) trong bảng subtasks.", "Mối quan hệ Tasks - Subtasks:")
+    add_bullet(" Khóa ngoại task_id trong bảng subtasks tham chiếu trực tiếp đến khóa chính id của bảng tasks. Trong phương thức onConfigure(), hệ thống gọi db.setForeignKeyConstraintsEnabled(true) để kích hoạt ràng buộc ON DELETE CASCADE, đảm bảo khi một task chính bị xóa, toàn bộ subtasks liên quan sẽ được SQLite tự động xóa sạch, tránh dữ liệu mồ côi (orphaned records).", "Ràng buộc toàn vẹn:")
+
+    erd_diagram = """
++----------------------------------+       1     N +----------------------------------+
+|              tasks               |---------------+             subtasks             |
++----------------------------------+               +----------------------------------+
+| PK id             INTEGER        |               | PK id             INTEGER        |
+|    title          TEXT NOT NULL  |               | FK task_id        INTEGER        |
+|    category       TEXT           |               |    title          TEXT NOT NULL  |
+|    date           TEXT           |               |    is_completed   INTEGER (0/1)  |
+|    start_hour     INTEGER (-1)   |               +----------------------------------+
+|    duration_hours INTEGER (1)    |                 ON DELETE CASCADE -> tasks(id)
+|    is_completed   INTEGER (0/1)  |
++----------------------------------+
+"""
+    add_code_block(erd_diagram, "Text")
 
     add_heading_3("2.6.2. Thiết kế chi tiết các bảng dữ liệu (Data Dictionary)")
-    add_p("Dưới đây là cấu trúc chi tiết của các bảng trong cơ sở dữ liệu:")
+    add_p("Dưới đây là cấu trúc chi tiết các cột dữ liệu được định nghĩa trong DatabaseHelper.java:")
 
     tbl_task_cols = [
-        ("id", "INTEGER", "PRIMARY KEY AUTOINCREMENT", "Định danh duy nhất của công việc"),
-        ("title", "TEXT", "NOT NULL", "Tên tiêu đề công việc"),
-        ("category", "TEXT", "DEFAULT 'Others'", "Danh mục: Health, Work, Mental Health, Others"),
-        ("date", "TEXT", "NOT NULL", "Ngày thực hiện dạng chuỗi YYYY-MM-DD"),
-        ("start_hour", "INTEGER", "DEFAULT -1", "Giờ bắt đầu (6 đến 18, -1 là không hẹn giờ)"),
-        ("duration", "INTEGER", "DEFAULT 1", "Thời lượng thực hiện tính theo giờ (1-4h)"),
+        ("id", "INTEGER", "PRIMARY KEY AUTOINCREMENT", "Định danh duy nhất của công việc (COL_TASK_ID)"),
+        ("title", "TEXT", "NOT NULL", "Tên tiêu đề công việc (COL_TASK_TITLE)"),
+        ("category", "TEXT", "Nullable (Enum name)", "Tên enum Category: HEALTH, WORK, MENTAL_HEALTH, OTHERS"),
+        ("date", "TEXT", "Nullable (yyyy-MM-dd)", "Ngày thực hiện dạng chuỗi YYYY-MM-DD (COL_TASK_DATE)"),
+        ("start_hour", "INTEGER", "DEFAULT -1", "Giờ bắt đầu (0 đến 23; -1 nếu không xếp lịch)"),
+        ("duration_hours", "INTEGER", "DEFAULT 1", "Thời lượng dự kiến tính theo giờ (1 đến 4 giờ)"),
         ("is_completed", "INTEGER", "DEFAULT 0", "Trạng thái hoàn thành: 0 (chưa xong), 1 (đã xong)")
     ]
-    add_table_data(["Tên trường", "Kiểu dữ liệu", "Ràng buộc", "Mô tả ý nghĩa"], tbl_task_cols, [Inches(1.2), Inches(1.1), Inches(2.0), Inches(2.2)])
+    add_table_data(["Tên trường", "Kiểu dữ liệu", "Ràng buộc", "Mô tả ý nghĩa"], tbl_task_cols, [Inches(1.2), Inches(1.1), Inches(1.9), Inches(2.3)])
 
     tbl_subtask_cols = [
-        ("id", "INTEGER", "PRIMARY KEY AUTOINCREMENT", "Định danh duy nhất của việc con"),
-        ("task_id", "INTEGER", "NOT NULL, FOREIGN KEY", "Khóa ngoại tham chiếu đến tasks(id)"),
-        ("title", "TEXT", "NOT NULL", "Tiêu đề nội dung việc con"),
+        ("id", "INTEGER", "PRIMARY KEY AUTOINCREMENT", "Định danh duy nhất của việc con (COL_SUBTASK_ID)"),
+        ("task_id", "INTEGER", "FOREIGN KEY (tasks.id)", "Khóa ngoại tham chiếu tasks(id), ON DELETE CASCADE"),
+        ("title", "TEXT", "NOT NULL", "Tiêu đề nội dung việc con (COL_SUBTASK_TITLE)"),
         ("is_completed", "INTEGER", "DEFAULT 0", "Trạng thái hoàn thành: 0 (chưa), 1 (rồi)")
     ]
-    add_table_data(["Tên trường", "Kiểu dữ liệu", "Ràng buộc", "Mô tả ý nghĩa"], tbl_subtask_cols, [Inches(1.2), Inches(1.2), Inches(2.0), Inches(2.1)])
+    add_table_data(["Tên trường", "Kiểu dữ liệu", "Ràng buộc", "Mô tả ý nghĩa"], tbl_subtask_cols, [Inches(1.2), Inches(1.2), Inches(1.9), Inches(2.2)])
+
+    # ------------------ SECTION 2.7: UI/UX & XML LAYOUT BREAKDOWN ------------------
+    add_heading_2("2.7. Thiết kế giao diện người dùng và phân tích Layout XML (UI/UX)")
+    add_heading_3("2.7.1. Hệ thống bảng màu và thiết kế danh mục (Color Tokens & Dark Mode)")
+    add_p("Giao diện ứng dụng được xây dựng theo phong cách tối giản (Minimalist Pastel Material), sử dụng nền trắng tinh khiết (#FFFFFF) kết hợp với chữ đen đậm (#1C1C1E) ở chế độ sáng (res/values/) và tự động chuyển đổi sang nền tối (#121212) với chữ sáng (#F2F2F7) ở chế độ ban đêm thông qua bộ tài nguyên res/values-night/colors.xml và Theme.MaterialComponents.DayNight.NoActionBar. Các danh mục công việc được mã hóa bằng bảng màu pastel dịu mắt thông qua màu nền thẻ (cardBgColorRes), màu nhấn chấm tròn timeline (accentColorRes) và nhãn badge (badgeBgRes / badgeTextColorRes) định nghĩa trong enum Category.java:")
+
+    color_tokens = [
+        ("Nền chính / Thương hiệu", "background_white, primary_dark, accent_black", "#FFFFFF / #121212 (Night)", "Nền màn hình, nút FAB nổi, nút Save và tiêu đề chính"),
+        ("Văn bản & Đường phân cách", "text_black, text_gray, text_light_gray, divider_color", "#1C1C1E / #F2F2F7 (Night)", "Phân cấp thông tin chính/phụ và đường kẻ 1dp giữa các task"),
+        ("Cảnh báo / Xóa", "delete_red", "#FF3B30", "Nền đỏ khi vuốt xóa (Swipe-to-Delete) và icon thùng rác"),
+        ("Danh mục Health", "cat_health_bg / accent / badge_bg / badge_text", "#EAF2FF / #4C7DFF / #DFEBFE / #3D68E0", "Thẻ Health, chấm timeline, badge HEALTH và icon ic_heart"),
+        ("Danh mục Work", "cat_work_bg / accent / badge_bg / badge_text", "#EAF7EE / #34C759 / #DCF3E3 / #2E9D47", "Thẻ Work, chấm timeline, badge WORK và icon ic_work"),
+        ("Danh mục Mental Health", "cat_mental_bg / accent / badge_bg / badge_text", "#FBEBF2 / #D84C8B / #F8DEEC / #C23B77", "Thẻ Mental Health, chấm timeline, badge và icon ic_mental_health"),
+        ("Danh mục Others", "cat_others_bg / accent / badge_bg / badge_text", "#F6F4EE / #8A7D71 / #EEEBE0 / #766B60", "Thẻ Others, chấm timeline, badge OTHERS và icon ic_folder")
+    ]
+    add_table_data(["Nhóm màu", "Tên tài nguyên (colors.xml)", "Mã màu Hex", "Vai trò trên giao diện"], color_tokens, [Inches(1.3), Inches(1.8), Inches(1.5), Inches(1.9)])
+
+    add_heading_3("2.7.2. Phân tích cấu trúc các tệp giao diện XML cốt lõi")
+    add_p("Hệ thống giao diện được tách thành các tệp layout mô-đun trong thư mục res/layout/, kết hợp với các tệp drawable tùy chỉnh (selector_checkbox.xml, bg_button_save.xml, bg_day_selected.xml, bg_day_normal.xml, bg_category_badge.xml) và chủ đề sáng/tối (values/themes.xml, values-night/themes.xml). Sơ đồ phân cấp các thành phần giao diện chính như sau:")
+
+    xml_hierarchy = """
+activity_main.xml (CoordinatorLayout, fitsSystemWindows="true")
+├── FrameLayout (@+id/fragment_container, layout_marginBottom="56dp")
+│   ├── fragment_today.xml (LinearLayout vertical, padding=20dp/28dp)
+│   │   ├── Header Row: "Today" (32sp bold) + tv_header_date (26sp gray)
+│   │   ├── 2x2 Category Grid: card_health, card_work, card_mental, card_others (100dp)
+│   │   ├── Search Bar CardView (44dp): et_search + btn_clear_search
+│   │   ├── tv_filter_status (13sp, visibility="gone" khi chưa lọc)
+│   │   └── FrameLayout -> rv_tasks (paddingBottom="90dp") + tv_empty_tasks
+│   └── fragment_calendar.xml (LinearLayout vertical, padding=20dp/28dp)
+│       ├── layout_calendar_header (clickable -> DatePickerDialog): "Calendar" + tv_calendar_header_date
+│       ├── rv_week_days (RecyclerView ngang 14 ngày, height="74dp")
+│       ├── tv_unscheduled_summary (tóm tắt việc chưa hẹn giờ, tap -> Dialog)
+│       └── FrameLayout -> rv_timeline (0:00-23:00, paddingBottom="100dp") + tv_empty_timeline
+├── BottomNavigationView (@+id/bottom_navigation, height="56dp", bottom_nav_menu)
+└── CardView (@+id/fab_add_task, 52dp x 52dp, radius="16dp", marginBottom="72dp")
+"""
+    add_code_block(xml_hierarchy, "Text")
+
+    add_p("Chi tiết thiết kế kỹ thuật của từng tệp layout XML quan trọng trong ứng dụng được tổng hợp tại bảng sau:")
+
+    xml_details = [
+        ("activity_main.xml", "CoordinatorLayout", "Quản lý khung chứa Fragment (fragment_container chừa đáy 56dp), thanh điều hướng BottomNavigationView (2 tab nav_today và nav_calendar với labelVisibilityMode='labeled') và nút thêm mới dạng CardView bo góc 16dp (52x52dp, màu primary_dark, đặt cách đáy 72dp để không che BottomNav và hỗ trợ neo Snackbar)."),
+        ("fragment_today.xml", "LinearLayout (vertical)", "Gồm vùng tiêu đề cố định ('Today' 32sp bold + ngày 26sp), lưới 2x2 bốn CardView danh mục (100dp, bo góc 16dp), thanh tìm kiếm CardView 44dp (et_search + btn_clear_search), nhãn tv_filter_status (ẩn mặc định), và FrameLayout chứa rv_tasks (clipToPadding='false', paddingBottom='90dp') cùng tv_empty_tasks."),
+        ("fragment_calendar.xml", "LinearLayout (vertical)", "Gồm layout_calendar_header có thể chạm để mở DatePickerDialog, dải lịch ngang 14 ngày rv_week_days (74dp, overScrollMode='never'), thanh tóm tắt tv_unscheduled_summary, và FrameLayout chứa dòng thời gian 24 giờ rv_timeline (0:00 - 23:00) cùng trạng thái trống tv_empty_timeline."),
+        ("activity_task_detail.xml", "RelativeLayout", "Thanh trên cùng 56dp chứa nút xóa btn_delete_task (ẩn khi tạo mới) và nút đóng btn_close. Phần giữa là NestedScrollView chứa EditText tiêu đề 26sp bold (tối đa 3 dòng), ChipGroup singleSelection='true' với 4 Choice Chip danh mục, trường chọn ngày tv_task_date (44dp), cặp Spinner chọn giờ bắt đầu (24h) và thời lượng (vô hiệu hóa khi chưa hẹn giờ), danh sách layout_detail_subtasks và nút btn_add_subtask_row. Đáy màn hình ghim nút AppCompatButton btn_save (52dp)."),
+        ("item_task.xml & item_subtask_row.xml", "LinearLayout", "Mỗi dòng task gồm ô CheckBox 22x22dp (với vùng chạm rộng), tiêu đề 16sp bold, badge danh mục viết hoa 10sp, vùng layout_subtask_progress hiển thị ProgressBar (pb_subtask_progress) và nhãn x/y (tv_subtask_progress), vùng layout_subtasks_container thụt lề nạp động item_subtask_row.xml và vạch ngăn cách 1dp."),
+        ("item_timeline_hour.xml & item_timeline_event.xml", "LinearLayout + CardView", "Mỗi khung giờ (0:00 - 23:00) cao tối thiểu 56dp, bên trái là nhãn giờ tv_hour_label rộng 52dp (12sp), bên phải là layout_events_container chứa từ 0 đến nhiều CardView item_timeline_event.xml (bo góc 12dp, chiều cao tối thiểu co giãn theo thời lượng 44dp * min(duration, 4), gồm checkbox cb_timeline_event, chấm tròn 8dp view_event_dot, tiêu đề 14sp bold và nhãn thời lượng như '1h', '4h')."),
+        ("item_week_day.xml", "LinearLayout (52dp x 64dp)", "Hiển thị một ô ngày trong dải lịch ngang 14 ngày gồm thứ viết hoa 3 chữ (11sp, ví dụ THU) và số ngày (18sp bold), chuyển đổi nền giữa bg_day_selected và bg_day_normal.")
+    ]
+    add_table_data(["Tệp Layout XML", "Root View", "Cấu trúc và thuộc tính thiết kế trọng tâm"], xml_details, [Inches(1.5), Inches(1.3), Inches(3.7)])
 
     doc.add_page_break()
 
@@ -625,34 +743,44 @@ def create_report():
     # =========================================================================
     add_heading_1("CHƯƠNG 3: CÀI ĐẶT VÀ HIỆN THỰC HÓA ỨNG DỤNG")
     
-    add_heading_2("3.1. Cấu trúc thư mục và tổ chức mã nguồn")
-    add_p("Toàn bộ mã nguồn của dự án được tổ chức khoa học theo đúng chuẩn cấu trúc gói (package structure) của Google Android:")
+    add_heading_2("3.1. Cấu trúc thư mục, AndroidManifest.xml và build.gradle.kts")
+    add_p("Toàn bộ mã nguồn của dự án được tổ chức khoa học theo đúng chuẩn cấu trúc gói (package structure) của Google Android trong gói com.hiennd325.btl_android:")
     
     pkg_structure = """
 com.hiennd325.btl_android/
 ├── model/
-│   ├── Category.java        # Enum/Model đại diện nhóm công việc (màu sắc, icon)
-│   ├── Task.java            # Thực thể công việc chính, tính toán tiến độ subtask
-│   └── Subtask.java         # Thực thể việc con
+│   ├── Category.java              # Enum danh mục (HEALTH, WORK, MENTAL_HEALTH, OTHERS) & tài nguyên
+│   ├── Task.java                  # Thực thể công việc chính (Serializable)
+│   └── Subtask.java               # Thực thể công việc con (Serializable)
 ├── database/
-│   └── DatabaseHelper.java  # Quản lý SQLite, tạo bảng, nâng cấp và các hàm CRUD
+│   └── DatabaseHelper.java        # Singleton SQLiteOpenHelper, CRUD, tìm kiếm & seed dữ liệu mẫu
+├── receiver/
+│   └── TaskReminderReceiver.java  # BroadcastReceiver phát thông báo nhắc việc trước 15 phút
 ├── ui/
-│   ├── MainActivity.java    # Màn hình gốc chứa BottomNav và điều phối Fragment
-│   ├── TodayFragment.java   # Màn hình chính thống kê & danh sách task hôm nay
-│   ├── CalendarFragment.java# Màn hình lịch tuần & dòng thời gian biểu
-│   └── TaskDetailActivity.java # Màn hình thêm mới/chỉnh sửa chi tiết công việc
-└── adapter/
-    ├── TaskAdapter.java     # Adapter hiển thị danh sách công việc chính
-    ├── TimelineAdapter.java # Adapter hiển thị các khung giờ và sự kiện lịch biểu
-    └── WeekDayAdapter.java  # Adapter hiển thị các ngày trong tuần
+│   ├── MainActivity.java          # Activity gốc chứa BottomNavigationView, khôi phục Fragment, FAB
+│   ├── TodayFragment.java         # Màn hình chính thống kê danh mục, lọc, tìm kiếm & vuốt xóa
+│   ├── CalendarFragment.java      # Màn hình lịch 14 ngày, DatePicker & dòng thời gian 24 giờ
+│   └── TaskDetailActivity.java    # Màn hình thêm mới/chỉnh sửa task, subtasks & cảnh báo chưa lưu
+├── adapter/
+│   ├── TaskAdapter.java           # Adapter hiển thị danh sách Task, thanh tiến độ x/y & Subtasks
+│   ├── TimelineAdapter.java       # Adapter dòng thời gian 24 giờ (0:00 - 23:00) & checkbox
+│   └── WeekDayAdapter.java        # Adapter thanh chọn ngày ngang 14 ngày (DayItem)
+└── util/
+    ├── AppExecutors.java          # Bộ điều phối luồng nền (diskIO) và luồng giao diện (mainThread)
+    ├── DateUtils.java             # Định dạng và phân tích ngày an toàn đa luồng với ThreadLocal
+    ├── ReminderScheduler.java     # Lập lịch và hủy AlarmManager + NotificationChannel
+    └── UiUtils.java               # Tiện ích quy đổi đơn vị mật độ màn hình dpToPx / spToPx
 """
     add_code_block(pkg_structure, "Text")
 
-    
-    add_heading_3("3.1.2. Cấu hình tệp bản kê ứng dụng AndroidManifest.xml")
-    add_p("Tệp AndroidManifest.xml là tệp cấu hình cốt lõi khai báo mọi thành phần hệ thống của ứng dụng bao gồm các Activity, chủ đề giao diện, biểu tượng (icon) và các quyền truy cập cần thiết:")
+    add_heading_3("3.1.1. Cấu hình tệp bản kê ứng dụng AndroidManifest.xml")
+    add_p("Tệp AndroidManifest.xml khai báo quyền POST_NOTIFICATIONS (cho Android 13+), hai Activity (MainActivity làm điểm khởi chạy, TaskDetailActivity với android:windowSoftInputMode=\"adjustResize\") và BroadcastReceiver TaskReminderReceiver (android:exported=\"false\") để xử lý thông báo nhắc việc:")
     add_code_block("""<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -662,7 +790,7 @@ com.hiennd325.btl_android/
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.BTL_android">
-        
+
         <activity
             android:name=".ui.MainActivity"
             android:exported="true">
@@ -671,20 +799,27 @@ com.hiennd325.btl_android/
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        
+
         <activity
             android:name=".ui.TaskDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <receiver
+            android:name=".receiver.TaskReminderReceiver"
+            android:exported="false" />
     </application>
 </manifest>""", "XML")
 
-    add_heading_3("3.1.3. Cấu hình tệp phụ thuộc build.gradle.kts")
-    add_p("Dự án sử dụng Kotlin DSL (build.gradle.kts) để quản lý phụ thuộc thư viện và các thông số biên dịch hiện đại của Android SDK:")
+    add_heading_3("3.1.2. Cấu hình tệp phụ thuộc build.gradle.kts")
+    add_p("Dự án sử dụng Kotlin DSL (app/build.gradle.kts) với compileSdk = 36 (minorApiLevel = 1), minSdk = 24, targetSdk = 36, Java 11, bật testOptions { unitTests.isReturnDefaultValues = true } và các thư viện AndroidX AppCompat, Material Components, JUnit 4, Espresso Core:")
     add_code_block("""android {
     namespace = "com.hiennd325.btl_android"
-    compileSdk = 36
-
+    compileSdk {
+        version = release(36) {
+            minorApiLevel = 1
+        }
+    }
     defaultConfig {
         applicationId = "com.hiennd325.btl_android"
         minSdk = 24
@@ -693,274 +828,458 @@ com.hiennd325.btl_android/
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
+    }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
     }
 }
 
 dependencies {
     implementation(libs.appcompat)
     implementation(libs.material)
-    implementation(libs.activity)
-    implementation(libs.constraintlayout)
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.espresso.core)
+    androidTestImplementation(libs.ext.junit)
 }""", "Gradle")
 
     add_heading_2("3.2. Hiện thực hóa tầng dữ liệu (DatabaseHelper)")
-    add_heading_3("3.2.1. Quản lý vòng đời cơ sở dữ liệu với SQLiteOpenHelper")
-    add_p("Lớp DatabaseHelper kế thừa từ SQLiteOpenHelper chịu trách nhiệm khởi tạo cơ sở dữ liệu, kích hoạt hỗ trợ khóa ngoại và tự động chèn dữ liệu mẫu phong phú khi người dùng khởi động ứng dụng lần đầu tiên:")
+    add_heading_3("3.2.1. Mẫu Singleton và quản lý vòng đời SQLiteOpenHelper")
+    add_p("Lớp DatabaseHelper kế thừa từ SQLiteOpenHelper sử dụng mẫu Singleton đồng bộ hóa (synchronized getInstance(Context)) và luôn giữ context.getApplicationContext() để tránh rò rỉ bộ nhớ (Memory Leak) của Activity. Trong onConfigure(), ràng buộc khóa ngoại được bật để đảm bảo cơ chế xóa theo tầng ON DELETE CASCADE:")
     
     code_db_init = """
+private static DatabaseHelper instance;
+
+public static synchronized DatabaseHelper getInstance(Context context) {
+    if (instance == null) {
+        instance = new DatabaseHelper(context.getApplicationContext());
+    }
+    return instance;
+}
+
 @Override
 public void onConfigure(SQLiteDatabase db) {
     super.onConfigure(db);
-    db.setForeignKeyConstraintsEnabled(true); // Bật ràng buộc khoá ngoại
+    db.setForeignKeyConstraintsEnabled(true);
 }
 
 @Override
 public void onCreate(SQLiteDatabase db) {
-    db.execSQL("CREATE TABLE " + TABLE_TASKS + " ("
-            + COLUMN_TASK_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
-            + COLUMN_TASK_TITLE + " TEXT NOT NULL, "
-            + COLUMN_TASK_CATEGORY + " TEXT, "
-            + COLUMN_TASK_DATE + " TEXT NOT NULL, "
-            + COLUMN_TASK_START_HOUR + " INTEGER DEFAULT -1, "
-            + COLUMN_TASK_DURATION + " INTEGER DEFAULT 1, "
-            + COLUMN_TASK_IS_COMPLETED + " INTEGER DEFAULT 0)");
+    String createTasksTable = "CREATE TABLE " + TABLE_TASKS + " ("
+            + COL_TASK_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+            + COL_TASK_TITLE + " TEXT NOT NULL, "
+            + COL_TASK_CATEGORY + " TEXT, "
+            + COL_TASK_DATE + " TEXT, "
+            + COL_TASK_START_HOUR + " INTEGER DEFAULT -1, "
+            + COL_TASK_DURATION + " INTEGER DEFAULT 1, "
+            + COL_TASK_COMPLETED + " INTEGER DEFAULT 0)";
 
-    db.execSQL("CREATE TABLE " + TABLE_SUBTASKS + " ("
-            + COLUMN_SUBTASK_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
-            + COLUMN_SUBTASK_TASK_ID + " INTEGER NOT NULL, "
-            + COLUMN_SUBTASK_TITLE + " TEXT NOT NULL, "
-            + COLUMN_SUBTASK_IS_COMPLETED + " INTEGER DEFAULT 0, "
-            + "FOREIGN KEY(" + COLUMN_SUBTASK_TASK_ID + ") REFERENCES "
-            + TABLE_TASKS + "(" + COLUMN_TASK_ID + ") ON DELETE CASCADE)");
-            
-    insertSampleData(db); // Khởi tạo dữ liệu mẫu ban đầu
+    String createSubtasksTable = "CREATE TABLE " + TABLE_SUBTASKS + " ("
+            + COL_SUBTASK_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, "
+            + COL_SUBTASK_TASK_ID + " INTEGER, "
+            + COL_SUBTASK_TITLE + " TEXT NOT NULL, "
+            + COL_SUBTASK_COMPLETED + " INTEGER DEFAULT 0, "
+            + "FOREIGN KEY(" + COL_SUBTASK_TASK_ID + ") REFERENCES "
+            + TABLE_TASKS + "(" + COL_TASK_ID + ") ON DELETE CASCADE)";
+
+    db.execSQL(createTasksTable);
+    db.execSQL(createSubtasksTable);
 }
 """
     add_code_block(code_db_init)
 
-    add_heading_3("3.2.2. Xây dựng các thao tác CRUD an toàn và tối ưu")
-    add_p("Mọi thao tác thêm mới, cập nhật, xóa đều sử dụng ContentValues kết hợp với các truy vấn tham số hóa (Parameterized Queries) để ngăn ngừa tuyệt đối nguy cơ tấn công SQL Injection. Ví dụ phương thức insertTask:")
+    add_heading_3("3.2.2. Các thao tác CRUD với Transaction, tìm kiếm và dữ liệu mẫu")
+    add_p("Các thao tác ghi phức tạp như insertTask(), updateTask() và deleteTask() đều được bao bọc bởi giao dịch nguyên tử (db.beginTransaction() / db.setTransactionSuccessful() / db.endTransaction()). Phương thức getTasks(dateFilter, categoryFilter, searchQuery) hỗ trợ lọc đồng thời theo ngày, danh mục và tìm kiếm tiêu đề không phân biệt hoa thường bằng LOWER(title) LIKE ? với tham số hóa (?) ngăn chặn SQL Injection:")
     
     code_crud = """
-public long insertTask(Task task) {
-    SQLiteDatabase db = this.getWritableDatabase();
-    ContentValues values = new ContentValues();
-    values.put(COLUMN_TASK_TITLE, task.getTitle());
-    values.put(COLUMN_TASK_CATEGORY, task.getCategory());
-    values.put(COLUMN_TASK_DATE, task.getDate());
-    values.put(COLUMN_TASK_START_HOUR, task.getStartHour());
-    values.put(COLUMN_TASK_DURATION, task.getDuration());
-    values.put(COLUMN_TASK_IS_COMPLETED, task.isCompleted() ? 1 : 0);
-    
-    long taskId = db.insert(TABLE_TASKS, null, values);
-    if (taskId != -1 && task.getSubtasks() != null) {
-        for (Subtask st : task.getSubtasks()) {
-            st.setTaskId(taskId);
-            insertSubtask(st);
-        }
+public List<Task> getTasks(String dateFilter, Category categoryFilter, String searchQuery) {
+    List<Task> list = new ArrayList<>();
+    SQLiteDatabase db = getReadableDatabase();
+    StringBuilder query = new StringBuilder("SELECT * FROM " + TABLE_TASKS + " WHERE 1=1");
+    List<String> args = new ArrayList<>();
+    if (dateFilter != null && !dateFilter.isEmpty()) {
+        query.append(" AND " + COL_TASK_DATE + " = ?");
+        args.add(dateFilter);
     }
-    return taskId;
+    if (categoryFilter != null) {
+        query.append(" AND " + COL_TASK_CATEGORY + " = ?");
+        args.add(categoryFilter.name());
+    }
+    if (searchQuery != null && !searchQuery.trim().isEmpty()) {
+        query.append(" AND LOWER(" + COL_TASK_TITLE + ") LIKE ?");
+        args.add("%" + searchQuery.trim().toLowerCase(Locale.ROOT) + "%");
+    }
+    query.append(" ORDER BY " + COL_TASK_COMPLETED + " ASC, " + COL_TASK_ID + " ASC");
+    Cursor cursor = db.rawQuery(query.toString(), args.toArray(new String[0]));
+    if (cursor.moveToFirst()) {
+        do {
+            Task t = parseTask(cursor);
+            t.setSubtasks(getSubtasksForTask(t.getId()));
+            list.add(t);
+        } while (cursor.moveToNext());
+    }
+    cursor.close();
+    return list;
 }
 """
     add_code_block(code_crud)
 
-    add_heading_2("3.3. Hiện thực hóa màn hình chính (Today Screen - TodayFragment)")
-    add_heading_3("3.3.1. Phân loại danh mục và thanh tiến độ hoàn thành")
-    add_p("Màn hình TodayFragment được bố trí phần đầu gồm 4 CardView màu sắc tươi sáng tương ứng với 4 nhóm công việc: Health (Xanh lá pastel), Work (Tím pastel), Mental Health (Cam pastel) và Others (Xanh dương pastel).")
-    add_p("Mỗi CardView thể hiện số lượng công việc còn hiệu lực trong ngày. Khi người dùng bấm vào một CardView, sự kiện OnClickListener sẽ kích hoạt bộ lọc và hiển thị danh sách các công việc thuộc riêng danh mục đó.")
+    add_heading_2("3.3. Hiện thực hóa màn hình chính (TodayFragment & TaskAdapter)")
+    add_heading_3("3.3.1. Thống kê danh mục, tìm kiếm và tiến độ công việc con")
+    add_p("Màn hình TodayFragment hiển thị tiêu đề ngày hiện tại (tự động cập nhật qua refreshTodayDate() trong onResume() khi qua ngày mới), lưới 4 thẻ CardView tương ứng 4 nhóm danh mục: Health, Work, Mental Health và Others. Bên dưới là thanh tìm kiếm thời gian thực (et_search gắn TextWatcher cùng nút xóa nhanh btn_clear_search) kết hợp với bộ lọc thẻ danh mục.")
+    add_p("Danh sách công việc sử dụng TaskAdapter với ViewHolder Pattern, tách listener CheckBox trước khi bind để tránh lỗi tái sử dụng view (view recycling). Đối với các task có công việc con, phương thức updateSubtaskProgress() cập nhật thanh ProgressBar (pb_subtask_progress) và bộ đếm tỷ lệ hoàn thành dạng x/y (tv_subtask_progress) theo thời gian thực khi người dùng tích chọn subtask. Khi đánh dấu hoàn thành task chính, TodayFragment đồng thời hủy hoặc lập lịch lại thông báo nhắc việc qua ReminderScheduler.")
     
-    add_image_figure("screenshots/01_today_screen.png", "Hình 3.1: Giao diện màn hình chính Today với thống kê danh mục và danh sách công việc")
-    add_image_figure("screenshots/02_filter_category.png", "Hình 3.2: Tương tác lọc nhanh các công việc thuộc danh mục Work")
-
-    add_heading_3("3.3.2. Tối ưu danh sách với RecyclerView và ViewHolder Pattern")
-    add_p("Để hiển thị danh sách công việc một cách mượt mà nhất, lớp TaskAdapter sử dụng mô hình ViewHolder để tái sử dụng các View đã cuộn ra khỏi màn hình, tránh việc gọi hàm findViewById() liên tục gây lãng phí CPU. Trên mỗi item công việc, tỷ lệ hoàn thành các việc con được tính toán động:")
-    
-    code_progress = """
-// Tính toán % tiến độ hoàn thành các subtasks trong Task.java
-public int getSubtaskProgressPercent() {
-    if (subtasks == null || subtasks.isEmpty()) {
-        return isCompleted ? 100 : 0;
+    code_adapter = """
+private void updateSubtaskProgress(Task task) {
+    if (!task.hasSubtasks()) {
+        layoutSubtaskProgress.setVisibility(View.GONE);
+        return;
     }
+    List<Subtask> subtasks = task.getSubtasks();
+    int total = subtasks.size();
     int done = 0;
-    for (Subtask st : subtasks) {
-        if (st.isCompleted()) done++;
+    for (Subtask s : subtasks) {
+        if (s.isCompleted()) done++;
     }
-    return (int) Math.round((done * 100.0) / subtasks.size());
+    layoutSubtaskProgress.setVisibility(View.VISIBLE);
+    pbSubtaskProgress.setMax(total);
+    pbSubtaskProgress.setProgress(done);
+    tvSubtaskProgress.setText(context.getString(R.string.subtask_progress_format, done, total));
 }
 """
-    add_code_block(code_progress)
+    add_code_block(code_adapter)
 
-    add_heading_3("3.3.3. Hiện thực hóa cử chỉ vuốt xoá (Swipe to Delete với ItemTouchHelper)")
-    add_p("Một điểm nhấn nổi bật về trải nghiệm người dùng trong ứng dụng là khả năng vuốt sang trái để xóa một công việc ngay trên danh sách mà không cần phải mở màn hình chi tiết. Điều này được hiện thực hóa thông qua lớp ItemTouchHelper.SimpleCallback kết hợp với tùy biến vẽ trực tiếp lên đối tượng Canvas:")
+    add_image_figure("screenshots/01_today_screen.png", "Hình 3.1: Màn hình chính Today với 4 thẻ danh mục, thanh tìm kiếm và tiến độ subtasks")
+    add_image_figure("screenshots/02_filter_category.png", "Hình 3.2: Trạng thái lọc công việc theo danh mục trên màn hình Today")
+
+    add_heading_3("3.3.2. Cử chỉ vuốt xóa kèm hoàn tác (ItemTouchHelper & Snackbar)")
+    add_p("TodayFragment sử dụng ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) gắn vào RecyclerView rv_tasks. Khi người dùng vuốt sang trái (dX < 0), hàm onChildDraw() vẽ vùng nền màu delete_red (#FF3B30) và chữ trắng 'Delete' khi khoảng kéo vượt ngưỡng 100px. Khi thả tay ở onSwiped(), ứng dụng xóa task khỏi adapter, hủy lịch nhắc nhở qua ReminderScheduler.cancelReminder(), xóa bản ghi SQLite trên diskIO() và hiển thị Snackbar cho phép bấm 'Undo' để khôi phục cả Task, Subtasks lẫn lịch nhắc nhở:")
     
     code_swipe = """
-ItemTouchHelper.SimpleCallback swipeCallback = new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
-    @Override
-    public boolean onMove(@NonNull RecyclerView r, @NonNull RecyclerView.ViewHolder vh, @NonNull RecyclerView.ViewHolder t) {
-        return false;
-    }
+@Override
+public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+    int position = viewHolder.getAdapterPosition();
+    Task deletedTask = taskAdapter.getTaskAt(position);
+    if (deletedTask == null) return;
 
-    @Override
-    public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
-        int pos = viewHolder.getAdapterPosition();
-        Task taskToDelete = taskList.get(pos);
-        dbHelper.deleteTask(taskToDelete.getId());
-        taskList.remove(pos);
-        adapter.notifyItemRemoved(pos);
-        updateCategoryCards();
-    }
+    taskAdapter.removeTaskAt(position);
+    final android.content.Context appContext = requireContext().getApplicationContext();
+    ReminderScheduler.cancelReminder(appContext, deletedTask.getId());
+    AppExecutors.getInstance().diskIO().execute(() -> {
+        dbHelper.deleteTask(deletedTask.getId());
+        loadData();
+    });
 
-    @Override
-    public void onChildDraw(@NonNull Canvas c, @NonNull RecyclerView recyclerView,
-                            @NonNull RecyclerView.ViewHolder viewHolder,
-                            float dX, float dY, int actionState, boolean isCurrentlyActive) {
-        // Tùy biến vẽ nền đỏ bo tròn và nhãn chữ 'Delete' khi người dùng vuốt
-        super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive);
-    }
-};
-new ItemTouchHelper(swipeCallback).attachToRecyclerView(recyclerViewTasks);
+    Snackbar.make(rvTasks, R.string.task_deleted, Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo, v -> AppExecutors.getInstance().diskIO().execute(() -> {
+                dbHelper.insertTask(deletedTask);
+                ReminderScheduler.scheduleReminder(appContext, deletedTask);
+                loadData();
+            }))
+            .show();
+}
 """
     add_code_block(code_swipe)
 
-    add_image_figure("screenshots/07_delete_confirmation.png", "Hình 3.3: Thao tác vuốt xóa và hộp thoại xác nhận xóa an toàn")
+    add_heading_2("3.4. Hiện thực hóa màn hình lịch biểu (CalendarFragment & Adapters)")
+    add_heading_3("3.4.1. Thanh chọn ngày 14 ngày & DatePickerDialog (WeekDayAdapter)")
+    add_p("CalendarFragment thiết lập dải ngày cuộn ngang thông qua WeekDayAdapter. Trong hàm generateWeekDays(Date anchorDate), adapter tạo danh sách 14 ngày liên tiếp bắt đầu từ 1 ngày trước anchorDate và đặt mặc định selectedPosition = 1. Ngoài thao tác chạm trên dải ngày, người dùng có thể chạm trực tiếp vào tiêu đề layout_calendar_header để mở DatePickerDialog nhảy đến bất kỳ ngày nào trong năm; khi đó weekDayAdapter.setAnchorDate(pickedDate) sẽ cập nhật lại dải 14 ngày quanh ngày được chọn.")
+    add_p("Khi chọn ngày, CalendarFragment giữ trạng thái selectedDate trong onSaveInstanceState() để không bị mất ngày đang xem khi xoay màn hình hoặc hệ thống tái tạo Activity.")
 
-    add_heading_2("3.4. Hiện thực hóa màn hình lịch biểu (Calendar & Timeline View)")
-    add_heading_3("3.4.1. Xử lý logic chọn ngày theo tuần (WeekDayAdapter)")
-    add_p("Màn hình CalendarFragment cung cấp một danh sách ngang các ngày trong tuần (Horizontal RecyclerView). Mỗi ô ngày hiển thị thứ viết tắt (Mon, Tue, Wed,...) và số ngày trong tháng. Khi người dùng chạm vào một ngày bất kỳ, trạng thái được lưu lại và kích hoạt làm mới dòng thời gian bên dưới tương ứng với ngày được chọn.")
+    add_heading_3("3.4.2. Dòng thời gian biểu 24 giờ từ 0:00 đến 23:00 (TimelineAdapter)")
+    add_p("TimelineAdapter khởi tạo đầy đủ 24 mốc giờ từ 0:00 đến 23:00. Cấu trúc Map<Integer, List<Task>> scheduledTasks cho phép hiển thị nhiều công việc trong cùng một khung giờ. Mỗi thẻ sự kiện (item_timeline_event.xml) tự động co giãn chiều cao tối thiểu theo thời lượng (44dp * min(duration, 4)), hiển thị chấm màu danh mục, tích hợp checkbox cb_timeline_event để đánh dấu hoàn thành ngay trên lịch (kèm gạch ngang, làm mờ alpha = 0.65f và hủy/lập lịch lại thông báo nhắc nhở). Khi nạp dữ liệu, CalendarFragment tự động cuộn dòng thời gian đến công việc đầu tiên trong ngày (mặc định 6:00), hiển thị thanh tóm tắt tv_unscheduled_summary cho các việc chưa hẹn giờ (chạm để mở AlertDialog danh sách) và hiển thị tv_empty_timeline nếu ngày đó không có công việc nào được lên lịch:")
+    add_code_block("""@Override
+public void onBindViewHolder(@NonNull TimelineViewHolder holder, int position) {
+    int hour = hours.get(position);
+    holder.tvHourLabel.setText(context.getString(R.string.timeline_hour_format, hour));
+    holder.layoutEventsContainer.removeAllViews();
 
-    add_heading_3("3.4.2. Biểu diễn thời gian biểu trực quan (TimelineAdapter)")
-    add_p("Dòng thời gian biểu được xây dựng bằng danh sách dọc trải dài từ 6:00 sáng đến 18:00 chiều tối. Đối với mỗi mốc giờ, adapter sẽ kiểm tra trong CSDL xem có công việc nào bắt đầu vào khung giờ đó hay không. Nếu có, một Card sự kiện nổi bật với chấm màu danh mục và thông tin thời lượng (ví dụ '1h', '2h') sẽ được gắn vào đúng vị trí.")
-    
-    add_image_figure("screenshots/05_calendar_timeline.png", "Hình 3.4: Dòng thời gian biểu trực quan từ 6:00 đến 18:00")
+    List<Task> tasksAtHour = scheduledTasks.get(hour);
+    if (tasksAtHour != null && !tasksAtHour.isEmpty()) {
+        LayoutInflater inflater = LayoutInflater.from(context);
+        for (Task task : tasksAtHour) {
+            View eventView = inflater.inflate(R.layout.item_timeline_event, holder.layoutEventsContainer, false);
+            CardView cardEvent = eventView.findViewById(R.id.card_timeline_event);
+            View layoutEventContent = eventView.findViewById(R.id.layout_event_content);
+            CheckBox cbEvent = eventView.findViewById(R.id.cb_timeline_event);
+            View viewEventDot = eventView.findViewById(R.id.view_event_dot);
+            TextView tvEventTitle = eventView.findViewById(R.id.tv_event_title);
+            TextView tvEventDuration = eventView.findViewById(R.id.tv_event_duration);
+
+            int duration = Math.max(task.getDurationHours(), 1);
+            layoutEventContent.setMinimumHeight((int) UiUtils.dpToPx(context, 44 * Math.min(duration, 4)));
+            tvEventTitle.setText(task.getTitle());
+            tvEventDuration.setText(context.getString(R.string.duration_hours_format, duration));
+            Category cat = task.getCategory();
+            cardEvent.setCardBackgroundColor(ContextCompat.getColor(context, cat.getCardBgColorRes()));
+
+            cbEvent.setOnCheckedChangeListener(null);
+            cbEvent.setChecked(task.isCompleted());
+            applyCompletionStyle(cardEvent, tvEventTitle, task.isCompleted());
+            cbEvent.setOnCheckedChangeListener((bv, isChecked) -> {
+                task.setCompleted(isChecked);
+                applyCompletionStyle(cardEvent, tvEventTitle, isChecked);
+                if (listener != null) listener.onTimelineTaskStatusChanged(task, isChecked);
+            });
+            cardEvent.setOnClickListener(v -> {
+                if (listener != null) listener.onTimelineTaskClick(task);
+            });
+            holder.layoutEventsContainer.addView(eventView);
+        }
+    }
+}""", "Java")
+
+    add_image_figure("screenshots/05_calendar_timeline.png", "Hình 3.3: Màn hình Calendar với dải chọn ngày 14 ngày và dòng thời gian 24 giờ")
 
     add_heading_2("3.5. Hiện thực hóa màn hình chi tiết công việc (TaskDetailActivity)")
-    add_heading_3("3.5.1. Thêm mới và cập nhật công việc")
-    add_p("Màn hình TaskDetailActivity được sử dụng chung cho cả hai mục đích: Thêm mới công việc và Chỉnh sửa công việc hiện có. Nếu intent truyền sang có chứa TASK_ID, hệ thống sẽ nạp dữ liệu cũ lên giao diện; ngược lại sẽ ở chế độ tạo mới.")
-    
-    add_image_figure("screenshots/06_create_task.png", "Hình 3.5: Giao diện tạo mới công việc với Chip danh mục và thiết lập lịch hẹn")
+    add_heading_3("3.5.1. Tạo mới, chỉnh sửa, Subtasks và cảnh báo thay đổi chưa lưu")
+    add_p("TaskDetailActivity dùng chung cho cả chế độ tạo mới (EXTRA_TASK_ID == -1) và chỉnh sửa (EXTRA_TASK_ID >= 0). Khi mở từ tab Calendar, MainActivity truyền thêm EXTRA_INITIAL_DATE để ngày mặc định khớp với ngày đang chọn trên lịch. Màn hình cung cấp EditText nhập tiêu đề, ChipGroup chọn 1 trong 4 danh mục, trường tvTaskDate mở DatePickerDialog, cặp Spinner chọn giờ bắt đầu 24 giờ (hourValues = {-1, 0..23}) và thời lượng (durationValues = {1, 2, 3, 4}). Khi công việc ở trạng thái chưa hẹn giờ (-1), spinnerDuration được tự động vô hiệu hóa và làm mờ (alpha = 0.4f).")
+    add_p("Đối với danh sách việc con, người dùng có thể thêm mới, chạm vào tên subtask để chỉnh sửa qua showSubtaskDialog(existingSubtask), tích chọn hoàn thành hoặc xóa từng dòng. Trước khi thoát bằng nút đóng hoặc phím Back hệ thống (OnBackPressedCallback), phương thức hasUnsavedChanges() đối chiếu dữ liệu hiện tại với bản chụp ban đầu (captureInitialSnapshot()); nếu có thay đổi chưa lưu, hộp thoại xác nhận Discard changes sẽ xuất hiện để tránh mất dữ liệu ngoài ý muốn.")
+    add_code_block("""private void handleCloseAttempt() {
+    if (hasUnsavedChanges()) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.discard_changes_title)
+                .setMessage(R.string.discard_changes_message)
+                .setPositiveButton(R.string.discard, (dialog, which) -> finish())
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    } else {
+        finish();
+    }
+}""", "Java")
 
-    add_heading_3("3.5.2. Quản lý việc phụ (Subtasks Checklist)")
-    add_p("Phần quản lý việc phụ cho phép người dùng thêm không giới hạn các đầu việc con. Mỗi việc con hiển thị kèm Checkbox và nút xóa nhanh:")
-    
-    add_image_figure("screenshots/03_task_detail_edit.png", "Hình 3.6: Màn hình chi tiết chỉnh sửa công việc và checklist các việc phụ")
-    add_image_figure("screenshots/04_add_subtask_dialog.png", "Hình 3.7: Hộp thoại nhập nhanh nội dung việc con (Subtask)")
+    add_p("Khi bấm nút Save, phương thức saveTask() kiểm tra tiêu đề rỗng, xin quyền POST_NOTIFICATIONS trên Android 13+ nếu công việc có hẹn giờ, sau đó performSaveTask() ghi dữ liệu vào SQLite qua AppExecutors.getInstance().diskIO() và gọi ReminderScheduler.scheduleReminder(getApplicationContext(), taskToSave):")
+    add_code_block("""private void performSaveTask() {
+    String title = etTaskTitle.getText().toString().trim();
+    if (TextUtils.isEmpty(title)) {
+        etTaskTitle.setError(getString(R.string.error_empty_title));
+        etTaskTitle.requestFocus();
+        return;
+    }
+    Category category = getSelectedCategory();
+    int startHour = hourValues[spinnerStartHour.getSelectedItemPosition()];
+    int duration = durationValues[spinnerDuration.getSelectedItemPosition()];
+    final boolean isNewTask = (currentTask == null);
+    final Task taskToSave = isNewTask
+            ? new Task(-1, title, category, selectedDate, startHour, duration, false)
+            : currentTask;
+    if (!isNewTask) {
+        currentTask.setTitle(title);
+        currentTask.setCategory(category);
+        currentTask.setDate(selectedDate);
+        currentTask.setStartHour(startHour);
+        currentTask.setDurationHours(duration);
+    }
+    taskToSave.setSubtasks(new ArrayList<>(currentSubtasks));
+
+    AppExecutors.getInstance().diskIO().execute(() -> {
+        if (isNewTask) dbHelper.insertTask(taskToSave);
+        else dbHelper.updateTask(taskToSave);
+        ReminderScheduler.scheduleReminder(getApplicationContext(), taskToSave);
+        AppExecutors.getInstance().mainThread().execute(() -> {
+            if (!isFinishing() && !isDestroyed()) {
+                Toast.makeText(this, isNewTask ? R.string.task_created : R.string.task_updated, Toast.LENGTH_SHORT).show();
+                finish();
+            }
+        });
+    });
+}""", "Java")
+
+    add_image_figure("screenshots/06_create_task.png", "Hình 3.4: Giao diện tạo mới công việc trong TaskDetailActivity")
+    add_image_figure("screenshots/03_task_detail_edit.png", "Hình 3.5: Giao diện chỉnh sửa chi tiết công việc và danh sách subtasks")
+    add_image_figure("screenshots/04_add_subtask_dialog.png", "Hình 3.6: Hộp thoại thêm và chỉnh sửa công việc con (Subtask)")
+    add_image_figure("screenshots/07_delete_confirmation.png", "Hình 3.7: Hộp thoại xác nhận xóa công việc trong TaskDetailActivity")
+
+    # ------------------ SECTION 3.6: DETAILED SEQUENCE & FLOWS ------------------
+    add_heading_2("3.6. Phân tích chi tiết các luồng xử lý nghiệp vụ (Sequence Flows)")
+    add_p("Phần này mô tả chi tiết trình tự tương tác giữa các thành phần giao diện, bộ điều phối bất đồng bộ và cơ sở dữ liệu cho các luồng nghiệp vụ cốt lõi của ứng dụng.")
+
+    add_heading_3("3.6.1. Luồng khởi tạo dữ liệu mẫu và khôi phục trạng thái Fragment")
+    add_p("Khi ứng dụng khởi chạy và tái tạo cấu hình (như xoay màn hình), MainActivity đảm bảo không tạo trùng lặp Fragment và giữ đúng tab đang mở:")
+    add_bullet("MainActivity.onCreate() kiểm tra savedInstanceState: nếu lần đầu chạy sẽ khởi tạo cả TodayFragment (TAG_TODAY) và CalendarFragment (TAG_CALENDAR, ẩn mặc định); nếu tái tạo sẽ tìm lại Fragment qua findFragmentByTag() và khôi phục tab đang kích hoạt qua KEY_ACTIVE_TAG.", "Bước 1 - Khởi tạo & Khôi phục Fragment:")
+    add_bullet("TodayFragment.onViewCreated() lấy ngày hiện tại qua DateUtils.formatDbDate(new Date()) (và tự cập nhật lại trong onResume() qua refreshTodayDate()), sau đó gửi Runnable lên AppExecutors.getInstance().diskIO().", "Bước 2 - Điều phối sang luồng nền:")
+    add_bullet("Trong luồng diskIO(), dbHelper.seedSampleDataIfEmpty(currentDate) kiểm tra SELECT COUNT(*) FROM tasks. Nếu rỗng, hệ thống chèn 28 công việc mẫu thuộc ngày hiện tại (6 Health, 5 Work, 4 Mental Health, 13 Others), trong đó có 3 công việc hẹn giờ (6:00, 9:00, 10:00) và 1 công việc kèm 2 subtasks.", "Bước 3 - Chèn 28 công việc mẫu:")
+    add_bullet("Ngay sau khi seed xong, tác vụ gọi loadData() để đọc lại số lượng theo danh mục và danh sách task lên mainThread().", "Bước 4 - Đồng bộ giao diện:")
+
+    add_heading_3("3.6.2. Luồng lọc nhanh theo danh mục và tìm kiếm thời gian thực")
+    add_p("Tính năng lọc danh mục và tìm kiếm hoạt động đồng bộ giúp người dùng tìm nhanh đầu việc cần xử lý:")
+    add_bullet("Chạm vào một trong 4 thẻ CardView kích hoạt toggleCategoryFilter(Category) (bật hoặc tắt bộ lọc). Nhập từ khóa vào etSearch kích hoạt TextWatcher cập nhật currentSearchQuery và hiện nút btnClearSearch.", "Bước 1 - Ghi nhận bộ lọc & từ khóa:")
+    add_bullet("Hàm loadData() gọi song song getCategoryCounts(date) (luôn giữ tổng số theo ngày) và getTasks(date, filter, query) (áp dụng cả điều kiện category = ? và LOWER(title) LIKE ?).", "Bước 2 - Truy vấn kết hợp:")
+    add_bullet("Trên mainThread(), highlightCard() nâng card được chọn lên 6dp và làm mờ 3 card còn lại (alpha = 0.5f), hiển thị tv_filter_status và cập nhật danh sách RecyclerView (hoặc hiện tv_empty_tasks nếu không khớp kết quả).", "Bước 3 - Phản hồi thị giác:")
+
+    add_heading_3("3.6.3. Luồng vuốt xóa và hoàn tác (Swipe-to-Delete & Undo Snackbar)")
+    add_p("Thao tác vuốt xóa được thiết kế nhanh chóng nhưng vẫn đảm bảo an toàn dữ liệu và đồng bộ lịch nhắc nhở:")
+    add_bullet("Người dùng kéo một hàng công việc sang trái (ItemTouchHelper.LEFT); onChildDraw() vẽ nền đỏ delete_red và chữ 'Delete' khi |dX| > 100px.", "Bước 1 - Vẽ phản hồi tức thì:")
+    add_bullet("Khi thả tay, onSwiped() xóa item khỏi taskAdapter, gọi ReminderScheduler.cancelReminder() để hủy báo thức nếu có, và chạy dbHelper.deleteTask() trên diskIO() (xóa cả subtasks qua ON DELETE CASCADE).", "Bước 2 - Xóa lạc quan, hủy nhắc việc & SQLite:")
+    add_bullet("Snackbar xuất hiện với nút 'Undo'. Nếu bấm 'Undo', dbHelper.insertTask(deletedTask) khôi phục task cha lẫn toàn bộ subtasks, đồng thời gọi lại ReminderScheduler.scheduleReminder() trước khi tải lại giao diện.", "Bước 3 - Hoàn tác nguyên vẹn:")
+
+    add_heading_3("3.6.4. Luồng lập lịch và đồng bộ dòng thời gian 24 giờ")
+    add_p("Màn hình CalendarFragment phối hợp giữa WeekDayAdapter, DatePickerDialog và TimelineAdapter:")
+    add_bullet("Khi chuyển sang tab Calendar, MainActivity gọi calendarFragment.loadTimeline(); khi bấm FAB (+) từ tab Calendar, MainActivity truyền EXTRA_INITIAL_DATE chứa selectedDate sang TaskDetailActivity.", "Bước 1 - Đồng bộ chuyển tab & Tạo mới theo ngày:")
+    add_bullet("Chạm vào ngày trên dải 14 ngày hoặc chọn ngày từ DatePickerDialog cập nhật selectedDate, đổi tiêu đề và gọi loadTimeline().", "Bước 2 - Chọn ngày linh hoạt:")
+    add_bullet("Trên diskIO(), dbHelper.getTasks(dateToLoad, null) tách danh sách thành nhóm đã hẹn giờ (0 <= startHour <= 23) và nhóm chưa hẹn giờ (tv_unscheduled_summary).", "Bước 3 - Phân loại & Hiển thị 24h:")
+    add_bullet("TimelineAdapter gom nhóm sự kiện vào Map<Integer, List<Task>> cho 24 khung giờ (0..23), tự động cuộn đến khung giờ có task sớm nhất (mặc định 6:00) và hỗ trợ tích checkbox hoàn thành ngay trên timeline.", "Bước 4 - Ánh xạ đa sự kiện & Tự động cuộn:")
+
+    add_heading_3("3.6.5. Luồng tạo, sửa và xóa công việc trong TaskDetailActivity")
+    add_p("TaskDetailActivity quản lý trọn vẹn vòng đời chỉnh sửa một công việc:")
+    add_bullet("Tạo mới (EXTRA_TASK_ID = -1): ẩn nút xóa, khởi tạo ngày từ EXTRA_INITIAL_DATE (hoặc hôm nay), chọn sẵn chip Health. Chỉnh sửa: nạp dữ liệu từ loadExistingTask(id) và lưu bản chụp captureInitialSnapshot().", "Bước 1 - Khởi tạo & Chụp trạng thái ban đầu:")
+    add_bullet("Chạm tv_task_date mở DatePickerDialog; chọn giờ bắt đầu tự động bật/tắt spinnerDuration; chạm btn_add_subtask_row hoặc chạm vào tên subtask có sẵn để thêm/sửa nội dung qua AlertDialog.", "Bước 2 - Tương tác chỉnh sửa trường dữ liệu:")
+    add_bullet("Khi bấm đóng hoặc Back, hasUnsavedChanges() kiểm tra thay đổi để hỏi xác nhận hủy. Khi bấm Save, hệ thống lưu SQLite và lập lịch ReminderScheduler. Khi bấm xóa, AlertDialog xác nhận hủy nhắc việc và xóa bản ghi.", "Bước 3 - Bảo vệ thay đổi, Lưu trữ & Xóa an toàn:")
+
+    # ------------------ SECTION 3.7: ASYNCHRONOUS EXECUTION & THREAD-SAFETY ------------------
+    add_heading_2("3.7. Xử lý bất đồng bộ và an toàn đa luồng (Concurrency & Thread-Safety)")
+    add_heading_3("3.7.1. Điều phối luồng với AppExecutors và bảo vệ vòng đời UI")
+    add_p("Trong Android, mọi thao tác đọc/ghi đĩa (SQLite I/O) thực hiện trực tiếp trên Main Thread đều có nguy cơ gây giật khung hình (Frame Drop) hoặc lỗi Application Not Responding (ANR). Ứng dụng giải quyết triệt để vấn đề này bằng lớp tiện ích AppExecutors (Singleton):")
+    add_code_block("""public class AppExecutors {
+    private static AppExecutors instance;
+    private final Executor diskIO;
+    private final Executor mainThread;
+
+    public static synchronized AppExecutors getInstance() {
+        if (instance == null) {
+            instance = new AppExecutors(
+                    Executors.newSingleThreadExecutor(),
+                    new MainThreadExecutor()
+            );
+        }
+        return instance;
+    }
+
+    private static class MainThreadExecutor implements Executor {
+        private final Handler mainThreadHandler = new Handler(Looper.getMainLooper());
+        @Override
+        public void execute(Runnable command) {
+            mainThreadHandler.post(command);
+        }
+    }
+}""", "Java")
+    add_p("Việc lựa chọn Executors.newSingleThreadExecutor() cho diskIO() mang lại một lợi ích kiến trúc quan trọng: tất cả các tác vụ SQLite được xếp hàng tuần tự (FIFO) trên một luồng nền duy nhất. Nhờ đó, khi TodayFragment.onViewCreated() gửi liên tiếp hai tác vụ (seedSampleDataIfEmpty() rồi loadData()), hệ thống đảm bảo dữ liệu mẫu chắc chắn được chèn xong trước khi loadData() đọc danh sách lên giao diện, loại bỏ hoàn toàn lỗi tranh chấp dữ liệu (Race Condition).")
+    add_p("Đồng thời, mọi callback quay về mainThread() đều kiểm tra trạng thái vòng đời trước khi chạm vào View: TodayFragment và CalendarFragment kiểm tra if (!isAdded()) return;, còn TaskDetailActivity kiểm tra if (isFinishing() || isDestroyed()) return; nhằm ngăn ngừa ngoại lệ IllegalStateException hoặc WindowLeaked khi người dùng thoát màn hình đột ngột.")
+
+    add_heading_3("3.7.2. Tính an toàn đa luồng của DatabaseHelper và ThreadLocal trong DateUtils")
+    add_p("Bên cạnh AppExecutors, tầng dữ liệu và lớp tiện ích cũng được thiết kế chặt chẽ để đảm bảo an toàn khi truy cập từ nhiều ngữ cảnh:")
+    add_bullet("Sử dụng static synchronized getInstance(Context) kết hợp context.getApplicationContext() đảm bảo toàn ứng dụng chỉ dùng chung một kết nối SQLiteOpenHelper duy nhất, tránh lỗi 'database is locked' khi mở nhiều kết nối đồng thời.", "DatabaseHelper Singleton:")
+    add_bullet("Trong Java, lớp SimpleDateFormat không an toàn đa luồng (not thread-safe) vì sử dụng biến Calendar nội bộ có thể bị ghi đè nếu nhiều luồng gọi format()/parse() cùng lúc. Lớp DateUtils khắc phục triệt để bằng cách bọc toàn bộ 5 bộ định dạng (DB_DATE_FORMAT, HEADER_DATE_FORMAT, DISPLAY_DATE_FORMAT, DAY_NAME_FORMAT, DAY_NUMBER_FORMAT) trong ThreadLocal.withInitial(...), cấp cho mỗi luồng một thực thể SimpleDateFormat riêng biệt với Locale.US.", "ThreadLocal<SimpleDateFormat> trong DateUtils:")
+
+    # ------------------ SECTION 3.8: REMINDERS & DARK MODE ------------------
+    add_heading_2("3.8. Thông báo nhắc nhở cục bộ và Giao diện tối (Reminders & Dark Mode)")
+    add_p("Để tăng tính chủ động cho người dùng và thích ứng với cài đặt hệ thống hiện đại, ứng dụng tích hợp hệ thống thông báo nhắc việc cục bộ và chế độ giao diện tối:")
+    add_bullet("Lớp ReminderScheduler tạo kênh thông báo NotificationChannel ('task_reminders', mức IMPORTANCE_HIGH) trên Android 8.0+. Khi lưu hoặc bỏ đánh dấu hoàn thành một công việc có hẹn giờ (startHour >= 0) trong tương lai, ReminderScheduler tính mốc thời gian trước 15 phút (REMINDER_MINUTES_BEFORE = 15) và gọi alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent). Khi task hoàn thành hoặc bị xóa, cancelReminder() hủy ngay PendingIntent tương ứng.", "Lập lịch nhắc việc với ReminderScheduler:")
+    add_bullet("Khi đến thời điểm báo thức, TaskReminderReceiver (BroadcastReceiver) kiểm tra quyền POST_NOTIFICATIONS (Android 13+), dựng NotificationCompat với tiêu đề công việc và PendingIntent mở thẳng TaskDetailActivity của task đó.", "Phát thông báo với TaskReminderReceiver:")
+    add_bullet("Chủ đề chính Theme.BTL_android kế thừa Theme.MaterialComponents.DayNight.NoActionBar. Bộ tài nguyên res/values-night/colors.xml và res/values-night/themes.xml định nghĩa bảng màu tối tương thích (nền #121212, chữ #F2F2F7, các thẻ danh mục tối dịu mắt và thanh trạng thái windowLightStatusBar = false), tự động chuyển đổi khi người dùng bật Dark Theme trên thiết bị.", "Hỗ trợ Dark Mode (values-night):")
+
+    util_table = [
+        ("AppExecutors", "diskIO(), mainThread()", "Tuần tự hóa tác vụ SQLite trên SingleThreadExecutor và trả kết quả về Main Looper Handler."),
+        ("DateUtils", "DB_DATE_FORMAT / HEADER / DISPLAY / DAY_*", "Định dạng và phân tích ngày an toàn đa luồng nhờ ThreadLocal<SimpleDateFormat>; bắt ParseException."),
+        ("UiUtils", "dpToPx(context, dp), spToPx(context, sp)", "Quy đổi dp/sp sang pixel cho cardElevation 6dp, chiều cao thẻ timeline và vẽ Canvas Swipe-to-Delete."),
+        ("ReminderScheduler", "scheduleReminder(), cancelReminder()", "Tạo NotificationChannel và lập lịch/hủy AlarmManager nhắc trước giờ bắt đầu 15 phút."),
+        ("TaskReminderReceiver", "onReceive(context, intent)", "BroadcastReceiver kiểm tra quyền POST_NOTIFICATIONS và hiển thị thông báo mở chi tiết task.")
+    ]
+    add_table_data(["Lớp tiện ích / Receiver", "Thành phần / Phương thức", "Chức năng kỹ thuật và bảo đảm an toàn"], util_table, [Inches(1.5), Inches(2.0), Inches(3.0)])
 
     doc.add_page_break()
 
     # =========================================================================
     # CHƯƠNG 4
     # =========================================================================
-    
-    add_heading_3("3.5.3. Mã nguồn chi tiết xử lý tương tác TaskDetailActivity")
-    add_p("Lớp TaskDetailActivity chịu trách nhiệm thu nhận thông tin đầu vào từ các trường EditText, ChipGroup danh mục và danh sách việc con. Dưới đây là phương thức lưu trữ và cập nhật toàn diện dữ liệu:")
-    add_code_block("""private void saveTask() {
-    String title = etTitle.getText().toString().trim();
-    if (title.isEmpty()) {
-        Toast.makeText(this, "Vui lòng nhập tiêu đề công việc", Toast.LENGTH_SHORT).show();
-        return;
-    }
-
-    String category = getSelectedCategory();
-    int startHour = getSelectedStartHour();
-    int duration = getSelectedDuration();
-
-    if (currentTask == null) {
-        // Chế độ tạo mới
-        Task newTask = new Task(title, category, selectedDate, startHour, duration);
-        newTask.setSubtasks(subtaskList);
-        long newId = dbHelper.insertTask(newTask);
-        if (newId != -1) {
-            Toast.makeText(this, "Đã tạo công việc thành công", Toast.LENGTH_SHORT).show();
-            finish();
-        }
-    } else {
-        // Chế độ cập nhật
-        currentTask.setTitle(title);
-        currentTask.setCategory(category);
-        currentTask.setStartHour(startHour);
-        currentTask.setDuration(duration);
-        currentTask.setSubtasks(subtaskList);
-        dbHelper.updateTask(currentTask);
-        Toast.makeText(this, "Đã cập nhật công việc", Toast.LENGTH_SHORT).show();
-        finish();
-    }
-}""", "Java")
-
-    add_heading_3("3.5.4. Xử lý logic hiển thị dòng thời gian TimelineAdapter")
-    add_p("Lớp TimelineAdapter thực hiện ánh xạ từng khung giờ cố định từ 6:00 đến 18:00 vào các View hiển thị tương ứng, đồng thời tính toán vị trí hiển thị các khối sự kiện:")
-    add_code_block("""@Override
-public void onBindViewHolder(@NonNull TimelineViewHolder holder, int position) {
-    int hour = startHourList.get(position);
-    String timeString = String.format(Locale.getDefault(), "%02d:00", hour);
-    holder.tvHourLabel.setText(timeString);
-
-    // Tìm các task bắt đầu vào khung giờ này
-    Task matchingTask = findTaskAtHour(hour);
-    if (matchingTask != null) {
-        holder.layoutEventCard.setVisibility(View.VISIBLE);
-        holder.tvEventTitle.setText(matchingTask.getTitle());
-        holder.tvDuration.setText(matchingTask.getDuration() + "h");
-        holder.viewCategoryIndicator.setBackgroundTintList(
-            ColorStateList.valueOf(matchingTask.getCategoryColor(context))
-        );
-        holder.itemView.setOnClickListener(v -> openTaskDetail(matchingTask));
-    } else {
-        holder.layoutEventCard.setVisibility(View.GONE);
-    }
-}""", "Java")
 
     add_heading_1("CHƯƠNG 4: KIỂM THỬ VÀ ĐÁNH GIÁ KẾT QUẢ")
     
     add_heading_2("4.1. Mục tiêu và chiến lược kiểm thử")
-    add_p("Kiểm thử phần mềm là khâu then chốt nhằm phát hiện sớm các lỗi phát sinh, bảo đảm chất lượng sản phẩm và tính đúng đắn của toàn bộ các luồng nghiệp vụ. Chiến lược kiểm thử được áp dụng bao gồm:")
-    add_bullet(" Kiểm thử từng hàm xử lý dữ liệu của DatabaseHelper (Thêm, Xóa, Sửa, Lọc theo ngày, Tính toán tiến độ).", "Kiểm thử đơn vị (Unit Testing):")
-    add_bullet(" Kiểm thử các luồng thao tác từ màn hình UI, kiểm tra tính phản hồi của các nút bấm, cử chỉ vuốt và chuyển đổi qua lại giữa các Activity/Fragment.", "Kiểm thử tích hợp & Giao diện (Integration & UI Testing):")
-    add_bullet(" Kiểm tra ứng dụng khi người dùng nhập dữ liệu không hợp lệ (tiêu đề rỗng, ký tự đặc biệt, tiêu đề quá dài).", "Kiểm thử giá trị biên (Edge Cases):")
+    add_p("Kiểm thử phần mềm là khâu then chốt nhằm phát hiện sớm các lỗi phát sinh, bảo đảm chất lượng sản phẩm và tính đúng đắn của toàn bộ các luồng nghiệp vụ. Chiến lược kiểm thử được áp dụng bao gồm ba lớp:")
+    add_bullet(" Kiểm thử tự động bằng JUnit 4 đối với tầng Model (Task, Subtask, Category), logic nhóm sự kiện timeline 24 giờ, guard clauses của ReminderScheduler và lớp DateUtils thông qua ba tệp ExampleUnitTest.java, FunctionalityUnitTest.java và DateUtilsUnitTest.java (tổng 17 phương thức @Test).", "Kiểm thử đơn vị tự động (Local Unit Testing):")
+    add_bullet(" Kiểm thử ngữ cảnh ứng dụng và toàn bộ các truy vấn/giao dịch SQLite trên Android Runtime (AndroidJUnit4 & InstrumentationRegistry) trong hai tệp DatabaseHelperInstrumentedTest.java (8 @Test) và ExampleInstrumentedTest.java (1 @Test).", "Kiểm thử tích hợp thiết bị (Instrumented Testing):")
+    add_bullet(" Kiểm thử các luồng thao tác trực tiếp trên giao diện người dùng (UI/UX), tìm kiếm thời gian thực, cử chỉ vuốt xóa kèm Undo Snackbar, bộ lọc danh mục, DatePickerDialog, cảnh báo thay đổi chưa lưu, Dark Mode và thông báo nhắc nhở.", "Kiểm thử giao diện và chức năng thủ công (Manual UI & E2E Testing):")
 
     add_heading_2("4.2. Môi trường kiểm thử phần mềm")
-    add_p("Ứng dụng được tiến hành kiểm thử trên cả môi trường máy ảo giả lập (Android Virtual Device) và thiết bị phần cứng thật để đảm bảo tính khách quan:")
+    add_p("Ứng dụng được tiến hành kiểm thử trên môi trường thực thi JVM cục bộ (Gradle testDebugUnitTest), máy ảo giả lập (Android Virtual Device) và thiết bị Android thật:")
 
     test_env = [
         ("Thiết bị giả lập (AVD)", "Google Pixel 7 Pro Emulator (Android 14 - API 34), RAM 4GB"),
         ("Thiết bị thật (Physical Device)", "Xiaomi Redmi Note 12 / Samsung Galaxy S21 (Android 13 - OneUI 5.1)"),
-        ("Môi trường IDE", "Android Studio Iguana | 2023.2.1 Patch 2"),
-        ("Bộ công cụ SDK", "Android SDK Build-Tools 34.0.0, Java JDK 17 (Gradle Daemon)")
+        ("Môi trường IDE & Build", "Android Studio, Gradle 9.5.0, compileSdk = 36, minSdk = 24, Java 11"),
+        ("Thư viện kiểm thử", "JUnit 4 (junit), AndroidX Ext JUnit (ext.junit), Espresso Core (espresso-core)")
     ]
-    add_table_data(["Thành phần", "Thông số cấu hình kiểm thử"], test_env, [Inches(2.5), Inches(4.0)])
+    add_table_data(["Thành phần", "Thông số cấu hình kiểm thử"], test_env, [Inches(2.3), Inches(4.2)])
 
-    add_heading_2("4.3. Bảng kịch bản kiểm thử chi tiết (Test Cases)")
-    add_p("Dưới đây là bảng tổng hợp các ca kiểm thử chính cùng kết quả thực tế thu được:")
+    add_heading_2("4.3. Kết quả kiểm thử tự động và kịch bản kiểm thử thủ công")
+    add_heading_3("4.3.1. Kiểm thử đơn vị JVM (ExampleUnitTest, FunctionalityUnitTest, DateUtilsUnitTest)")
+    add_p("Bộ kiểm thử đơn vị (chạy trên JVM thông qua lệnh ./gradlew testDebugUnitTest) gồm 3 lớp kiểm thử với tổng cộng 17 phương thức @Test kiểm chứng tính đúng đắn của mô hình dữ liệu, xử lý ngày tháng và logic nghiệp vụ. Toàn bộ 17/17 ca kiểm thử đều thực thi thành công (BUILD SUCCESSFUL):")
+
+    unit_tests = [
+        ("UT01", "ExampleUnitTest", "testTaskAndSubtasks", "Khởi tạo Task ('Stretch everyday for 15 mins', HEALTH, 2026-12-26, 6h, 1h) và gán 2 Subtask.", "Kiểm tra title, category, badge 'HEALTH', hasSubtasks(), size == 2 và trạng thái subtask.", "Pass"),
+        ("UT02", "ExampleUnitTest", "testCategoryParsing", "Gọi Category.fromString() với 'Health', 'WORK', 'Mental Health', 'MeNtAl_HeAlTh', null, '', 'Unknown'.", "Ánh xạ đúng không phân biệt hoa thường; đầu vào null/rỗng/lạ trả về Category.OTHERS.", "Pass"),
+        ("UT03", "ExampleUnitTest", "testCategoryMetadata", "Duyệt toàn bộ Category.values().", "Mọi danh mục đều có displayName, badgeText và ID tài nguyên màu/icon khác 0.", "Pass"),
+        ("UT04", "FunctionalityUnitTest", "testTaskCreationAndDefaults", "Khởi tạo Task() mặc định và Task với startHour = -1, duration = 1.", "Xác nhận startHour == -1, durationHours == 1, isCompleted == false, hasSubtasks() == false.", "Pass"),
+        ("UT05", "FunctionalityUnitTest", "testTaskDurationNormalizationAndNullCategory", "Truyền duration = 0, -3 và category = null vào constructor Task.", "Duration chuẩn hóa tối thiểu về 1, category null chuẩn hóa về Category.OTHERS.", "Pass"),
+        ("UT06", "FunctionalityUnitTest", "testHasSubtasksEdgeCases", "Gán subtasks = null, Collections.emptyList() và danh sách 1 phần tử.", "hasSubtasks() trả về false khi null/rỗng và true khi có phần tử.", "Pass"),
+        ("UT07", "FunctionalityUnitTest", "testSubtaskStateManagement", "Tạo Task kèm 2 Subtask chưa hoàn thành, gọi s1.setCompleted(true).", "Danh sách subtasks của Task phản ánh chính xác trạng thái hoàn thành của phần tử con.", "Pass"),
+        ("UT08", "FunctionalityUnitTest", "testTimeline24HourGroupingLogic", "Nhóm các Task có startHour = -1, 0, 9 (2 task), 23, 24 theo khung giờ 0..23.", "Bỏ qua -1 và 24; giờ 0 và 23 có 1 task; giờ 9 gom đủ 2 task theo thứ tự.", "Pass"),
+        ("UT09", "FunctionalityUnitTest", "testReminderSchedulerConstantsAndNullGuards", "Kiểm tra hằng số CHANNEL_ID/EXTRA_* và gọi schedule/cancel với context/task/id không hợp lệ.", "Hằng số khớp cấu hình; các hàm guard safely no-op không ném ngoại lệ.", "Pass"),
+        ("UT10", "FunctionalityUnitTest", "testDateFormattingConsistency", "Định dạng ngày 26/12/2026 bằng SimpleDateFormat('yyyy-MM-dd', US) và ('EEE, d MMM yyyy', US).", "Chuỗi DB đạt '2026-12-26' và chuỗi hiển thị chứa '26 Dec 2026'.", "Pass"),
+        ("UT11", "DateUtilsUnitTest", "formatDbDate_formatsIsoDate", "Định dạng 26/12/2026 và 05/01/2026 qua DateUtils.formatDbDate().", "Trả về chính xác '2026-12-26' và '2026-01-05' (đệm số 0).", "Pass"),
+        ("UT12", "DateUtilsUnitTest", "parseDbDate_validDate_returnsMatchingDate", "Phân tích chuỗi '2026-12-26' bằng DateUtils.parseDbDate().", "Trả về Date khác null với năm 2026, tháng 12, ngày 26.", "Pass"),
+        ("UT13", "DateUtilsUnitTest", "parseDbDate_nullEmptyOrInvalid_returnsNull", "Truyền null, '', '26/12/2026', 'not-a-date' vào parseDbDate().", "Bắt ParseException an toàn và trả về null.", "Pass"),
+        ("UT14", "DateUtilsUnitTest", "formatHeaderDate_formatsDayAndShortMonth", "Định dạng 26/12/2026 và 05/01/2026 bằng formatHeaderDate().", "Trả về '26 Dec' và '5 Jan'.", "Pass"),
+        ("UT15", "DateUtilsUnitTest", "formatDisplayDate_formatsFullDisplayDate", "Định dạng 26/12/2026 và 05/01/2026 bằng formatDisplayDate().", "Trả về 'Sat, 26 Dec 2026' và 'Mon, 5 Jan 2026'.", "Pass"),
+        ("UT16", "DateUtilsUnitTest", "formatDayName_formatsShortWeekday", "Định dạng 26/12/2026 và 05/01/2026 bằng formatDayName().", "Trả về 'Sat' và 'Mon'.", "Pass"),
+        ("UT17", "DateUtilsUnitTest", "formatDayNumber_formatsUnpaddedDayOfMonth", "Định dạng 26/12/2026 và 05/01/2026 bằng formatDayNumber().", "Trả về '26' và '5' (không đệm số 0).", "Pass")
+    ]
+    add_table_data(["Mã", "Lớp kiểm thử", "Phương thức @Test", "Kịch bản đầu vào", "Điều kiện khẳng định (Assertions)", "Kết quả"], unit_tests, [Inches(0.55), Inches(1.2), Inches(1.35), Inches(1.4), Inches(1.45), Inches(0.55)])
+
+    add_heading_3("4.3.2. Kiểm thử thiết bị Android (DatabaseHelperInstrumentedTest & ExampleInstrumentedTest)")
+    add_p("Bên cạnh 17 ca unit test trên JVM, dự án xây dựng bộ kiểm thử thiết bị trong src/androidTest/ chạy bằng AndroidJUnitRunner gồm 9 ca kiểm thử (8 ca kiểm thử trực tiếp SQLite DatabaseHelper và 1 ca kiểm tra ngữ cảnh ứng dụng):")
+    inst_tests = [
+        ("IT01", "ExampleInstrumentedTest", "useAppContext", "AndroidJUnit4", "Lấy targetContext từ InstrumentationRegistry và kiểm tra getPackageName().", "Trả về chính xác 'com.hiennd325.btl_android'.", "Đã cài đặt"),
+        ("IT02", "DatabaseHelperInstrumentedTest", "insertTaskWithSubtasks_andGetTaskById_persistsAllFields", "AndroidJUnit4", "Chèn Task kèm 2 Subtask và đọc lại bằng getTaskById().", "Lưu và khôi phục đầy đủ toàn bộ trường Task và danh sách Subtasks.", "Đã cài đặt"),
+        ("IT03", "DatabaseHelperInstrumentedTest", "updateTask_modifiesFieldsAndReplacesSubtasks", "AndroidJUnit4", "Cập nhật tiêu đề, danh mục, ngày, giờ, thời lượng và thay danh sách subtasks mới.", "Bản ghi cập nhật đúng và subtasks cũ được thay thế hoàn toàn.", "Đã cài đặt"),
+        ("IT04", "DatabaseHelperInstrumentedTest", "deleteTask_cascadesDeleteToSubtasks", "AndroidJUnit4", "Xóa Task có 2 Subtask và truy vấn trực tiếp bảng subtasks.", "Task bị xóa và toàn bộ subtasks liên quan bị xóa sạch nhờ ON DELETE CASCADE.", "Đã cài đặt"),
+        ("IT05", "DatabaseHelperInstrumentedTest", "getTasks_filtersByDateCategoryAndCaseInsensitiveSearch", "AndroidJUnit4", "Lọc getTasks theo ngày, Category và chuỗi tìm kiếm '  dRiNk  ', 'pull'.", "Trả về chính xác kết quả theo từng điều kiện và tổ hợp bộ lọc.", "Đã cài đặt"),
+        ("IT06", "DatabaseHelperInstrumentedTest", "getScheduledTasksForDate_excludesUnscheduledAndOrdersByStartHour", "AndroidJUnit4", "Chèn các task với startHour = -1, 15, 6, 0 và ngày khác.", "Loại bỏ task -1 và ngày khác; sắp xếp đúng thứ tự 0 -> 6 -> 15.", "Đã cài đặt"),
+        ("IT07", "DatabaseHelperInstrumentedTest", "getCategoryCounts_returnsCountsPerCategoryForDate", "AndroidJUnit4", "Đếm số task theo danh mục trong một ngày cụ thể.", "Trả về đúng số lượng cho từng Category (kể cả nhóm bằng 0).", "Đã cài đặt"),
+        ("IT08", "DatabaseHelperInstrumentedTest", "updateTaskCompleted_andUpdateSubtaskCompleted_toggleState", "AndroidJUnit4", "Chuyển đổi is_completed true/false cho cả Task và Subtask.", "Trạng thái trong SQLite phản ánh đúng sau mỗi lần bật/tắt.", "Đã cài đặt"),
+        ("IT09", "DatabaseHelperInstrumentedTest", "seedSampleDataIfEmpty_inserts28TasksAndIsIdempotent", "AndroidJUnit4", "Gọi seedSampleDataIfEmpty() hai lần liên tiếp.", "Lần 1 chèn đúng 28 task (5 Work, 6 Health, 4 Mental, 13 Others); lần 2 không trùng lặp.", "Đã cài đặt")
+    ]
+    add_table_data(["Mã", "Lớp kiểm thử", "Phương thức", "Runner", "Mô tả kiểm tra", "Kết quả mong đợi", "Trạng thái"], inst_tests, [Inches(0.5), Inches(1.25), Inches(1.1), Inches(0.8), Inches(1.15), Inches(1.05), Inches(0.65)])
+
+    add_heading_3("4.3.3. Bảng kịch bản kiểm thử giao diện và chức năng thủ công")
+    add_p("Bảng dưới đây tổng hợp 18 kịch bản kiểm thử End-to-End (E2E) bao phủ toàn bộ luồng tương tác trên TodayFragment, CalendarFragment, TaskDetailActivity, hệ thống nhắc nhở và Dark Mode:")
 
     test_cases = [
-        ("TC01", "Khởi động ứng dụng lần đầu", "Mở app từ danh sách launcher", "Hiển thị màn hình Today, tự động nạp dữ liệu mẫu ban đầu", "Pass"),
-        ("TC02", "Thêm mới công việc hợp lệ", "Nhập tiêu đề 'Học Android', chọn 'Work', bấm Save", "Công việc được lưu vào SQLite và xuất hiện trên danh sách", "Pass"),
-        ("TC03", "Thêm công việc rỗng", "Để trống tiêu đề, nhấn Save", "Hiển thị cảnh báo Toast 'Vui lòng nhập tiêu đề', không lưu", "Pass"),
-        ("TC04", "Thêm việc con (Subtask)", "Bấm '+ Add subtask', nhập 'Đọc tài liệu', bấm OK", "Subtask xuất hiện trong danh sách tạm, lưu cùng task chính", "Pass"),
-        ("TC05", "Đánh dấu hoàn thành", "Tích vào Checkbox của một công việc trên danh sách", "Tiêu đề bị gạch ngang, tiến độ cập nhật 100%, lưu vào DB", "Pass"),
-        ("TC06", "Lọc theo danh mục", "Chạm vào thẻ màu 'Health' ở đầu màn hình", "Chỉ hiển thị các task thuộc nhóm Health, chạm lại hủy lọc", "Pass"),
-        ("TC07", "Vuốt xoá (Swipe)", "Vuốt item công việc sang bên trái", "Hiện nền đỏ chữ Delete, item biến mất, cập nhật lại số lượng", "Pass"),
-        ("TC08", "Xem Timeline 6h-18h", "Chuyển sang tab Lịch, chọn ngày hôm nay", "Các task có hẹn giờ xuất hiện đúng khối giờ tương ứng", "Pass"),
-        ("TC09", "Xoá task có subtasks", "Mở chi tiết task có 3 việc con, bấm Xoá -> Đồng ý", "Task và toàn bộ 3 việc con bị xoá sạch khỏi DB (Cascade)", "Pass"),
-        ("TC10", "Xoay màn hình thiết bị", "Xoay ngang màn hình tại màn hình chính", "Dữ liệu giữ nguyên trạng thái, không bị crash ứng dụng", "Pass")
+        ("TC01", "Khởi động lần đầu & Seed dữ liệu", "Mở app lần đầu khi CSDL todo_app.db chưa có dữ liệu", "Hiển thị TodayFragment với tổng 28 task mẫu (6 Health, 5 Work, 4 Mental Health, 13 Others) và task có 2 subtasks", "Pass"),
+        ("TC02", "Tạo công việc mới hợp lệ", "Bấm FAB (+), nhập 'Học Android', chọn Chip 'Work', giữ mặc định ngày hôm nay, bấm Save", "Toast 'Task created' xuất hiện, quay về Today, số lượng Work tăng lên và task hiển thị trong danh sách", "Pass"),
+        ("TC03", "Kiểm tra tiêu đề rỗng khi lưu", "Mở tạo mới, để trống EditText tiêu đề (hoặc chỉ nhập khoảng trắng), bấm Save", "Không lưu vào DB; hiển thị thông báo lỗi setError('Please enter task title') và focus vào ô nhập", "Pass"),
+        ("TC04", "Chọn ngày bằng DatePickerDialog", "Trong TaskDetailActivity hoặc chạm header Calendar, chọn ngày khác trên lịch", "Ngày hiển thị cập nhật đúng, dải 14 ngày Calendar dịch chuyển theo ngày chọn", "Pass"),
+        ("TC05", "Thêm, sửa và xóa Subtask", "Bấm '+ Add subtask', thêm 'Đọc tài liệu'; chạm lại vào dòng để sửa tên; bấm icon X để xóa", "Subtask xuất hiện/cập nhật/biến mất tức thì qua renderSubtasks() và lưu chính xác vào DB", "Pass"),
+        ("TC06", "Chỉnh sửa công việc & Unsaved Changes", "Mở task, sửa tiêu đề nhưng bấm nút đóng (X) hoặc Back thay vì Save", "Hộp thoại 'Discard changes?' xuất hiện; chọn Cancel ở lại chỉnh sửa, chọn Discard thoát không lưu", "Pass"),
+        ("TC07", "Đánh dấu hoàn thành & Tiến độ x/y", "Tích CheckBox của task chính và từng CheckBox của subtask trên danh sách Today", "Thanh ProgressBar và nhãn x/y cập nhật tức thì; chữ gạch ngang và lưu xuống SQLite", "Pass"),
+        ("TC08", "Lọc danh mục & Tìm kiếm thời gian thực", "Chạm card 'Work' và nhập từ khóa vào ô Search trên màn hình Today", "Danh sách lọc đồng thời theo danh mục Work và từ khóa (không phân biệt hoa thường); nút X xóa nhanh từ khóa", "Pass"),
+        ("TC09", "Vuốt xóa (Swipe-to-Delete)", "Vuốt một item công việc sang trái vượt ngưỡng kéo", "Hiện nền đỏ (#FF3B30) kèm chữ 'Delete', item biến mất, thẻ đếm số lượng giảm 1 và hủy nhắc nhở", "Pass"),
+        ("TC10", "Hoàn tác sau vuốt xóa (Undo Snackbar)", "Ngay sau TC09, nhấn nút 'Undo' trên thanh Snackbar hiển thị ở đáy màn hình", "Task (kèm toàn bộ subtasks và lịch nhắc nhở) được khôi phục lại vào SQLite và danh sách", "Pass"),
+        ("TC11", "Hiển thị dải lịch tuần 14 ngày", "Chuyển sang tab Calendar trên BottomNavigationView", "Thanh ngang hiển thị 14 ngày (bắt đầu từ hôm qua), mặc định chọn vị trí index 1 (Hôm nay) với nền bg_day_selected", "Pass"),
+        ("TC12", "Đồng bộ Timeline 24 giờ (0:00 - 23:00)", "Tạo task mới bắt đầu lúc 14:00, thời lượng 2h (hoặc 22:00); mở tab Calendar chọn đúng ngày đó", "Thẻ sự kiện xuất hiện đúng hàng giờ với chiều cao co giãn theo thời lượng; tự cuộn tới giờ sớm nhất", "Pass"),
+        ("TC13", "Nhiều công việc trùng khung giờ & Checkbox Timeline", "Tạo 2 task cùng đặt start_hour = 9 và tích checkbox hoàn thành ngay trên thẻ Timeline", "Cả 2 Card cùng xếp chồng tại mốc 9:00; tích checkbox làm gạch ngang, mờ thẻ và cập nhật SQLite", "Pass"),
+        ("TC14", "Việc chưa hẹn giờ & Trạng thái trống Timeline", "Chọn ngày có việc chưa hẹn giờ hoặc ngày không có việc nào lên lịch", "Hiện thanh tóm tắt việc chưa hẹn giờ (chạm để mở dialog chọn nhanh) hoặc thông báo tv_empty_timeline", "Pass"),
+        ("TC15", "Xóa Task có Subtasks trong chi tiết", "Mở TaskDetailActivity của task có subtasks, bấm icon thùng rác -> chọn Delete trên AlertDialog", "Hủy nhắc nhở, xóa sạch Task và subtasks liên quan nhờ ON DELETE CASCADE; Activity tự đóng", "Pass"),
+        ("TC16", "Thông báo nhắc việc trước 15 phút", "Tạo task có giờ hẹn trong tương lai gần, cấp quyền POST_NOTIFICATIONS và chờ đến mốc -15 phút", "TaskReminderReceiver hiển thị thông báo; chạm vào thông báo mở đúng TaskDetailActivity của task đó", "Pass"),
+        ("TC17", "Chế độ giao diện tối (Dark Mode)", "Bật Dark Theme trong cài đặt hệ thống Android và kiểm tra tất cả các màn hình", "Giao diện chuyển sang bảng màu res/values-night/ (#121212, chữ sáng, thẻ danh mục tối dịu mắt)", "Pass"),
+        ("TC18", "Xoay màn hình & Trạng thái danh sách rỗng", "Xoay màn hình khi đang ở tab Calendar và kiểm tra danh sách khi lọc không có kết quả", "MainActivity giữ đúng tab Calendar đang mở (onSaveInstanceState) và hiển thị tv_empty_tasks khi trống", "Pass")
     ]
-    add_table_data(["Mã", "Tên ca kiểm thử", "Dữ liệu / Thao tác thực hiện", "Kết quả mong đợi", "Trạng thái"], test_cases, [Inches(0.6), Inches(1.5), Inches(1.8), Inches(1.9), Inches(0.7)])
+    add_table_data(["Mã", "Tên ca kiểm thử", "Dữ liệu / Thao tác thực hiện", "Kết quả mong đợi", "Trạng thái"], test_cases, [Inches(0.55), Inches(1.45), Inches(1.85), Inches(2.05), Inches(0.6)])
 
-    
-    add_heading_3("4.3.1. Phân tích chi tiết các ca kiểm thử bảo mật và toàn vẹn dữ liệu")
-    add_p("Ngoài các kiểm thử chức năng giao diện thông thường, nhóm tác giả đặc biệt chú trọng kiểm thử tính toàn vẹn của cơ sở dữ liệu SQLite trong các điều kiện khắc nghiệt:")
-    add_bullet("Khi người dùng thực hiện xóa một công việc chứa 10 công việc con, hệ thống phải thực hiện xóa sạch trong một giao dịch đơn (Atomic Transaction). Nếu có sự cố mất điện hoặc kill app giữa chừng, toàn bộ trạng thái trước đó phải được bảo toàn nguyên vẹn nhờ cơ chế Write-Ahead Logging (WAL) của SQLite.", "1. Kiểm thử tính nguyên tử khi xóa theo tầng (Cascade Delete):")
-    add_bullet("Người dùng nhập chuỗi văn bản chứa các ký tự đặc biệt nguy hiểm như dấu nháy đơn, nháy kép, thẻ HTML và các câu lệnh phá hoại: Test '; DROP TABLE tasks; --. Kết quả hệ thống lưu trữ dưới dạng văn bản thô thuần túy mà không bị lỗi hay thực thi mã độc, chứng minh tính an toàn tuyệt đối của ContentValues.", "2. Kiểm thử chống tiêm nhiễm mã độc SQL (SQL Injection):")
-    add_bullet("Chèn liên tục 1,000 công việc mẫu vào cơ sở dữ liệu và đo thời gian truy vấn danh sách hiển thị trên RecyclerView. Thời gian truy vấn chỉ mất 42ms và giao diện cuộn mượt mà ở mức 60 FPS mà không có bất kỳ hiện tượng nhảy khung hình (dropped frames).", "3. Kiểm thử tải dữ liệu lớn (Stress Testing):")
+    add_heading_3("4.3.4. Phân tích kiểm thử bảo mật, toàn vẹn dữ liệu và giá trị biên")
+    add_p("Ngoài các kịch bản chức năng giao diện, hệ thống được kiểm tra tính toàn vẹn của cơ sở dữ liệu SQLite và độ ổn định đa luồng trong các tình huống biên:")
+    add_bullet("Khi người dùng thực hiện xóa một công việc có nhiều công việc con hoặc nhấn 'Undo' để khôi phục, hoặc cập nhật lại danh sách subtasks trong updateTask(), toàn bộ thao tác ghi bảng tasks và bảng subtasks được gói trong beginTransaction() / setTransactionSuccessful() / endTransaction(). Nếu xảy ra lỗi giữa chừng, SQLite tự động rollback giúp dữ liệu không bao giờ rơi vào trạng thái nửa vời.", "1. Kiểm thử tính nguyên tử và xóa theo tầng (Transaction & Cascade Delete):")
+    add_bullet("Khi người dùng nhập các ký tự đặc biệt như dấu nháy đơn ('), dấu ngoặc kép hoặc chuỗi dạng '; DROP TABLE tasks; -- vào tiêu đề công việc, tiêu đề subtask hoặc ô tìm kiếm, toàn bộ lớp DatabaseHelper đều dùng ContentValues và tham số ràng buộc (?) trong rawQuery/query/update/delete nên dữ liệu được xử lý an toàn, miễn nhiễm hoàn toàn với SQL Injection.", "2. Kiểm thử chống tiêm nhiễm mã độc SQL (SQL Injection):")
+    add_bullet("Khi TodayFragment gọi đồng thời seedSampleDataIfEmpty() và loadData() lúc khởi động, cơ chế hàng đợi tuần tự SingleThreadExecutor trong AppExecutors đảm bảo thứ tự thực thi đúng, không phát sinh xung đột khóa file SQLite; đồng thời DateUtils dùng ThreadLocal<SimpleDateFormat> đảm bảo không sai lệch ngày khi định dạng trên nhiều ngữ cảnh.", "3. Kiểm thử đồng bộ đa luồng và giới hạn giá trị ngày:")
 
     add_heading_2("4.4. Kết quả nghiệm thu và đánh giá hiệu năng")
-    add_p("Qua các vòng kiểm thử nghiêm ngặt, ứng dụng 'To-Do & Schedule Planner' đạt được các chỉ số hiệu năng và độ ổn định rất cao:")
-    add_bullet(" Tỷ lệ các ca kiểm thử đạt kết quả thành công tuyệt đối, không ghi nhận bất kỳ hiện tượng văng ứng dụng (Fatal Exception/Crash).", "Tính chính xác 100%:")
-    add_bullet(" Mức tiêu thụ bộ nhớ RAM khi chạy nền chỉ dao động từ 45MB đến 75MB. CPU hoạt động dưới 2% ở trạng thái thông thường.", "Tiết kiệm tài nguyên:")
-    add_bullet(" Tốc độ phản hồi tức thì dưới 10ms đối với tất cả các thao tác đọc và ghi vào cơ sở dữ liệu SQLite cục bộ.", "Tốc độ phản hồi:")
+    add_p("Qua quá trình kiểm thử tự động và kiểm thử thủ công trên thiết bị, ứng dụng 'To-Do App' đạt được các chỉ số chất lượng ổn định:")
+    add_bullet(" Toàn bộ 17/17 unit test tự động trên JVM (ExampleUnitTest, FunctionalityUnitTest, DateUtilsUnitTest), 9 ca instrumented test đã cài đặt (DatabaseHelperInstrumentedTest, ExampleInstrumentedTest) và 18/18 kịch bản kiểm thử thủ công đều đạt yêu cầu, không ghi nhận lỗi crash (Fatal Exception) hay ANR.", "Độ tin cậy chức năng:")
+    add_bullet(" Mọi thao tác đọc/ghi SQLite đều được tách khỏi Main Thread sang AppExecutors.diskIO(), giữ cho hiệu ứng cuộn RecyclerView, tìm kiếm thời gian thực và hoạt ảnh vuốt xóa phản hồi tức thì.", "Trải nghiệm mượt mà:")
+    add_bullet(" Việc dùng DatabaseHelper Singleton (ApplicationContext), bảo vệ thay đổi chưa lưu, khôi phục trạng thái Fragment qua onSaveInstanceState và kiểm tra isAdded() / isFinishing() / isDestroyed() giúp ngăn ngừa rò rỉ bộ nhớ (Memory Leak) và mất dữ liệu người dùng.", "Tối ưu tài nguyên và vòng đời:")
 
     doc.add_page_break()
 
@@ -971,22 +1290,22 @@ public void onBindViewHolder(@NonNull TimelineViewHolder holder, int position) {
     
     add_heading_2("5.1. Những kết quả đã đạt được")
     add_p("Sau quá trình học tập, nghiên cứu và thực hiện đề tài bài tập lớn, em đã hoàn thành xuất sắc các mục tiêu đề ra ban đầu:")
-    add_bullet(" Nắm vững quy trình xây dựng ứng dụng Android hoàn chỉnh từ khâu phân tích yêu cầu, thiết kế giao diện, thiết kế CSDL đến lập trình hiện thực hóa và đóng gói sản phẩm.", "Về mặt lý thuyết:")
-    add_bullet(" Xây dựng thành công ứng dụng 'To-Do App' có giao diện Material Design hiện đại, trải nghiệm mượt mà, đầy đủ tính năng: quản lý công việc, việc phụ (subtasks), phân loại danh mục thông minh, cử chỉ vuốt xóa tinh tế và dòng thời gian biểu trong ngày.", "Về mặt sản phẩm:")
-    add_bullet(" Ứng dụng đã được cài đặt và vận hành ổn định trên nhiều dòng máy khác nhau, dữ liệu được bảo vệ an toàn và hoạt động hoàn hảo ở chế độ offline.", "Về tính ứng dụng:")
+    add_bullet(" Nắm vững quy trình xây dựng ứng dụng Android hoàn chỉnh từ khâu phân tích yêu cầu, thiết kế giao diện (Light/Dark Mode), thiết kế CSDL đến lập trình hiện thực hóa, viết kiểm thử tự động và đóng gói sản phẩm.", "Về mặt lý thuyết:")
+    add_bullet(" Xây dựng thành công ứng dụng 'To-Do App' có giao diện Material Design hiện đại hỗ trợ Dark Mode, đầy đủ tính năng: quản lý công việc, thêm/sửa/xóa việc phụ (subtasks) kèm thanh tiến độ x/y, phân loại danh mục, tìm kiếm thời gian thực, cử chỉ vuốt xóa kèm Undo Snackbar, dòng thời gian 24 giờ, cảnh báo thay đổi chưa lưu và thông báo nhắc nhở cục bộ trước 15 phút.", "Về mặt sản phẩm:")
+    add_bullet(" Ứng dụng đạt 17/17 unit test trên JVM, tích hợp bộ kiểm thử SQLite instrumented test, vận hành ổn định và hoạt động hoàn hảo ở chế độ offline.", "Về tính ứng dụng và kiểm chứng:")
 
     add_heading_2("5.2. Những hạn chế còn tồn tại")
     add_p("Mặc dù đã đạt được những kết quả rất tích cực, ứng dụng vẫn còn một số điểm có thể tiếp tục nâng cấp:")
-    add_bullet(" Chưa tích hợp hệ thống thông báo đẩy (AlarmManager & Notification) để nhắc nhở người dùng khi đến giờ thực hiện công việc.", "Thông báo nhắc nhở:")
     add_bullet(" Dữ liệu hiện chỉ lưu cục bộ trên một máy, chưa hỗ trợ đồng bộ hóa đám mây (Cloud Sync với Firebase Firestore hoặc Google Drive) để chia sẻ giữa nhiều thiết bị.", "Đồng bộ đám mây:")
-    add_bullet(" Ứng dụng chưa hỗ trợ chế độ giao diện tối (Dark Mode) tự động theo cài đặt hệ thống.", "Giao diện ban đêm:")
+    add_bullet(" Chưa có màn hình tổng hợp báo cáo năng suất theo tuần/tháng dưới dạng biểu đồ thống kê trực quan.", "Thống kê năng suất nâng cao:")
+    add_bullet(" Chưa hỗ trợ tạo công việc lặp lại tự động theo chu kỳ (hàng ngày, hàng tuần, hàng tháng) và khôi phục lịch nhắc sau khi khởi động lại thiết bị (BOOT_COMPLETED).", "Công việc lặp lại & Reboot Receiver:")
 
     add_heading_2("5.3. Hướng phát triển và mở rộng trong tương lai")
     add_p("Trong các phiên bản tiếp theo, nhóm tác giả dự kiến mở rộng các tính năng nâng cao sau:")
-    add_bullet(" Cài đặt BroadcastReceiver và AlarmManager để phát thông báo chuông và rung trước 15 phút khi đến giờ làm việc.", "1. Bổ sung tính năng Nhắc việc thông minh:")
-    add_bullet(" Tích hợp Room Persistence Library thay thế SQLite thuần để tận dụng tính năng kiểm tra lỗi cú pháp SQL tại thời điểm biên dịch (Compile-time verification).", "2. Nâng cấp tầng dữ liệu với Room DB:")
-    add_bullet(" Cho phép xuất báo cáo thống kê năng suất theo tuần/tháng dưới dạng biểu đồ trực quan (MPAndroidChart).", "3. Báo cáo thống kê năng suất:")
-    add_bullet(" Kết nối Firebase Authentication và Cloud Firestore để sao lưu dữ liệu tự động lên đám mây.", "4. Đồng bộ hóa đa nền tảng:")
+    add_bullet(" Tích hợp Room Persistence Library thay thế SQLite thuần để tận dụng tính năng kiểm tra lỗi cú pháp SQL tại thời điểm biên dịch (Compile-time verification).", "1. Nâng cấp tầng dữ liệu với Room DB:")
+    add_bullet(" Cho phép xuất báo cáo thống kê năng suất theo tuần/tháng dưới dạng biểu đồ trực quan (MPAndroidChart).", "2. Báo cáo thống kê năng suất:")
+    add_bullet(" Kết nối Firebase Authentication và Cloud Firestore để sao lưu dữ liệu tự động lên đám mây và đồng bộ đa thiết bị.", "3. Đồng bộ hóa đa nền tảng (Cloud Sync):")
+    add_bullet(" Bổ sung tùy chọn lặp lại công việc định kỳ, widget màn hình chính và Receiver khôi phục báo thức sau khi thiết bị khởi động lại.", "4. Công việc lặp lại và Home Screen Widget:")
 
     doc.add_page_break()
 
