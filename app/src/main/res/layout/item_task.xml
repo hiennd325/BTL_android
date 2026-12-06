@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -20,11 +21,12 @@
 
         <!-- Custom Checkbox with touch padding -->
         <FrameLayout
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="top"
-            android:layout_marginTop="-6dp"
-            android:layout_marginEnd="6dp">
+            android:layout_marginStart="-6dp"
+            android:layout_marginTop="-10dp"
+            android:layout_marginEnd="2dp">
 
             <CheckBox
                 android:id="@+id/cb_task"
@@ -53,13 +55,26 @@
                 android:textColor="@color/text_black"
                 android:lineSpacingExtra="2dp" />
 
-            <!-- Category Badge Pill + Compact Subtask Progress -->
-            <LinearLayout
+            <!-- Notes Preview -->
+            <TextView
+                android:id="@+id/tv_task_notes_preview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textSize="13sp"
+                android:textColor="@color/text_gray"
+                android:visibility="gone"
+                tools:text="Notes preview..." />
+
+            <!-- Badges row (wraps cleanly on narrow screens, unified 11sp font size) -->
+            <com.google.android.material.chip.ChipGroup
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                app:chipSpacingHorizontal="6dp"
+                app:chipSpacingVertical="4dp">
 
                 <TextView
                     android:id="@+id/tv_task_category_badge"
@@ -76,31 +91,115 @@
                     android:textStyle="bold"
                     android:textColor="@color/cat_health_badge_text" />
 
-                <LinearLayout
-                    android:id="@+id/layout_subtask_progress"
+                <TextView
+                    android:id="@+id/tv_task_time_badge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:visibility="gone">
+                    android:background="@drawable/bg_category_badge"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_black"
+                    android:visibility="gone"
+                    tools:text="09:00 (2h)" />
 
-                    <ProgressBar
-                        android:id="@+id/pb_subtask_progress"
-                        style="?android:attr/progressBarStyleHorizontal"
-                        android:layout_width="56dp"
-                        android:layout_height="4dp"
-                        android:progressTint="@color/primary_dark"
-                        android:progressBackgroundTint="@color/divider_color" />
+                <TextView
+                    android:id="@+id/tv_task_priority_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_category_badge"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:textAllCaps="true"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:text="HIGH" />
 
-                    <TextView
-                        android:id="@+id/tv_subtask_progress"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:textSize="11sp"
-                        android:textColor="@color/text_gray" />
-                </LinearLayout>
+                <TextView
+                    android:id="@+id/tv_task_repeat_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_category_badge"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:textAllCaps="true"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_gray"
+                    android:visibility="gone"
+                    tools:text="DAILY" />
+
+                <TextView
+                    android:id="@+id/tv_task_overdue_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_category_badge"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/priority_high_text"
+                    android:visibility="gone"
+                    tools:text="Overdue · 2 Dec" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <!-- Overdue Reschedule Action (kept outside ChipGroup for clean height & touch target) -->
+            <TextView
+                android:id="@+id/tv_task_reschedule"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:minHeight="48dp"
+                android:gravity="center"
+                android:background="@drawable/bg_input_surface"
+                android:foreground="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="@string/reschedule"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/action_link"
+                android:visibility="gone" />
+
+            <!-- Subtask Progress Row (kept outside ChipGroup so badges are never vertically clipped) -->
+            <LinearLayout
+                android:id="@+id/layout_subtask_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="gone">
+
+                <ProgressBar
+                    android:id="@+id/pb_subtask_progress"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="64dp"
+                    android:layout_height="5dp"
+                    android:progressTint="@color/primary_dark"
+                    android:progressBackgroundTint="@color/input_border" />
+
+                <TextView
+                    android:id="@+id/tv_subtask_progress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:textSize="11sp"
+                    android:textColor="@color/text_gray" />
             </LinearLayout>
 
             <!-- Subtasks Container (Indented below) -->

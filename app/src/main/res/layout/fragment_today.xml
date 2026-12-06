@@ -8,43 +8,93 @@
     android:orientation="vertical"
     android:paddingStart="20dp"
     android:paddingEnd="20dp"
-    android:paddingTop="28dp">
+    android:paddingTop="20dp">
 
-    <!-- Cố định: Header "Today 26 Dec" -->
+    <!-- Header: "Today 26 Dec" + Settings button -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:gravity="bottom"
-        android:layout_marginBottom="20dp">
+        android:gravity="center_vertical"
+        android:layout_marginBottom="8dp">
 
-        <TextView
-            android:id="@+id/tv_header_today"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/today_title"
-            android:textSize="32sp"
-            android:textStyle="bold"
-            android:textColor="@color/text_black"
-            android:includeFontPadding="false" />
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="bottom">
+
+            <TextView
+                android:id="@+id/tv_header_today"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/today_title"
+                android:textSize="32sp"
+                android:textStyle="bold"
+                android:textColor="@color/text_black"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/tv_header_date"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                tools:text="26 Dec"
+                android:textSize="26sp"
+                android:textColor="@color/text_gray"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btn_settings"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="-12dp"
+            android:padding="12dp"
+            android:src="@drawable/ic_settings"
+            app:tint="@color/text_black"
+            android:contentDescription="@string/settings"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+    </LinearLayout>
+
+    <!-- Daily completion progress summary -->
+    <LinearLayout
+        android:id="@+id/layout_daily_progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="14dp">
+
+        <ProgressBar
+            android:id="@+id/pb_daily_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="0dp"
+            android:layout_height="6dp"
+            android:layout_weight="1"
+            android:progressTint="@color/primary_dark"
+            android:progressBackgroundTint="@color/input_border" />
 
         <TextView
-            android:id="@+id/tv_header_date"
+            android:id="@+id/tv_daily_progress"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
-            tools:text="26 Dec"
-            android:textSize="26sp"
+            android:textSize="12sp"
+            android:textStyle="bold"
             android:textColor="@color/text_gray"
-            android:includeFontPadding="false" />
+            tools:text="4/12 done" />
     </LinearLayout>
 
-    <!-- Cố định: 2x2 Category Cards Grid -->
+    <!-- 2x2 Category Cards Grid -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:layout_marginBottom="16dp">
+        android:layout_marginBottom="12dp">
 
         <!-- Row 1: Health & Work -->
         <LinearLayout
@@ -52,15 +102,16 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:baselineAligned="false"
-            android:layout_marginBottom="12dp">
+            android:layout_marginBottom="10dp">
 
             <!-- Card 1: Health -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/card_health"
                 android:layout_width="0dp"
-                android:layout_height="100dp"
+                android:layout_height="wrap_content"
+                android:minHeight="88dp"
                 android:layout_weight="1"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="5dp"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="@color/cat_health_bg"
@@ -73,13 +124,13 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical"
                     android:gravity="center_vertical"
-                    android:padding="16dp"
+                    android:padding="14dp"
                     tools:ignore="UseCompoundDrawables">
 
                     <ImageView
                         android:id="@+id/iv_cat_health"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:src="@drawable/ic_heart"
                         android:contentDescription="@string/cat_health" />
 
@@ -87,7 +138,7 @@
                         android:id="@+id/tv_cat_health_count"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         tools:text="6 Health"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -99,9 +150,10 @@
             <androidx.cardview.widget.CardView
                 android:id="@+id/card_work"
                 android:layout_width="0dp"
-                android:layout_height="100dp"
+                android:layout_height="wrap_content"
+                android:minHeight="88dp"
                 android:layout_weight="1"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="5dp"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="@color/cat_work_bg"
@@ -114,13 +166,13 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical"
                     android:gravity="center_vertical"
-                    android:padding="16dp"
+                    android:padding="14dp"
                     tools:ignore="UseCompoundDrawables">
 
                     <ImageView
                         android:id="@+id/iv_cat_work"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:src="@drawable/ic_work"
                         android:contentDescription="@string/cat_work" />
 
@@ -128,7 +180,7 @@
                         android:id="@+id/tv_cat_work_count"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         tools:text="5 Work"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -148,9 +200,10 @@
             <androidx.cardview.widget.CardView
                 android:id="@+id/card_mental"
                 android:layout_width="0dp"
-                android:layout_height="100dp"
+                android:layout_height="wrap_content"
+                android:minHeight="88dp"
                 android:layout_weight="1"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="5dp"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="@color/cat_mental_bg"
@@ -163,13 +216,13 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical"
                     android:gravity="center_vertical"
-                    android:padding="16dp"
+                    android:padding="14dp"
                     tools:ignore="UseCompoundDrawables">
 
                     <ImageView
                         android:id="@+id/iv_cat_mental"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:src="@drawable/ic_mental_health"
                         android:contentDescription="@string/cat_mental" />
 
@@ -177,7 +230,7 @@
                         android:id="@+id/tv_cat_mental_count"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         tools:text="4 Mental Health"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -189,9 +242,10 @@
             <androidx.cardview.widget.CardView
                 android:id="@+id/card_others"
                 android:layout_width="0dp"
-                android:layout_height="100dp"
+                android:layout_height="wrap_content"
+                android:minHeight="88dp"
                 android:layout_weight="1"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="5dp"
                 app:cardCornerRadius="16dp"
                 app:cardElevation="0dp"
                 app:cardBackgroundColor="@color/cat_others_bg"
@@ -204,13 +258,13 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical"
                     android:gravity="center_vertical"
-                    android:padding="16dp"
+                    android:padding="14dp"
                     tools:ignore="UseCompoundDrawables">
 
                     <ImageView
                         android:id="@+id/iv_cat_others"
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
                         android:src="@drawable/ic_folder"
                         android:contentDescription="@string/cat_others" />
 
@@ -218,7 +272,7 @@
                         android:id="@+id/tv_cat_others_count"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="10dp"
                         tools:text="13 Others"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -231,32 +285,35 @@
     <!-- Search bar pill -->
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
-        android:layout_height="44dp"
-        android:layout_marginBottom="12dp"
+        android:layout_height="wrap_content"
+        android:minHeight="48dp"
+        android:layout_marginBottom="8dp"
         app:cardCornerRadius="12dp"
         app:cardElevation="0dp"
         app:cardBackgroundColor="@color/background_light">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingStart="12dp"
-            android:paddingEnd="12dp">
+            android:paddingEnd="4dp">
 
             <ImageView
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_marginEnd="8dp"
-                android:src="@android:drawable/ic_menu_search"
+                android:src="@drawable/ic_search"
                 app:tint="@color/text_gray"
-                android:contentDescription="@string/search_tasks_hint" />
+                android:contentDescription="@null" />
 
             <EditText
                 android:id="@+id/et_search"
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
                 android:layout_weight="1"
                 android:background="@null"
                 android:hint="@string/search_tasks_hint"
@@ -270,29 +327,89 @@
 
             <ImageView
                 android:id="@+id/btn_clear_search"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginStart="8dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:padding="12dp"
                 android:src="@drawable/ic_close"
                 app:tint="@color/text_gray"
                 android:contentDescription="@string/clear_search"
                 android:clickable="true"
                 android:focusable="true"
+                android:background="?attr/selectableItemBackgroundBorderless"
                 android:visibility="gone" />
         </LinearLayout>
     </androidx.cardview.widget.CardView>
 
-    <!-- Category filter indicator (cố định) -->
+    <!-- Quick Sort & Filter Controls -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp"
+        android:scrollbars="none"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_sort"
+                style="@style/Widget.MaterialComponents.Chip.Action"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="@string/sort_priority"
+                android:textSize="12sp"
+                android:textColor="@color/text_black"
+                app:chipBackgroundColor="@color/background_light"
+                app:chipStrokeColor="@color/input_border"
+                app:chipStrokeWidth="1dp"
+                app:ensureMinTouchTargetSize="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_priority_filter"
+                style="@style/Widget.MaterialComponents.Chip.Action"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="@string/filter_priority_all"
+                android:textSize="12sp"
+                android:textColor="@color/text_black"
+                app:chipBackgroundColor="@color/background_light"
+                app:chipStrokeColor="@color/input_border"
+                app:chipStrokeWidth="1dp"
+                app:ensureMinTouchTargetSize="false" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_hide_completed"
+                style="@style/Widget.MaterialComponents.Chip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/hide_completed"
+                android:textSize="12sp"
+                android:textColor="@color/chip_neutral_text"
+                app:chipBackgroundColor="@color/chip_neutral_bg"
+                app:chipStrokeColor="@color/chip_neutral_stroke"
+                app:chipStrokeWidth="1dp"
+                app:checkedIconVisible="true"
+                app:checkedIconTint="@color/text_black"
+                app:ensureMinTouchTargetSize="false" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Category filter indicator -->
     <TextView
         android:id="@+id/tv_filter_status"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
-        android:textSize="13sp"
+        android:layout_marginBottom="6dp"
+        android:textSize="12sp"
         android:textColor="@color/text_gray"
         android:visibility="gone" />
 
-    <!-- Cuộn: Danh sách công việc (chỉ cuộn phần này) -->
+    <!-- Scrollable Task List (Overdue + Today) -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -313,6 +430,14 @@
             android:text="@string/no_tasks_found"
             android:textColor="@color/text_gray"
             android:textSize="15sp"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/progress_loading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminate="true"
             android:visibility="gone" />
     </FrameLayout>
 

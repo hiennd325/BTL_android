@@ -9,9 +9,13 @@
     <color name="text_gray">#8E8E93</color>
     <color name="text_light_gray">#AEAEB2</color>
     <color name="divider_color">#F0F0F2</color>
+    <color name="input_border">#E0E0E5</color>
     <color name="checkbox_unchecked">#D1D1D6</color>
     <color name="checkbox_checked">#8E8E93</color>
     <color name="delete_red">#FF3B30</color>
+    <color name="action_link">#2C2A29</color>
+    <color name="snackbar_action_text">#8AB4FF</color>
+    <color name="chip_neutral_checked_bg">#1A2C2A29</color>
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
 
@@ -38,4 +42,12 @@
     <color name="cat_others_accent">#8A7D71</color>
     <color name="cat_others_badge_bg">#EEEBE0</color>
     <color name="cat_others_badge_text">#766B60</color>
+
+    <!-- Priority -->
+    <color name="priority_high_text">#D32F2F</color>
+    <color name="priority_high_bg">#1AD32F2F</color>
+    <color name="priority_medium_text">#E65100</color>
+    <color name="priority_medium_bg">#1AE65100</color>
+    <color name="priority_low_text">#1976D2</color>
+    <color name="priority_low_bg">#1A1976D2</color>
 </resources>

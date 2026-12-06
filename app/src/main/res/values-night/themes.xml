@@ -8,6 +8,8 @@
         <item name="colorOnSecondary">@color/white</item>
         <item name="android:statusBarColor">@color/background_white</item>
         <item name="android:windowLightStatusBar" tools:targetApi="m">false</item>
+        <item name="android:navigationBarColor">@color/background_white</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
         <item name="android:windowBackground">@color/background_white</item>
     </style>
 </resources>

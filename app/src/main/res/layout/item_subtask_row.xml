@@ -1,18 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp">
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
 
     <FrameLayout
-        android:layout_width="36dp"
-        android:layout_height="36dp"
-        android:layout_marginEnd="6dp">
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="-6dp"
+        android:layout_marginEnd="2dp">
 
         <CheckBox
             android:id="@+id/cb_subtask"
@@ -35,10 +37,15 @@
     <!-- Optional remove button (visible in detail screen, hidden in today list) -->
     <ImageView
         android:id="@+id/iv_delete_subtask"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="15dp"
         android:src="@drawable/ic_close"
+        app:tint="@color/text_gray"
         android:contentDescription="@string/delete"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?attr/selectableItemBackgroundBorderless"
         android:visibility="gone" />
 
 </LinearLayout>

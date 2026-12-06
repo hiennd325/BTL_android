@@ -5,7 +5,7 @@
     android:viewportHeight="24">
     <!-- Rounded rectangle solid background -->
     <path
-        android:fillColor="#8E8E93"
+        android:fillColor="@color/checkbox_checked"
         android:pathData="M6,2 L18,2 C20.2,2 22,3.8 22,6 L22,18 C22,20.2 20.2,22 18,22 L6,22 C3.8,22 2,20.2 2,18 L2,6 C2,3.8 3.8,2 6,2 Z"/>
     <!-- White checkmark filled path -->
     <path

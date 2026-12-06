@@ -36,8 +36,9 @@ public enum Category {
 
     public static Category fromString(String text) {
         if (text == null) return OTHERS;
+        String trimmed = text.trim();
         for (Category c : values()) {
-            if (c.name().equalsIgnoreCase(text) || c.displayName.equalsIgnoreCase(text)) {
+            if (c.name().equalsIgnoreCase(trimmed) || c.displayName.equalsIgnoreCase(trimmed)) {
                 return c;
             }
         }

@@ -16,6 +16,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.Priority;
+import com.hiennd325.btl_android.model.RepeatRule;
 import com.hiennd325.btl_android.model.Task;
 import com.hiennd325.btl_android.util.UiUtils;
 
@@ -32,31 +34,21 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
     }
 
     private final Context context;
-    private final List<Integer> hours = new ArrayList<>();
     private final Map<Integer, List<Task>> scheduledTasks = new HashMap<>();
     private final OnTimelineTaskClickListener listener;
 
     public TimelineAdapter(Context context, OnTimelineTaskClickListener listener) {
         this.context = context;
         this.listener = listener;
-
-        // Generate full 24-hour timeline (0:00 to 23:00)
-        for (int h = 0; h <= 23; h++) {
-            hours.add(h);
-        }
     }
 
     public void setScheduledTasks(List<Task> tasks) {
         scheduledTasks.clear();
         if (tasks != null) {
             for (Task t : tasks) {
-                if (t.getStartHour() >= 0 && t.getStartHour() <= 23) {
-                    List<Task> list = scheduledTasks.get(t.getStartHour());
-                    if (list == null) {
-                        list = new ArrayList<>();
-                        scheduledTasks.put(t.getStartHour(), list);
-                    }
-                    list.add(t);
+                int h = t.getStartHour();
+                if (h >= 0 && h <= 23) {
+                    scheduledTasks.computeIfAbsent(h, k -> new ArrayList<>()).add(t);
                 }
             }
         }
@@ -66,88 +58,90 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
     @NonNull
     @Override
     public TimelineViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.item_timeline_hour, parent, false);
-        return new TimelineViewHolder(view);
+        return new TimelineViewHolder(LayoutInflater.from(context).inflate(R.layout.item_timeline_hour, parent, false));
     }
 
     @Override
-    public void onBindViewHolder(@NonNull TimelineViewHolder holder, int position) {
-        int hour = hours.get(position);
+    public void onBindViewHolder(@NonNull TimelineViewHolder holder, int hour) {
         holder.tvHourLabel.setText(context.getString(R.string.timeline_hour_format, hour));
         holder.layoutEventsContainer.removeAllViews();
 
         List<Task> tasksAtHour = scheduledTasks.get(hour);
-        if (tasksAtHour != null && !tasksAtHour.isEmpty()) {
-            LayoutInflater inflater = LayoutInflater.from(context);
-            for (Task task : tasksAtHour) {
-                View eventView = inflater.inflate(R.layout.item_timeline_event, holder.layoutEventsContainer, false);
-                CardView cardEvent = eventView.findViewById(R.id.card_timeline_event);
-                View layoutEventContent = eventView.findViewById(R.id.layout_event_content);
-                CheckBox cbEvent = eventView.findViewById(R.id.cb_timeline_event);
-                View viewEventDot = eventView.findViewById(R.id.view_event_dot);
-                TextView tvEventTitle = eventView.findViewById(R.id.tv_event_title);
-                TextView tvEventDuration = eventView.findViewById(R.id.tv_event_duration);
+        if (tasksAtHour == null || tasksAtHour.isEmpty()) return;
 
-                tvEventTitle.setText(task.getTitle());
-                int duration = Math.max(task.getDurationHours(), 1);
-                tvEventDuration.setText(context.getString(R.string.duration_hours_format, duration));
+        LayoutInflater inflater = LayoutInflater.from(context);
+        for (Task task : tasksAtHour) {
+            View ev = inflater.inflate(R.layout.item_timeline_event, holder.layoutEventsContainer, false);
+            CardView card = ev.findViewById(R.id.card_timeline_event);
+            CheckBox cb = ev.findViewById(R.id.cb_timeline_event);
+            TextView tvTitle = ev.findViewById(R.id.tv_event_title);
+            TextView tvDuration = ev.findViewById(R.id.tv_event_duration);
+            TextView tvPri = ev.findViewById(R.id.tv_event_priority_badge);
+            TextView tvRep = ev.findViewById(R.id.tv_event_repeat_badge);
 
-                int minHeightPx = (int) UiUtils.dpToPx(context, 44 * Math.min(duration, 4));
-                layoutEventContent.setMinimumHeight(minHeightPx);
+            int duration = Math.max(task.getDurationHours(), 1);
+            tvTitle.setText(task.getTitle());
+            tvDuration.setText(context.getString(R.string.duration_hours_format, duration));
+            ev.findViewById(R.id.layout_event_content).setMinimumHeight((int) UiUtils.dpToPx(context, 44 * Math.min(duration, 4)));
 
-                Category cat = task.getCategory();
-                cardEvent.setCardBackgroundColor(ContextCompat.getColor(context, cat.getCardBgColorRes()));
+            Category cat = task.getCategory();
+            card.setCardBackgroundColor(ContextCompat.getColor(context, cat.getCardBgColorRes()));
+            GradientDrawable dot = new GradientDrawable();
+            dot.setShape(GradientDrawable.OVAL);
+            dot.setColor(ContextCompat.getColor(context, cat.getAccentColorRes()));
+            ev.findViewById(R.id.view_event_dot).setBackground(dot);
 
-                GradientDrawable dotDrawable = new GradientDrawable();
-                dotDrawable.setShape(GradientDrawable.OVAL);
-                dotDrawable.setColor(ContextCompat.getColor(context, cat.getAccentColorRes()));
-                viewEventDot.setBackground(dotDrawable);
-
-                cbEvent.setOnCheckedChangeListener(null);
-                cbEvent.setChecked(task.isCompleted());
-                applyCompletionStyle(cardEvent, tvEventTitle, task.isCompleted());
-
-                cbEvent.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                    task.setCompleted(isChecked);
-                    applyCompletionStyle(cardEvent, tvEventTitle, isChecked);
-                    if (listener != null) {
-                        listener.onTimelineTaskStatusChanged(task, isChecked);
-                    }
-                });
-
-                cardEvent.setOnClickListener(v -> {
-                    if (listener != null) {
-                        listener.onTimelineTaskClick(task);
-                    }
-                });
-
-                holder.layoutEventsContainer.addView(eventView);
+            Priority pri = task.getPriority();
+            boolean hasPri = pri != Priority.NONE;
+            tvPri.setVisibility(hasPri ? View.VISIBLE : View.GONE);
+            if (hasPri) {
+                tvPri.setText(pri.getLabel());
+                int textRes = pri == Priority.HIGH ? R.color.priority_high_text : pri == Priority.MEDIUM ? R.color.priority_medium_text : R.color.priority_low_text;
+                int bgRes = pri == Priority.HIGH ? R.color.priority_high_bg : pri == Priority.MEDIUM ? R.color.priority_medium_bg : R.color.priority_low_bg;
+                tvPri.setTextColor(ContextCompat.getColor(context, textRes));
+                UiUtils.applyBadgePillBackground(tvPri, ContextCompat.getColor(context, bgRes));
             }
+
+            RepeatRule rep = task.getRepeatRule();
+            boolean hasRep = rep != RepeatRule.NONE;
+            tvRep.setVisibility(hasRep ? View.VISIBLE : View.GONE);
+            if (hasRep) {
+                tvRep.setText(rep.getLabel());
+                tvRep.setTextColor(ContextCompat.getColor(context, R.color.text_gray));
+                UiUtils.applyBadgePillBackground(tvRep, ContextCompat.getColor(context, R.color.divider_color));
+            }
+            ev.findViewById(R.id.layout_event_badges).setVisibility(hasPri || hasRep ? View.VISIBLE : View.GONE);
+
+            cb.setOnCheckedChangeListener(null);
+            cb.setChecked(task.isCompleted());
+            applyCompletionStyle(card, tvTitle, task.isCompleted());
+            cb.setOnCheckedChangeListener((bv, checked) -> {
+                task.setCompleted(checked);
+                applyCompletionStyle(card, tvTitle, checked);
+                if (listener != null) listener.onTimelineTaskStatusChanged(task, checked);
+            });
+            card.setOnClickListener(v -> { if (listener != null) listener.onTimelineTaskClick(task); });
+            holder.layoutEventsContainer.addView(ev);
         }
     }
 
-    private void applyCompletionStyle(CardView cardEvent, TextView tvTitle, boolean completed) {
-        if (completed) {
-            tvTitle.setPaintFlags(tvTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
-            tvTitle.setTextColor(ContextCompat.getColor(context, R.color.text_gray));
-            cardEvent.setAlpha(0.65f);
-        } else {
-            tvTitle.setPaintFlags(tvTitle.getPaintFlags() & (~Paint.STRIKE_THRU_TEXT_FLAG));
-            tvTitle.setTextColor(ContextCompat.getColor(context, R.color.text_black));
-            cardEvent.setAlpha(1.0f);
-        }
+    private void applyCompletionStyle(CardView card, TextView tvTitle, boolean completed) {
+        tvTitle.setPaintFlags(completed ? (tvTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
+                : (tvTitle.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG));
+        tvTitle.setTextColor(ContextCompat.getColor(context, completed ? R.color.text_gray : R.color.text_black));
+        card.setAlpha(completed ? 0.65f : 1.0f);
     }
 
     @Override
     public int getItemCount() {
-        return hours.size();
+        return 24;
     }
 
     static class TimelineViewHolder extends RecyclerView.ViewHolder {
-        TextView tvHourLabel;
-        ViewGroup layoutEventsContainer;
+        final TextView tvHourLabel;
+        final ViewGroup layoutEventsContainer;
 
-        public TimelineViewHolder(@NonNull View itemView) {
+        TimelineViewHolder(@NonNull View itemView) {
             super(itemView);
             tvHourLabel = itemView.findViewById(R.id.tv_hour_label);
             layoutEventsContainer = itemView.findViewById(R.id.layout_events_container);

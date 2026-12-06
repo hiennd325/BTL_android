@@ -9,7 +9,12 @@
     <color name="text_gray">#98989D</color>
     <color name="text_light_gray">#636366</color>
     <color name="divider_color">#2C2C2E</color>
-    <color name="checkbox_unchecked">#48484A</color>
+    <color name="input_border">#3A3A3E</color>
+    <color name="checkbox_unchecked">#636366</color>
+    <color name="delete_red">#FF453A</color>
+    <color name="action_link">#8AB4FF</color>
+    <color name="snackbar_action_text">#91A7FF</color>
+    <color name="chip_neutral_checked_bg">#334C6EF5</color>
 
     <!-- Category: Health -->
     <color name="cat_health_bg">#1A263D</color>
@@ -30,4 +35,12 @@
     <color name="cat_others_bg">#282521</color>
     <color name="cat_others_badge_bg">#38332D</color>
     <color name="cat_others_badge_text">#D1C7BA</color>
+
+    <!-- Priority -->
+    <color name="priority_high_text">#FF6B6B</color>
+    <color name="priority_high_bg">#33FF6B6B</color>
+    <color name="priority_medium_text">#FFB74D</color>
+    <color name="priority_medium_bg">#33FFB74D</color>
+    <color name="priority_low_text">#64B5F6</color>
+    <color name="priority_low_bg">#3364B5F6</color>
 </resources>

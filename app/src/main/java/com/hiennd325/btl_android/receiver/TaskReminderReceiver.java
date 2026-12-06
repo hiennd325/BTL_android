@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat;
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.ui.MainActivity;
 import com.hiennd325.btl_android.ui.TaskDetailActivity;
+import com.hiennd325.btl_android.util.AppPreferences;
 import com.hiennd325.btl_android.util.ReminderScheduler;
 
 public class TaskReminderReceiver extends BroadcastReceiver {
@@ -35,6 +36,13 @@ public class TaskReminderReceiver extends BroadcastReceiver {
         if (title == null || title.trim().isEmpty()) {
             title = context.getString(R.string.app_name);
         }
+        int leadMinutes = intent.getIntExtra(
+                ReminderScheduler.EXTRA_LEAD_MINUTES,
+                AppPreferences.getReminderLeadMinutes(context)
+        );
+        String bodyText = leadMinutes <= 0
+                ? context.getString(R.string.reminder_notification_text_now)
+                : context.getResources().getQuantityString(R.plurals.reminder_notification_minutes, leadMinutes, leadMinutes);
 
         ReminderScheduler.createNotificationChannel(context);
 
@@ -58,7 +66,7 @@ public class TaskReminderReceiver extends BroadcastReceiver {
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, ReminderScheduler.CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_today)
                 .setContentTitle(title)
-                .setContentText(context.getString(R.string.reminder_notification_text))
+                .setContentText(bodyText)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent);

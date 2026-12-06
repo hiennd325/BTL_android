@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -16,6 +17,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.snackbar.Snackbar;
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.adapter.TimelineAdapter;
 import com.hiennd325.btl_android.adapter.WeekDayAdapter;
@@ -24,6 +26,7 @@ import com.hiennd325.btl_android.model.Task;
 import com.hiennd325.btl_android.util.AppExecutors;
 import com.hiennd325.btl_android.util.DateUtils;
 import com.hiennd325.btl_android.util.ReminderScheduler;
+import com.hiennd325.btl_android.util.UiUtils;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -35,14 +38,10 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
     private static final String KEY_SELECTED_DATE = "SELECTED_DATE";
     private static final int DEFAULT_SCROLL_HOUR = 6;
 
-    private View layoutCalendarHeader;
-    private TextView tvCalendarHeaderDate;
-    private TextView tvUnscheduledSummary;
-    private TextView tvEmptyTimeline;
-    private RecyclerView rvWeekDays;
-    private RecyclerView rvTimeline;
+    private TextView tvCalendarHeaderDate, tvUnscheduledSummary, tvEmptyTimeline;
+    private ProgressBar progressLoading;
+    private RecyclerView rvWeekDays, rvTimeline;
     private LinearLayoutManager timelineLayoutManager;
-
     private WeekDayAdapter weekDayAdapter;
     private TimelineAdapter timelineAdapter;
     private DatabaseHelper dbHelper;
@@ -60,51 +59,38 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-
         dbHelper = DatabaseHelper.getInstance(requireContext());
 
-        layoutCalendarHeader = view.findViewById(R.id.layout_calendar_header);
         tvCalendarHeaderDate = view.findViewById(R.id.tv_calendar_header_date);
         tvUnscheduledSummary = view.findViewById(R.id.tv_unscheduled_summary);
         tvEmptyTimeline = view.findViewById(R.id.tv_empty_timeline);
+        progressLoading = view.findViewById(R.id.progress_loading);
         rvWeekDays = view.findViewById(R.id.rv_week_days);
         rvTimeline = view.findViewById(R.id.rv_timeline);
 
-        // Week strip setup
         rvWeekDays.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         weekDayAdapter = new WeekDayAdapter(requireContext(), this);
         rvWeekDays.setAdapter(weekDayAdapter);
 
-        // Timeline setup
         timelineLayoutManager = new LinearLayoutManager(requireContext());
         rvTimeline.setLayoutManager(timelineLayoutManager);
         timelineAdapter = new TimelineAdapter(requireContext(), this);
         rvTimeline.setAdapter(timelineAdapter);
 
-        layoutCalendarHeader.setOnClickListener(v -> showDatePicker());
+        view.findViewById(R.id.layout_calendar_header).setOnClickListener(v -> showDatePicker());
+        view.findViewById(R.id.btn_calendar_settings).setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), SettingsActivity.class)));
         tvUnscheduledSummary.setOnClickListener(v -> showUnscheduledTasksDialog());
 
-        // Restore or set initial selection without triggering duplicate load (onResume loads timeline)
-        Date initialDate = null;
-        if (savedInstanceState != null) {
-            String saved = savedInstanceState.getString(KEY_SELECTED_DATE);
-            initialDate = DateUtils.parseDbDate(saved);
-        }
-        if (initialDate != null) {
-            weekDayAdapter.setAnchorDate(initialDate);
-            selectedDate = DateUtils.formatDbDate(initialDate);
-            tvCalendarHeaderDate.setText(DateUtils.formatHeaderDate(initialDate));
+        Date initial = savedInstanceState != null ? DateUtils.parseDbDate(savedInstanceState.getString(KEY_SELECTED_DATE)) : null;
+        if (initial != null) {
+            weekDayAdapter.setAnchorDate(initial);
         } else {
-            WeekDayAdapter.DayItem currentDay = weekDayAdapter.getSelectedDay();
-            if (currentDay != null) {
-                selectedDate = currentDay.dateString;
-                tvCalendarHeaderDate.setText(DateUtils.formatHeaderDate(currentDay.date));
-            } else {
-                Date now = new Date();
-                selectedDate = DateUtils.formatDbDate(now);
-                tvCalendarHeaderDate.setText(DateUtils.formatHeaderDate(now));
-            }
+            WeekDayAdapter.DayItem cur = weekDayAdapter.getSelectedDay();
+            initial = cur != null ? cur.date : new Date();
         }
+        selectedDate = DateUtils.formatDbDate(initial);
+        tvCalendarHeaderDate.setText(DateUtils.formatHeaderDate(initial));
     }
 
     @Override
@@ -125,26 +111,17 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
 
     private void showDatePicker() {
         Calendar cal = Calendar.getInstance();
-        Date current = DateUtils.parseDbDate(selectedDate);
-        if (current != null) {
-            cal.setTime(current);
-        }
-        DatePickerDialog dialog = new DatePickerDialog(
-                requireContext(),
-                (view, year, month, dayOfMonth) -> {
-                    Calendar picked = Calendar.getInstance();
-                    picked.set(year, month, dayOfMonth, 0, 0, 0);
-                    picked.set(Calendar.MILLISECOND, 0);
-                    Date pickedDate = picked.getTime();
-                    weekDayAdapter.setAnchorDate(pickedDate);
-                    rvWeekDays.scrollToPosition(0);
-                    applySelectedDate(pickedDate);
-                },
-                cal.get(Calendar.YEAR),
-                cal.get(Calendar.MONTH),
-                cal.get(Calendar.DAY_OF_MONTH)
-        );
-        dialog.show();
+        Date cur = DateUtils.parseDbDate(selectedDate);
+        if (cur != null) cal.setTime(cur);
+        new DatePickerDialog(requireContext(), (v, y, m, d) -> {
+            Calendar picked = Calendar.getInstance();
+            picked.set(y, m, d, 0, 0, 0);
+            picked.set(Calendar.MILLISECOND, 0);
+            Date date = picked.getTime();
+            weekDayAdapter.setAnchorDate(date);
+            rvWeekDays.scrollToPosition(0);
+            applySelectedDate(date);
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
     }
 
     private void applySelectedDate(Date date) {
@@ -156,56 +133,43 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
 
     public void loadTimeline() {
         if (selectedDate == null) return;
-        final String dateToLoad = selectedDate;
+        if (progressLoading != null) progressLoading.setVisibility(View.VISIBLE);
+        String dateToLoad = selectedDate;
         AppExecutors.getInstance().diskIO().execute(() -> {
-            List<Task> allTasks = dbHelper.getTasks(dateToLoad, null);
-            List<Task> scheduled = new ArrayList<>();
-            List<Task> unscheduled = new ArrayList<>();
-            int earliestHour = DEFAULT_SCROLL_HOUR;
-            boolean foundFirstHour = false;
-
-            for (Task t : allTasks) {
-                int hour = t.getStartHour();
-                if (hour >= 0 && hour <= 23) {
+            List<Task> scheduled = new ArrayList<>(), unscheduled = new ArrayList<>();
+            int earliest = Integer.MAX_VALUE;
+            for (Task t : dbHelper.getTasks(dateToLoad, null)) {
+                if (t.getStartHour() >= 0 && t.getStartHour() <= 23) {
                     scheduled.add(t);
-                    if (!foundFirstHour || hour < earliestHour) {
-                        earliestHour = hour;
-                        foundFirstHour = true;
-                    }
+                    earliest = Math.min(earliest, t.getStartHour());
                 } else {
                     unscheduled.add(t);
                 }
             }
-
-            final int scrollHour = foundFirstHour ? earliestHour : DEFAULT_SCROLL_HOUR;
+            int scrollHour = earliest == Integer.MAX_VALUE ? DEFAULT_SCROLL_HOUR : earliest;
             AppExecutors.getInstance().mainThread().execute(() -> {
-                if (!isAdded() || !dateToLoad.equals(selectedDate)) {
-                    return;
-                }
+                if (!isAdded() || !dateToLoad.equals(selectedDate)) return;
+                if (progressLoading != null) progressLoading.setVisibility(View.GONE);
                 unscheduledTasks.clear();
                 unscheduledTasks.addAll(unscheduled);
-                if (unscheduledTasks.isEmpty()) {
-                    tvUnscheduledSummary.setVisibility(View.GONE);
-                } else {
-                    tvUnscheduledSummary.setVisibility(View.VISIBLE);
+                tvUnscheduledSummary.setVisibility(unscheduledTasks.isEmpty() ? View.GONE : View.VISIBLE);
+                if (!unscheduledTasks.isEmpty()) {
                     tvUnscheduledSummary.setText(getString(R.string.unscheduled_tasks_summary_format, unscheduledTasks.size()));
                 }
-
                 timelineAdapter.setScheduledTasks(scheduled);
-                if (scheduled.isEmpty()) {
-                    rvTimeline.setVisibility(View.GONE);
-                    tvEmptyTimeline.setVisibility(View.VISIBLE);
-                } else {
-                    tvEmptyTimeline.setVisibility(View.GONE);
-                    rvTimeline.setVisibility(View.VISIBLE);
-                    if (shouldAutoScroll) {
-                        shouldAutoScroll = false;
-                        rvTimeline.post(() -> {
-                            if (isAdded() && timelineLayoutManager != null) {
-                                timelineLayoutManager.scrollToPositionWithOffset(scrollHour, 0);
-                            }
-                        });
-                    }
+                boolean empty = scheduled.isEmpty();
+                rvTimeline.setVisibility(empty ? View.GONE : View.VISIBLE);
+                tvEmptyTimeline.setVisibility(empty ? View.VISIBLE : View.GONE);
+                if (empty) {
+                    tvEmptyTimeline.setText(unscheduledTasks.isEmpty()
+                            ? R.string.no_scheduled_tasks
+                            : R.string.calendar_empty_scheduled_only);
+                }
+                if (!empty && shouldAutoScroll) {
+                    shouldAutoScroll = false;
+                    rvTimeline.post(() -> {
+                        if (isAdded() && timelineLayoutManager != null) timelineLayoutManager.scrollToPositionWithOffset(scrollHour, 0);
+                    });
                 }
             });
         });
@@ -216,13 +180,11 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
         String[] items = new String[unscheduledTasks.size()];
         for (int i = 0; i < unscheduledTasks.size(); i++) {
             Task t = unscheduledTasks.get(i);
-            items[i] = t.isCompleted()
-                    ? getString(R.string.unscheduled_task_done_format, t.getTitle())
-                    : t.getTitle();
+            items[i] = t.isCompleted() ? getString(R.string.unscheduled_task_done_format, t.getTitle()) : t.getTitle();
         }
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.unscheduled_tasks_title)
-                .setItems(items, (dialog, which) -> onTimelineTaskClick(unscheduledTasks.get(which)))
+                .setItems(items, (d, which) -> onTimelineTaskClick(unscheduledTasks.get(which)))
                 .setNegativeButton(R.string.cancel, null)
                 .show();
     }
@@ -234,19 +196,29 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
 
     @Override
     public void onTimelineTaskClick(Task task) {
-        Intent intent = new Intent(requireContext(), TaskDetailActivity.class);
-        intent.putExtra(TaskDetailActivity.EXTRA_TASK_ID, task.getId());
-        startActivity(intent);
+        startActivity(new Intent(requireContext(), TaskDetailActivity.class)
+                .putExtra(TaskDetailActivity.EXTRA_TASK_ID, task.getId()));
     }
 
     @Override
     public void onTimelineTaskStatusChanged(Task task, boolean isCompleted) {
-        final Context appContext = requireContext().getApplicationContext();
-        if (isCompleted) {
-            ReminderScheduler.cancelReminder(appContext, task.getId());
-        } else {
-            ReminderScheduler.scheduleReminder(appContext, task);
-        }
-        AppExecutors.getInstance().diskIO().execute(() -> dbHelper.updateTaskCompleted(task.getId(), isCompleted));
+        Context appCtx = requireContext().getApplicationContext();
+        if (isCompleted) ReminderScheduler.cancelReminder(appCtx, task.getId());
+        else ReminderScheduler.scheduleReminder(appCtx, task);
+
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            dbHelper.updateTaskCompleted(task.getId(), isCompleted);
+            Task next = isCompleted ? dbHelper.createNextOccurrenceIfRecurring(task) : null;
+            if (next != null) ReminderScheduler.scheduleReminder(appCtx, next);
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (!isAdded()) return;
+                if (next != null && getView() != null) {
+                    Date parsed = DateUtils.parseDbDate(next.getDate());
+                    String label = parsed != null ? DateUtils.formatHeaderDate(parsed) : next.getDate();
+                    UiUtils.makeSnackbar(getView(), getString(R.string.recurring_next_scheduled_format, label), Snackbar.LENGTH_SHORT).show();
+                }
+                loadTimeline();
+            });
+        });
     }
 }

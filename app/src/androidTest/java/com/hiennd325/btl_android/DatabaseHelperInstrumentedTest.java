@@ -1,17 +1,30 @@
 package com.hiennd325.btl_android;
 
+import android.app.PendingIntent;
 import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.Priority;
+import com.hiennd325.btl_android.model.RepeatRule;
 import com.hiennd325.btl_android.model.Subtask;
 import com.hiennd325.btl_android.model.Task;
+import com.hiennd325.btl_android.receiver.BootReceiver;
+import com.hiennd325.btl_android.receiver.TaskReminderReceiver;
+import com.hiennd325.btl_android.util.AppExecutors;
+import com.hiennd325.btl_android.util.AppPreferences;
+import com.hiennd325.btl_android.util.DateUtils;
+import com.hiennd325.btl_android.util.ReminderScheduler;
+import com.hiennd325.btl_android.util.TaskBackupManager;
 
+import org.json.JSONException;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -20,8 +33,12 @@ import org.junit.runner.RunWith;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -234,5 +251,398 @@ public class DatabaseHelperInstrumentedTest {
         dbHelper.seedSampleDataIfEmpty(date);
         List<Task> secondSeed = dbHelper.getTasks(null, null, null);
         assertEquals(28, secondSeed.size());
+    }
+
+    @Test
+    public void createNextOccurrenceIfRecurring_doesNotDuplicateWhenToggledOffAndOn() {
+        Task recurring = new Task(-1, "Daily Standup", Category.WORK, "2026-12-03", 9, 1, false);
+        recurring.setPriority(Priority.HIGH);
+        recurring.setNotes("Sync blockers");
+        recurring.setRepeatRule(RepeatRule.DAILY);
+        recurring.setSubtasks(Arrays.asList(
+                new Subtask(-1, -1, "Check board", true),
+                new Subtask(-1, -1, "Share update", false)
+        ));
+        long originalId = dbHelper.insertTask(recurring);
+
+        // First completion creates next occurrence
+        dbHelper.updateTaskCompleted(originalId, true);
+        Task next = dbHelper.createNextOccurrenceIfRecurring(recurring);
+        assertNotNull(next);
+        assertEquals("2026-12-04", next.getDate());
+        assertEquals(Priority.HIGH, next.getPriority());
+        assertEquals(2, next.getSubtasks().size());
+        assertFalse(next.getSubtasks().get(0).isCompleted());
+
+        // Toggle off and back on -> must NOT create a duplicate
+        dbHelper.updateTaskCompleted(originalId, false);
+        dbHelper.updateTaskCompleted(originalId, true);
+        Task duplicateAttempt = dbHelper.createNextOccurrenceIfRecurring(recurring);
+        assertNull(duplicateAttempt);
+        assertEquals(1, dbHelper.getTasks("2026-12-04", null).size());
+
+        // Even if the spawned occurrence is renamed, toggling original again still does not duplicate
+        next.setTitle("Renamed Standup");
+        dbHelper.updateTask(next);
+        Task duplicateAfterRename = dbHelper.createNextOccurrenceIfRecurring(recurring);
+        assertNull(duplicateAfterRename);
+        assertEquals(1, dbHelper.getTasks("2026-12-04", null).size());
+
+        // Changing repeatRule resets next_occurrence_id so updated recurrence schedule can spawn
+        recurring.setRepeatRule(RepeatRule.WEEKLY);
+        dbHelper.updateTask(recurring);
+        Task weeklyNext = dbHelper.createNextOccurrenceIfRecurring(recurring);
+        assertNotNull(weeklyNext);
+        assertEquals("2026-12-10", weeklyNext.getDate());
+    }
+
+    @Test
+    public void getTasks_sortsByPriorityDescAndMatchesNotesInSearch() {
+        String date = "2026-12-03";
+        Task low = new Task(-1, "Low task", Category.OTHERS, date, 14, 1, false);
+        low.setPriority(Priority.LOW);
+        low.setNotes("buy groceries milk");
+
+        Task high = new Task(-1, "High task", Category.WORK, date, 10, 1, false);
+        high.setPriority(Priority.HIGH);
+        high.setNotes("prepare slides");
+
+        Task none = new Task(-1, "Alpha none", Category.HEALTH, date, -1, 1, false);
+        none.setPriority(Priority.NONE);
+
+        Task medium = new Task(-1, "Medium task", Category.WORK, date, 8, 1, false);
+        medium.setPriority(Priority.MEDIUM);
+
+        Task doneHigh = new Task(-1, "Completed high", Category.WORK, date, 7, 1, true);
+        doneHigh.setPriority(Priority.HIGH);
+
+        dbHelper.insertTask(low);
+        dbHelper.insertTask(high);
+        dbHelper.insertTask(none);
+        dbHelper.insertTask(medium);
+        dbHelper.insertTask(doneHigh);
+
+        // Default order: completed ASC, priority DESC, id ASC
+        List<Task> defaultOrder = dbHelper.getTasks(date, null, null);
+        assertEquals(5, defaultOrder.size());
+        assertEquals("High task", defaultOrder.get(0).getTitle());
+        assertEquals("Medium task", defaultOrder.get(1).getTitle());
+        assertEquals("Low task", defaultOrder.get(2).getTitle());
+        assertEquals("Alpha none", defaultOrder.get(3).getTitle());
+        assertEquals("Completed high", defaultOrder.get(4).getTitle());
+
+        // Search matches notes as well as title
+        List<Task> noteMatches = dbHelper.getTasks(date, null, "GROCERIES");
+        assertEquals(1, noteMatches.size());
+        assertEquals("Low task", noteMatches.get(0).getTitle());
+
+        // Sort by TIME puts scheduled before unscheduled
+        List<Task> timeOrder = dbHelper.getTasks(date, null, null, null, true, DatabaseHelper.SortOrder.TIME);
+        assertEquals(4, timeOrder.size()); // completed excluded
+        assertEquals("Medium task", timeOrder.get(0).getTitle()); // 8:00
+        assertEquals("High task", timeOrder.get(1).getTitle());   // 10:00
+        assertEquals("Low task", timeOrder.get(2).getTitle());    // 14:00
+        assertEquals("Alpha none", timeOrder.get(3).getTitle());  // unscheduled
+
+        // Sort by TITLE
+        List<Task> titleOrder = dbHelper.getTasks(date, null, null, null, true, DatabaseHelper.SortOrder.TITLE);
+        assertEquals("Alpha none", titleOrder.get(0).getTitle());
+
+        // Priority filter
+        List<Task> highOnly = dbHelper.getTasks(date, null, null, Priority.HIGH, false, DatabaseHelper.SortOrder.PRIORITY);
+        assertEquals(2, highOnly.size());
+    }
+
+    @Test
+    public void overdueTasks_dailyProgress_andReschedulingWorkEndToEnd() {
+        String today = "2026-12-03";
+        Task overdueOld = new Task(-1, "Old unfinished", Category.WORK, "2026-12-01", 9, 1, false);
+        overdueOld.setNotes("urgent follow-up");
+        Task overdueRecent = new Task(-1, "Yesterday unfinished", Category.HEALTH, "2026-12-02", -1, 1, false);
+        Task pastDone = new Task(-1, "Yesterday done", Category.WORK, "2026-12-02", -1, 1, true);
+        Task todayDone = new Task(-1, "Today done", Category.HEALTH, today, 8, 1, true);
+        Task todayOpen = new Task(-1, "Today open", Category.WORK, today, 11, 2, false);
+        Task futureOpen = new Task(-1, "Tomorrow open", Category.OTHERS, "2026-12-04", 10, 1, false);
+
+        long oldId = dbHelper.insertTask(overdueOld);
+        long recentId = dbHelper.insertTask(overdueRecent);
+        dbHelper.insertTask(pastDone);
+        dbHelper.insertTask(todayDone);
+        dbHelper.insertTask(todayOpen);
+        dbHelper.insertTask(futureOpen);
+
+        List<Task> overdue = dbHelper.getOverdueTasks(today, null, null, null);
+        assertEquals(2, overdue.size());
+        assertEquals("Old unfinished", overdue.get(0).getTitle());
+        assertEquals("Yesterday unfinished", overdue.get(1).getTitle());
+
+        // Overdue search matches notes
+        List<Task> overdueSearch = dbHelper.getOverdueTasks(today, null, "follow-up", null);
+        assertEquals(1, overdueSearch.size());
+        assertEquals(oldId, overdueSearch.get(0).getId());
+
+        // Daily progress counts only today's tasks
+        int[] progress = dbHelper.getDailyProgress(today);
+        assertEquals(1, progress[0]);
+        assertEquals(2, progress[1]);
+
+        // Unfinished scheduled tasks from today onward
+        List<Task> upcomingScheduled = dbHelper.getUnfinishedScheduledTasks(today);
+        assertEquals(2, upcomingScheduled.size());
+        assertEquals("Today open", upcomingScheduled.get(0).getTitle());
+        assertEquals("Tomorrow open", upcomingScheduled.get(1).getTitle());
+
+        // Single reschedule
+        Task moved = dbHelper.rescheduleTaskToDate(oldId, today);
+        assertNotNull(moved);
+        assertEquals(today, moved.getDate());
+        assertEquals(1, dbHelper.getOverdueTasks(today, null, null, null).size());
+
+        // Batch reschedule remaining overdue
+        List<Task> batchMoved = dbHelper.rescheduleTasksToDate(Collections.singletonList(recentId), today);
+        assertEquals(1, batchMoved.size());
+        assertEquals(0, dbHelper.getOverdueTasks(today, null, null, null).size());
+        assertEquals(4, dbHelper.getTasks(today, null).size());
+    }
+
+    @Test
+    public void backupManager_roundTripValidationAndImportModes() throws JSONException {
+        Task t1 = new Task(-1, "Exported Task", Category.MENTAL_HEALTH, "2026-12-05", 15, 2, false);
+        t1.setPriority(Priority.HIGH);
+        t1.setNotes("Remember breathing exercise");
+        t1.setRepeatRule(RepeatRule.WEEKLY);
+        t1.setSubtasks(Arrays.asList(
+                new Subtask(-1, -1, "Find quiet place", true),
+                new Subtask(-1, -1, "Set timer", false)
+        ));
+        dbHelper.insertTask(t1);
+
+        String json = TaskBackupManager.serializeTasksToJson(dbHelper.getAllTasks());
+        List<Task> parsed = TaskBackupManager.parseTasksFromJson(json);
+        assertEquals(1, parsed.size());
+        Task restored = parsed.get(0);
+        assertEquals("Exported Task", restored.getTitle());
+        assertEquals(Category.MENTAL_HEALTH, restored.getCategory());
+        assertEquals("2026-12-05", restored.getDate());
+        assertEquals(15, restored.getStartHour());
+        assertEquals(2, restored.getDurationHours());
+        assertFalse(restored.isCompleted());
+        assertEquals(Priority.HIGH, restored.getPriority());
+        assertEquals("Remember breathing exercise", restored.getNotes());
+        assertEquals(RepeatRule.WEEKLY, restored.getRepeatRule());
+        assertEquals(2, restored.getSubtasks().size());
+        assertTrue(restored.getSubtasks().get(0).isCompleted());
+        assertFalse(restored.getSubtasks().get(1).isCompleted());
+
+        // Merge import keeps existing + adds imported
+        int mergedCount = dbHelper.importTasks(parsed, false);
+        assertEquals(1, mergedCount);
+        assertEquals(2, dbHelper.getAllTasks().size());
+
+        // Replace import wipes existing and inserts only imported
+        int replacedCount = dbHelper.importTasks(parsed, true);
+        assertEquals(1, replacedCount);
+        assertEquals(1, dbHelper.getAllTasks().size());
+
+        // Invalid / malformed JSON rejected
+        try {
+            TaskBackupManager.parseTasksFromJson("{not-valid-json");
+            throw new AssertionError("Expected JSONException for malformed JSON");
+        } catch (JSONException expected) {
+            // expected
+        }
+
+        // Unsupported schema version rejected
+        try {
+            TaskBackupManager.parseTasksFromJson("{\"version\": 99, \"tasks\": []}");
+            throw new AssertionError("Expected JSONException for unsupported version");
+        } catch (JSONException expected) {
+            // expected
+        }
+
+        // Sanitizes out-of-range fields safely
+        String messyJson = "{\"version\":1,\"tasks\":[{\"title\":\"Sanitized\",\"category\":\"UNKNOWN\",\"date\":\"bad-date\",\"startHour\":99,\"durationHours\":0,\"priority\":\"HIGH\",\"repeatRule\":\"daily\",\"subtasks\":[{\"title\":\"  \"},{\"title\":\"Valid sub\",\"isCompleted\":true}]}]}";
+        List<Task> sanitized = TaskBackupManager.parseTasksFromJson(messyJson);
+        assertEquals(1, sanitized.size());
+        assertEquals(Category.OTHERS, sanitized.get(0).getCategory());
+        assertEquals(-1, sanitized.get(0).getStartHour());
+        assertEquals(1, sanitized.get(0).getDurationHours());
+        assertEquals(Priority.HIGH, sanitized.get(0).getPriority());
+        assertEquals(RepeatRule.DAILY, sanitized.get(0).getRepeatRule());
+        assertEquals(1, sanitized.get(0).getSubtasks().size());
+        assertEquals("Valid sub", sanitized.get(0).getSubtasks().get(0).getTitle());
+    }
+
+    @Test
+    public void appPreferences_persistsThemeAndReminderLeadTime() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        int origTheme = AppPreferences.getThemeMode(context);
+        int origLead = AppPreferences.getReminderLeadMinutes(context);
+        try {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
+                    AppPreferences.setThemeMode(context, AppCompatDelegate.MODE_NIGHT_YES));
+            assertEquals(AppCompatDelegate.MODE_NIGHT_YES, AppPreferences.getThemeMode(context));
+
+            AppPreferences.setReminderLeadMinutes(context, 30);
+            assertEquals(30, AppPreferences.getReminderLeadMinutes(context));
+
+            AppPreferences.setReminderLeadMinutes(context, 0);
+            assertEquals(0, AppPreferences.getReminderLeadMinutes(context));
+
+            AppPreferences.setReminderLeadMinutes(context, 999);
+            assertEquals(AppPreferences.DEFAULT_REMINDER_LEAD_MINUTES, AppPreferences.getReminderLeadMinutes(context));
+        } finally {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
+                    AppPreferences.setThemeMode(context, origTheme));
+            AppPreferences.setReminderLeadMinutes(context, origLead);
+        }
+    }
+
+    @Test
+    public void bootReceiver_handlesNullAndUnrelatedActionsSafely() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        BootReceiver receiver = new BootReceiver();
+        receiver.onReceive(null, null);
+        receiver.onReceive(context, null);
+        receiver.onReceive(context, new Intent("com.example.UNRELATED_ACTION"));
+    }
+
+    @Test
+    public void search_escapesWildcardsAndMatchesUnicodeCaseInsensitively() {
+        String today = "2026-12-03";
+        Task percentTask = new Task(-1, "Finish 50% report", Category.WORK, today, -1, 1, false);
+        percentTask.setNotes("verify_column");
+        Task vnTask = new Task(-1, "Đi bộ buổi sáng", Category.HEALTH, today, -1, 1, false);
+        vnTask.setNotes("Đọc sách 20 phút");
+        Task plainTask = new Task(-1, "Plain task", Category.OTHERS, today, -1, 1, false);
+        Task overdueVn = new Task(-1, "Đi khám răng 100%", Category.HEALTH, "2026-12-01", -1, 1, false);
+
+        dbHelper.insertTask(percentTask);
+        dbHelper.insertTask(vnTask);
+        dbHelper.insertTask(plainTask);
+        dbHelper.insertTask(overdueVn);
+
+        // '%' and '_' must match literally, not as SQL LIKE wildcards
+        List<Task> percentMatches = dbHelper.getTasks(today, null, "%");
+        assertEquals(1, percentMatches.size());
+        assertEquals("Finish 50% report", percentMatches.get(0).getTitle());
+
+        List<Task> underscoreMatches = dbHelper.getTasks(today, null, "_");
+        assertEquals(1, underscoreMatches.size());
+        assertEquals("Finish 50% report", underscoreMatches.get(0).getTitle());
+
+        // Unicode (Vietnamese) case-insensitive match on title and notes
+        List<Task> vnTitleMatches = dbHelper.getTasks(today, null, "đi bộ");
+        assertEquals(1, vnTitleMatches.size());
+        assertEquals("Đi bộ buổi sáng", vnTitleMatches.get(0).getTitle());
+
+        List<Task> vnNotesMatches = dbHelper.getTasks(today, null, "ĐỌC SÁCH");
+        assertEquals(1, vnNotesMatches.size());
+        assertEquals("Đi bộ buổi sáng", vnNotesMatches.get(0).getTitle());
+
+        // Overdue search matches Unicode and literal '%'
+        assertEquals(1, dbHelper.getOverdueTasks(today, null, "đi khám", null).size());
+        assertEquals(1, dbHelper.getOverdueTasks(today, null, "100%", null).size());
+        assertEquals(0, dbHelper.getOverdueTasks(today, null, "_", null).size());
+    }
+
+    @Test
+    public void backupManager_handlesJsonNullValuesAndRejectsNonCanonicalDates() throws JSONException {
+        String today = DateUtils.formatDbDate(new Date());
+        String evilJson = "{\"version\":1,\"tasks\":["
+                + "{\"title\":null,\"notes\":null,\"date\":null,\"subtasks\":[{\"title\":null}]},"
+                + "{\"title\":\"BadDate\",\"date\":\"2026-2-5\",\"notes\":null,\"subtasks\":[{\"title\":null},{\"title\":\"Valid sub\"}]},"
+                + "{\"title\":\"RolloverDate\",\"date\":\"2026-13-45\",\"notes\":\"ok\"}"
+                + "]}";
+
+        List<Task> parsed = TaskBackupManager.parseTasksFromJson(evilJson);
+        assertEquals(2, parsed.size());
+
+        Task badDateTask = parsed.get(0);
+        assertEquals("BadDate", badDateTask.getTitle());
+        assertEquals(today, badDateTask.getDate());
+        assertEquals("", badDateTask.getNotes());
+        assertEquals(1, badDateTask.getSubtasks().size());
+        assertEquals("Valid sub", badDateTask.getSubtasks().get(0).getTitle());
+
+        Task rolloverTask = parsed.get(1);
+        assertEquals("RolloverDate", rolloverTask.getTitle());
+        assertEquals(today, rolloverTask.getDate());
+        assertEquals("ok", rolloverTask.getNotes());
+    }
+
+    @Test
+    public void rescheduleTasksToDates_restoresDistinctOriginalDates() {
+        long id1 = dbHelper.insertTask(new Task(-1, "Overdue 1", Category.WORK, "2026-12-01", -1, 1, false));
+        long id2 = dbHelper.insertTask(new Task(-1, "Overdue 2", Category.HEALTH, "2026-12-02", -1, 1, false));
+
+        dbHelper.rescheduleTasksToDate(Arrays.asList(id1, id2), "2026-12-03");
+        assertEquals("2026-12-03", dbHelper.getTaskById(id1).getDate());
+        assertEquals("2026-12-03", dbHelper.getTaskById(id2).getDate());
+
+        Map<Long, String> originalDates = new HashMap<>();
+        originalDates.put(id1, "2026-12-01");
+        originalDates.put(id2, "2026-12-02");
+        List<Task> reverted = dbHelper.rescheduleTasksToDates(originalDates);
+        assertEquals(2, reverted.size());
+        assertEquals("2026-12-01", dbHelper.getTaskById(id1).getDate());
+        assertEquals("2026-12-02", dbHelper.getTaskById(id2).getDate());
+    }
+
+    @Test
+    public void bootReceiver_reschedulesFutureUnfinishedAlarmsAndSkipsCompletedOrPast() throws InterruptedException {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        long futureId = dbHelper.insertTask(new Task(-1, "Future Boot Task", Category.WORK, "2099-12-04", 10, 1, false));
+        long completedId = dbHelper.insertTask(new Task(-1, "Completed Boot Task", Category.WORK, "2099-12-04", 11, 1, true));
+        long pastId = dbHelper.insertTask(new Task(-1, "Past Boot Task", Category.WORK, "2020-01-01", 10, 1, false));
+
+        try {
+            ReminderScheduler.cancelReminder(context, futureId);
+            ReminderScheduler.cancelReminder(context, completedId);
+            ReminderScheduler.cancelReminder(context, pastId);
+
+            new BootReceiver().onReceive(context, new Intent(Intent.ACTION_BOOT_COMPLETED));
+
+            CountDownLatch latch = new CountDownLatch(1);
+            AppExecutors.getInstance().diskIO().execute(latch::countDown);
+            assertTrue(latch.await(5, TimeUnit.SECONDS));
+
+            PendingIntent futurePi = PendingIntent.getBroadcast(
+                    context,
+                    (int) futureId,
+                    new Intent(context, TaskReminderReceiver.class),
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+            );
+            PendingIntent completedPi = PendingIntent.getBroadcast(
+                    context,
+                    (int) completedId,
+                    new Intent(context, TaskReminderReceiver.class),
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+            );
+            PendingIntent pastPi = PendingIntent.getBroadcast(
+                    context,
+                    (int) pastId,
+                    new Intent(context, TaskReminderReceiver.class),
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+            );
+
+            assertNotNull("Expected future unfinished task alarm to be registered after boot", futurePi);
+            assertNull("Completed task must not have an alarm after boot", completedPi);
+            assertNull("Past task must not have an alarm after boot", pastPi);
+
+            // Verify cancellation removes the PendingIntent cleanly
+            ReminderScheduler.cancelReminder(context, futureId);
+            PendingIntent afterCancel = PendingIntent.getBroadcast(
+                    context,
+                    (int) futureId,
+                    new Intent(context, TaskReminderReceiver.class),
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
+            );
+            assertNull("Cancelled alarm PendingIntent should be removed", afterCancel);
+        } finally {
+            ReminderScheduler.cancelReminder(context, futureId);
+            ReminderScheduler.cancelReminder(context, completedId);
+            ReminderScheduler.cancelReminder(context, pastId);
+        }
     }
 }

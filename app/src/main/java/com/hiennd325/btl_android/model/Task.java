@@ -12,6 +12,9 @@ public class Task implements Serializable {
     private int startHour; // -1 if not scheduled, or 6 to 18
     private int durationHours; // e.g., 1, 2, 4
     private boolean isCompleted;
+    private Priority priority;
+    private String notes;
+    private RepeatRule repeatRule;
     private List<Subtask> subtasks;
 
     public Task() {
@@ -19,6 +22,9 @@ public class Task implements Serializable {
         this.startHour = -1;
         this.durationHours = 1;
         this.isCompleted = false;
+        this.priority = Priority.NONE;
+        this.notes = "";
+        this.repeatRule = RepeatRule.NONE;
         this.subtasks = new ArrayList<>();
     }
 
@@ -30,6 +36,9 @@ public class Task implements Serializable {
         this.startHour = startHour;
         this.durationHours = durationHours > 0 ? durationHours : 1;
         this.isCompleted = isCompleted;
+        this.priority = Priority.NONE;
+        this.notes = "";
+        this.repeatRule = RepeatRule.NONE;
         this.subtasks = new ArrayList<>();
     }
 
@@ -39,8 +48,8 @@ public class Task implements Serializable {
     public String getTitle() { return title; }
     public void setTitle(String title) { this.title = title; }
 
-    public Category getCategory() { return category; }
-    public void setCategory(Category category) { this.category = category; }
+    public Category getCategory() { return category != null ? category : Category.OTHERS; }
+    public void setCategory(Category category) { this.category = category != null ? category : Category.OTHERS; }
 
     public String getDate() { return date; }
     public void setDate(String date) { this.date = date; }
@@ -53,6 +62,15 @@ public class Task implements Serializable {
 
     public boolean isCompleted() { return isCompleted; }
     public void setCompleted(boolean completed) { isCompleted = completed; }
+
+    public Priority getPriority() { return priority != null ? priority : Priority.NONE; }
+    public void setPriority(Priority priority) { this.priority = priority != null ? priority : Priority.NONE; }
+
+    public String getNotes() { return notes != null ? notes : ""; }
+    public void setNotes(String notes) { this.notes = notes != null ? notes : ""; }
+
+    public RepeatRule getRepeatRule() { return repeatRule != null ? repeatRule : RepeatRule.NONE; }
+    public void setRepeatRule(RepeatRule repeatRule) { this.repeatRule = repeatRule != null ? repeatRule : RepeatRule.NONE; }
 
     public List<Subtask> getSubtasks() { return subtasks; }
     public void setSubtasks(List<Subtask> subtasks) { this.subtasks = subtasks; }
