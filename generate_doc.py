@@ -644,7 +644,7 @@ def create_report():
 
     add_heading_2("2.6. Thiết kế cơ sở dữ liệu (Database Design)")
     add_heading_3("2.6.1. Mô hình thực thể liên kết (ERD)")
-    add_p("Cơ sở dữ liệu của ứng dụng có tên tệp là todo_app.db (DATABASE_VERSION = 1) gồm 2 bảng chính có mối quan hệ một - nhiều (1 - N):")
+    add_p("Cơ sở dữ liệu của ứng dụng có tên tệp là todo_app.db (DATABASE_VERSION = 3, có tự động bổ sung cột qua ensureTaskColumns()) gồm 2 bảng chính có mối quan hệ một - nhiều (1 - N):")
     add_bullet(" Một công việc cha (Task) trong bảng tasks có thể liên kết với từ 0 đến nhiều công việc con (Subtask) trong bảng subtasks.", "Mối quan hệ Tasks - Subtasks:")
     add_bullet(" Khóa ngoại task_id trong bảng subtasks tham chiếu trực tiếp đến khóa chính id của bảng tasks. Trong phương thức onConfigure(), hệ thống gọi db.setForeignKeyConstraintsEnabled(true) để kích hoạt ràng buộc ON DELETE CASCADE, đảm bảo khi một task chính bị xóa, toàn bộ subtasks liên quan sẽ được SQLite tự động xóa sạch, tránh dữ liệu mồ côi (orphaned records).", "Ràng buộc toàn vẹn:")
 

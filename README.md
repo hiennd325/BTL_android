@@ -53,8 +53,8 @@
 - **Thông báo nhắc nhở cục bộ (Local Notification Reminders)**: Sử dụng `AlarmManager` và `TaskReminderReceiver` gửi thông báo trước giờ bắt đầu **15 phút** (kèm xin quyền `POST_NOTIFICATIONS` trên Android 13+); tự động huỷ thông báo khi công việc hoàn thành hoặc bị xoá.
 - **Hỗ trợ Dark Mode (`values-night`)**: Giao diện tự động thích ứng sáng/tối theo hệ thống với `Theme.MaterialComponents.DayNight.NoActionBar` và bảng màu riêng trong `res/values-night/`.
 
-### 5. 💾 Lưu trữ dữ liệu Offline bền vững (SQLite Database)
-- Cơ sở dữ liệu cục bộ SQLite lưu trữ toàn bộ dữ liệu offline an toàn với khoá ngoại `ON DELETE CASCADE`, phản hồi nhanh qua `AppExecutors`.
+### 5. 💾 Lưu trữ dữ liệu Offline bền vững (SQLite v3 & JSON Backup)
+- Cơ sở dữ liệu cục bộ SQLite (`todo_app.db`, `DATABASE_VERSION = 3`) lưu trữ toàn bộ dữ liệu offline an toàn với khoá ngoại `ON DELETE CASCADE`, hỗ trợ các trường `priority`, `notes`, `repeat_rule`, `next_occurrence_id` và tự động bổ sung cột qua `ensureTaskColumns()`, điều phối qua `AppExecutors`.
 - Tự động khởi tạo 28 công việc mẫu khi lần đầu mở ứng dụng.
 
 ---
@@ -88,12 +88,8 @@
 - **Ngôn ngữ**: Java 11
 - **Nền tảng**: Android SDK (Min SDK: 24 `Android 7.0`, Target SDK: 36, Compile SDK: 36)
 - **Kiến trúc phần mềm**: MVC (Model - View - Controller / Helper pattern) kết hợp `AppExecutors` xử lý bất đồng bộ
-  - `model`: Đối tượng dữ liệu (`Task`, `Subtask`, `Category`).
-  - `ui`: Các màn hình Activity (`MainActivity`, `TaskDetailActivity`) và Fragment (`TodayFragment`, `CalendarFragment`).
-  - `adapter`: Các adapter cho danh sách RecyclerView (`TaskAdapter`, `TimelineAdapter`, `WeekDayAdapter`).
-  - `database`: Lớp xử lý dữ liệu SQLite (`DatabaseHelper` Singleton).
-  - `receiver`: `TaskReminderReceiver` (`BroadcastReceiver` hiển thị thông báo nhắc việc).
-  - `util`: Các lớp tiện ích (`AppExecutors`, `DateUtils`, `UiUtils`, `ReminderScheduler`).
+  - `TodoApplication.java` (khởi tạo theme lưu sẵn qua `AppPreferences`), `model` (`Task`, `Subtask`, `Category`, `Priority`, `RepeatRule`), `ui` (`MainActivity`, `TodayFragment`, `CalendarFragment`, `TaskDetailActivity`, `SettingsActivity`), `adapter` (`TaskAdapter`, `TimelineAdapter`, `WeekDayAdapter`), `database` (`DatabaseHelper` Singleton v3), `receiver` (`TaskReminderReceiver`, `BootReceiver`), và `util` (`AppExecutors`, `AppPreferences`, `DateUtils`, `ReminderScheduler`, `TaskBackupManager`, `UiUtils`).
+  - Hỗ trợ xuất/nhập bản sao lưu JSON (hỗ trợ gộp hoặc ghi đè) qua `TaskBackupManager` trong `SettingsActivity` và khôi phục lịch nhắc sau khởi động lại qua `BootReceiver`.
 - **Thư viện UI & Hỗ trợ**:
   - `androidx.appcompat:appcompat:1.8.0`
   - `com.google.android.material:material:1.14.0` (`BottomNavigationView`, Material `ChipGroup`, `CardView`, `Snackbar`, `Theme.MaterialComponents.DayNight.NoActionBar`)
@@ -116,23 +112,30 @@ BTL_android/
 │   │   │   │   │   ├── TimelineAdapter.java      # Adapter dòng thời gian 24h (0:00 - 23:00) & checkbox
 │   │   │   │   │   └── WeekDayAdapter.java       # Adapter dải chọn ngày ngang 14 ngày
 │   │   │   │   ├── database/
-│   │   │   │   │   └── DatabaseHelper.java       # Quản lý SQLite database (CRUD, search, seed data)
+│   │   │   │   │   └── DatabaseHelper.java       # Quản lý SQLite v3 (CRUD, search, repeat, import, seed)
 │   │   │   │   ├── model/
 │   │   │   │   │   ├── Category.java             # Enum 4 danh mục công việc kèm màu sắc, icon, badge
+│   │   │   │   │   ├── Priority.java             # Enum mức độ ưu tiên (NONE, LOW, MEDIUM, HIGH)
+│   │   │   │   │   ├── RepeatRule.java           # Enum chu kỳ lặp lại (NONE, DAILY, WEEKLY, MONTHLY)
 │   │   │   │   │   ├── Subtask.java              # Lớp dữ liệu công việc con
 │   │   │   │   │   └── Task.java                 # Lớp dữ liệu công việc chính
 │   │   │   │   ├── receiver/
+│   │   │   │   │   ├── BootReceiver.java         # Khôi phục lịch nhắc sau BOOT_COMPLETED / MY_PACKAGE_REPLACED
 │   │   │   │   │   └── TaskReminderReceiver.java # BroadcastReceiver nhận báo thức & tạo Notification
 │   │   │   │   ├── ui/
 │   │   │   │   │   ├── MainActivity.java         # Điều hướng BottomNav, khôi phục Fragment, FAB (+), EXTRA_INITIAL_DATE
 │   │   │   │   │   ├── TodayFragment.java        # Tab hôm nay: thống kê, lọc, tìm kiếm, vuốt xoá + Undo
 │   │   │   │   │   ├── CalendarFragment.java     # Tab lịch: DatePicker, 14-day strip, timeline 24h, việc chưa hẹn giờ
-│   │   │   │   │   └── TaskDetailActivity.java   # Thêm mới/chỉnh sửa task, subtasks, nhắc nhở & cảnh báo chưa lưu
+│   │   │   │   │   ├── TaskDetailActivity.java   # Thêm mới/chỉnh sửa task, subtasks, nhắc nhở & cảnh báo chưa lưu
+│   │   │   │   │   └── SettingsActivity.java     # Cài đặt theme, thời gian nhắc sớm & xuất/nhập JSON
 │   │   │   │   └── util/
 │   │   │   │       ├── AppExecutors.java         # Điều phối SingleThreadExecutor (diskIO) & MainThread Handler
-│   │   │   │       ├── DateUtils.java            # Định dạng & phân tích ngày thread-safe (ThreadLocal)
-│   │   │   │       ├── ReminderScheduler.java    # Lập lịch & huỷ AlarmManager nhắc trước 15 phút
+│   │   │   │       ├── AppPreferences.java       # Lưu trữ tuỳ chọn theme, lead time & trạng thái seed
+│   │   │   │       ├── DateUtils.java            # Định dạng & phân tích ngày thread-safe (ThreadLocal) + lặp lại
+│   │   │   │       ├── ReminderScheduler.java    # Lập lịch & huỷ AlarmManager nhắc trước giờ bắt đầu
+│   │   │   │       ├── TaskBackupManager.java    # Xuất/nhập & kiểm thực bản sao lưu JSON
 │   │   │   │       └── UiUtils.java              # Quy đổi đơn vị dpToPx / spToPx
+│   │   │   │   └── TodoApplication.java          # Khởi tạo cấu hình theme cấp ứng dụng
 │   │   │   └── res/
 │   │   │       ├── color/                        # bottom_nav_color.xml
 │   │   │       ├── drawable/                     # Các shape, icon vector và selector tuỳ chỉnh
@@ -173,6 +176,10 @@ erDiagram
         INTEGER start_hour "Giờ bắt đầu (-1 nếu không hẹn giờ, 0-23)"
         INTEGER duration_hours "Thời lượng công việc (1-4h)"
         INTEGER is_completed "0: Chưa xong, 1: Hoàn thành"
+        INTEGER priority "Mức ưu tiên (0-3)"
+        TEXT notes "Ghi chú chi tiết"
+        TEXT repeat_rule "NONE | DAILY | WEEKLY | MONTHLY"
+        INTEGER next_occurrence_id "ID bản ghi lặp kế tiếp (0 nếu chưa có)"
     }
     SUBTASKS {
         INTEGER id PK "AUTOINCREMENT"
@@ -187,10 +194,11 @@ erDiagram
 ## 🧪 Kiểm thử tự động
 
 Dự án bao gồm bộ kiểm thử đơn vị JVM và kiểm thử thiết bị Android:
-- **JVM Unit Tests (17 ca kiểm thử)**:
+- **JVM Unit Tests (27 ca kiểm thử)**:
   - `ExampleUnitTest` (3 test): Kiểm tra `Task`, `Subtask`, `Category.fromString()` và metadata màu sắc/icon.
   - `FunctionalityUnitTest` (7 test): Kiểm tra giá trị mặc định, chuẩn hoá `durationHours`, edge cases `hasSubtasks()`, trạng thái subtask, nhóm sự kiện timeline 24h (`0..23`), guard clauses của `ReminderScheduler`, và định dạng ngày.
   - `DateUtilsUnitTest` (7 test): Kiểm tra `formatDbDate`, `parseDbDate` (kể cả chuỗi rỗng/lỗi), `formatHeaderDate`, `formatDisplayDate`, `formatDayName`, `formatDayNumber`.
+  - `OfflineFeaturesTest` (10 test): Kiểm tra `Priority.fromLevel`/`fromString`, `RepeatRule.fromString` (kể cả `Locale.ROOT`), `DateUtils.getNextRepeatDate`, `AppPreferences.normalizeLeadMinutes`, `ReminderScheduler` null guards và `DateUtils.parseDbDate` biên/không hợp lệ.
 - **Android Instrumented Tests (9 ca kiểm thử)**:
   - `DatabaseHelperInstrumentedTest` (8 test): Kiểm tra `insertTask`, `updateTask` (thay thế subtasks), `deleteTask` (`ON DELETE CASCADE`), `getTasks` (lọc theo ngày, danh mục và tìm kiếm không phân biệt hoa thường), `getScheduledTasksForDate`, `getCategoryCounts`, toggle trạng thái hoàn thành, và `seedSampleDataIfEmpty` (28 bản ghi, idempotent).
   - `ExampleInstrumentedTest` (1 test): Kiểm tra `targetContext.getPackageName()`.

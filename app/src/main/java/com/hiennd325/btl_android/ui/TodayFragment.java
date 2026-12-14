@@ -18,6 +18,7 @@ import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -65,7 +66,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private CardView cardHealth, cardWork, cardMental, cardOthers;
     private EditText etSearch;
     private ImageView btnClearSearch;
-    private Chip chipSort, chipPriorityFilter, chipHideCompleted;
+    private Chip chipSort, chipPriorityFilter, chipHideCompleted, chipArchived;
     private RecyclerView rvTasks;
 
     private TaskAdapter taskAdapter;
@@ -75,6 +76,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private Category selectedCategoryFilter;
     private Priority selectedPriorityFilter;
     private boolean hideCompleted;
+    private boolean showingArchived;
     private DatabaseHelper.SortOrder currentSortOrder = DatabaseHelper.SortOrder.PRIORITY;
     private String currentSearchQuery = "";
     private final List<Task> currentOverdueTasks = new ArrayList<>();
@@ -110,6 +112,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         chipSort = view.findViewById(R.id.chip_sort);
         chipPriorityFilter = view.findViewById(R.id.chip_priority_filter);
         chipHideCompleted = view.findViewById(R.id.chip_hide_completed);
+        chipArchived = view.findViewById(R.id.chip_archived);
         rvTasks = view.findViewById(R.id.rv_tasks);
 
         refreshTodayDate();
@@ -238,6 +241,10 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
             hideCompleted = isChecked;
             loadData();
         });
+
+        if (chipArchived != null) {
+            chipArchived.setOnClickListener(v -> showArchivedTasksDialog());
+        }
     }
 
     private void updateSortAndFilterLabels() {
@@ -299,6 +306,12 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 if (selectedCategoryFilter != null) {
                     tvFilterStatus.setText(getString(R.string.filter_status_format, selectedCategoryFilter.getDisplayName()));
                 }
+                tvFilterStatus.setOnClickListener(v -> {
+                    if (selectedCategoryFilter != null) {
+                        selectedCategoryFilter = null;
+                        loadData();
+                    }
+                });
             });
         });
     }
@@ -306,6 +319,51 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private void highlightCard(CardView card, boolean isSelected) {
         card.setCardElevation(isSelected ? UiUtils.dpToPx(requireContext(), 6) : 0f);
         card.setAlpha(isSelected || selectedCategoryFilter == null ? 1.0f : 0.5f);
+    }
+
+    private void showArchivedTasksDialog() {
+        if (showingArchived) return;
+        showingArchived = true;
+        Context appCtx = requireContext().getApplicationContext();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            List<Task> archived = dbHelper.getArchivedTasks();
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                showingArchived = false;
+                if (!isAdded()) return;
+                if (archived.isEmpty()) {
+                    new AlertDialog.Builder(requireContext())
+                            .setTitle(R.string.archived_tasks_title)
+                            .setMessage(R.string.no_archived_tasks)
+                            .setPositiveButton(R.string.cancel, null)
+                            .show();
+                    return;
+                }
+                String[] labels = new String[archived.size()];
+                for (int i = 0; i < archived.size(); i++) {
+                    Task t = archived.get(i);
+                    labels[i] = t.getDate() != null && !t.getDate().isEmpty()
+                            ? t.getTitle() + " (" + t.getDate() + ")"
+                            : t.getTitle();
+                }
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.archived_tasks_title)
+                        .setItems(labels, (d, which) -> {
+                            Task selected = archived.get(which);
+                            AppExecutors.getInstance().diskIO().execute(() -> {
+                                selected.setArchived(false);
+                                dbHelper.setTaskArchived(selected.getId(), false);
+                                ReminderScheduler.scheduleReminder(appCtx, selected);
+                                AppExecutors.getInstance().mainThread().execute(() -> {
+                                    if (!isAdded()) return;
+                                    Toast.makeText(requireContext(), R.string.task_restored, Toast.LENGTH_SHORT).show();
+                                    loadData();
+                                });
+                            });
+                        })
+                        .setNegativeButton(R.string.cancel, null)
+                        .show();
+            });
+        });
     }
 
     private void toggleCategoryFilter(Category category) {
@@ -354,7 +412,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                     View item = vh.itemView;
                     paint.setColor(ContextCompat.getColor(requireContext(), R.color.delete_red));
                     c.drawRect(new RectF(item.getRight() + dX, item.getTop(), item.getRight(), item.getBottom()), paint);
-                    if (Math.abs(dX) > 100) {
+                    if (Math.abs(dX) > UiUtils.dpToPx(requireContext(), 48)) {
                         paint.setColor(Color.WHITE);
                         paint.setTextSize(UiUtils.spToPx(requireContext(), 15));
                         paint.setAntiAlias(true);
@@ -400,7 +458,10 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
 
     @Override
     public void onSubtaskStatusChanged(Subtask subtask, boolean isCompleted) {
-        AppExecutors.getInstance().diskIO().execute(() -> dbHelper.updateSubtaskCompleted(subtask.getId(), isCompleted));
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            dbHelper.updateSubtaskCompleted(subtask.getId(), isCompleted);
+            loadData();
+        });
     }
 
     @Override

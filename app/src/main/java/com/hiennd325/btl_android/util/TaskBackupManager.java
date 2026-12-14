@@ -3,6 +3,8 @@ package com.hiennd325.btl_android.util;
 import android.content.ContentResolver;
 import android.net.Uri;
 
+import com.hiennd325.btl_android.database.DatabaseHelper;
+
 import com.hiennd325.btl_android.model.Category;
 import com.hiennd325.btl_android.model.Priority;
 import com.hiennd325.btl_android.model.RepeatRule;
@@ -55,6 +57,8 @@ public final class TaskBackupManager {
                         .put("priority", t.getPriority().getLevel())
                         .put("notes", t.getNotes())
                         .put("repeatRule", t.getRepeatRule().name())
+                        .put("tags", new JSONArray(t.getTags()))
+                        .put("isArchived", t.isArchived())
                         .put("subtasks", subs));
             }
         }
@@ -94,6 +98,8 @@ public final class TaskBackupManager {
             task.setPriority(pri);
             task.setNotes(optStr(o, "notes", ""));
             task.setRepeatRule(RepeatRule.fromString(optStr(o, "repeatRule", RepeatRule.NONE.name())));
+            task.setTags(parseBackupTags(o.opt("tags")));
+            task.setArchived(o.optBoolean("isArchived", false));
 
             List<Subtask> subs = new ArrayList<>();
             JSONArray subArr = o.optJSONArray("subtasks");
@@ -108,6 +114,22 @@ public final class TaskBackupManager {
             result.add(task);
         }
         return result;
+    }
+
+    private static List<String> parseBackupTags(Object rawTags) {
+        List<String> out = new ArrayList<>();
+        if (rawTags instanceof JSONArray) {
+            JSONArray arr = (JSONArray) rawTags;
+            for (int i = 0; i < arr.length(); i++) {
+                Object item = arr.opt(i);
+                if (item instanceof String) out.add((String) item);
+            }
+        } else if (rawTags instanceof String) {
+            for (String part : ((String) rawTags).split(",")) {
+                if (part != null) out.add(part);
+            }
+        }
+        return DatabaseHelper.parseTags(DatabaseHelper.serializeTags(out));
     }
 
     private static String optStr(JSONObject o, String key, String fallback) {

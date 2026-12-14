@@ -194,7 +194,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             boolean hasTime = task.getStartHour() >= 0 && task.getStartHour() <= 23;
             tvTimeBadge.setVisibility(hasTime ? View.VISIBLE : View.GONE);
             if (hasTime) {
-                tvTimeBadge.setText(context.getString(R.string.task_time_badge_format, task.getStartHour(), Math.max(task.getDurationHours(), 1)));
+                tvTimeBadge.setText(UiUtils.formatTaskTimeBadge(context, task.getStartHour(), task.getDurationHours()));
                 tvTimeBadge.setTextColor(ContextCompat.getColor(context, R.color.text_black));
                 UiUtils.applyBadgePillBackground(tvTimeBadge, ContextCompat.getColor(context, R.color.divider_color));
             }

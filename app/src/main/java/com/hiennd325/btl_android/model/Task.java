@@ -16,6 +16,8 @@ public class Task implements Serializable {
     private String notes;
     private RepeatRule repeatRule;
     private List<Subtask> subtasks;
+    private List<String> tags;
+    private boolean isArchived;
 
     public Task() {
         this.category = Category.OTHERS;
@@ -26,6 +28,8 @@ public class Task implements Serializable {
         this.notes = "";
         this.repeatRule = RepeatRule.NONE;
         this.subtasks = new ArrayList<>();
+        this.tags = new ArrayList<>();
+        this.isArchived = false;
     }
 
     public Task(long id, String title, Category category, String date, int startHour, int durationHours, boolean isCompleted) {
@@ -40,6 +44,8 @@ public class Task implements Serializable {
         this.notes = "";
         this.repeatRule = RepeatRule.NONE;
         this.subtasks = new ArrayList<>();
+        this.tags = new ArrayList<>();
+        this.isArchived = false;
     }
 
     public long getId() { return id; }
@@ -78,4 +84,16 @@ public class Task implements Serializable {
     public boolean hasSubtasks() {
         return subtasks != null && !subtasks.isEmpty();
     }
+
+    public List<String> getTags() {
+        if (tags == null) tags = new ArrayList<>();
+        return tags;
+    }
+
+    public void setTags(List<String> tags) {
+        this.tags = tags != null ? new ArrayList<>(tags) : new ArrayList<>();
+    }
+
+    public boolean isArchived() { return isArchived; }
+    public void setArchived(boolean archived) { this.isArchived = archived; }
 }

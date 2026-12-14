@@ -31,6 +31,16 @@ public final class UiUtils {
         return sp * context.getResources().getDisplayMetrics().scaledDensity;
     }
 
+    public static String formatDurationHours(Context context, int durationHours) {
+        int hours = Math.max(durationHours, 1);
+        return context.getString(R.string.duration_hours_format, hours);
+    }
+
+    public static String formatTaskTimeBadge(Context context, int startHour, int durationHours) {
+        int hours = Math.max(durationHours, 1);
+        return context.getString(R.string.task_time_badge_format, startHour, hours);
+    }
+
     public static void applyBadgePillBackground(View view, int bgColor) {
         GradientDrawable badgeBg = new GradientDrawable();
         badgeBg.setShape(GradientDrawable.RECTANGLE);

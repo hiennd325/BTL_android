@@ -11,9 +11,17 @@ public final class AppPreferences {
     private static final String KEY_THEME_MODE = "theme_mode";
     private static final String KEY_REMINDER_LEAD_MINUTES = "reminder_lead_minutes";
     private static final String KEY_INITIAL_SEED_COMPLETED = "initial_seed_completed";
+    private static final String KEY_QUIET_HOURS_ENABLED = "quiet_hours_enabled";
+    private static final String KEY_QUIET_START_MINUTES = "quiet_start_minutes";
+    private static final String KEY_QUIET_END_MINUTES = "quiet_end_minutes";
 
     public static final int DEFAULT_REMINDER_LEAD_MINUTES = 15;
     public static final int[] ALLOWED_LEAD_MINUTES = {0, 5, 15, 30};
+    public static final boolean DEFAULT_QUIET_HOURS_ENABLED = false;
+    public static final int DEFAULT_QUIET_START_MINUTES = 22 * 60;
+    public static final int DEFAULT_QUIET_END_MINUTES = 7 * 60;
+    public static final int MIN_QUIET_MINUTES = 0;
+    public static final int MAX_QUIET_MINUTES = 1439;
 
     private AppPreferences() {
     }
@@ -87,5 +95,57 @@ public final class AppPreferences {
             return;
         }
         getPrefs(context).edit().putBoolean(KEY_INITIAL_SEED_COMPLETED, true).apply();
+    }
+
+    public static int normalizeQuietMinutes(int minutes) {
+        if (minutes < MIN_QUIET_MINUTES) {
+            return MIN_QUIET_MINUTES;
+        }
+        if (minutes > MAX_QUIET_MINUTES) {
+            return MAX_QUIET_MINUTES;
+        }
+        return minutes;
+    }
+
+    public static boolean isQuietHoursEnabled(Context context) {
+        if (context == null) {
+            return DEFAULT_QUIET_HOURS_ENABLED;
+        }
+        return getPrefs(context).getBoolean(KEY_QUIET_HOURS_ENABLED, DEFAULT_QUIET_HOURS_ENABLED);
+    }
+
+    public static void setQuietHoursEnabled(Context context, boolean enabled) {
+        if (context == null) {
+            return;
+        }
+        getPrefs(context).edit().putBoolean(KEY_QUIET_HOURS_ENABLED, enabled).apply();
+    }
+
+    public static int getQuietStartMinutes(Context context) {
+        if (context == null) {
+            return DEFAULT_QUIET_START_MINUTES;
+        }
+        return normalizeQuietMinutes(getPrefs(context).getInt(KEY_QUIET_START_MINUTES, DEFAULT_QUIET_START_MINUTES));
+    }
+
+    public static void setQuietStartMinutes(Context context, int minutes) {
+        if (context == null) {
+            return;
+        }
+        getPrefs(context).edit().putInt(KEY_QUIET_START_MINUTES, normalizeQuietMinutes(minutes)).apply();
+    }
+
+    public static int getQuietEndMinutes(Context context) {
+        if (context == null) {
+            return DEFAULT_QUIET_END_MINUTES;
+        }
+        return normalizeQuietMinutes(getPrefs(context).getInt(KEY_QUIET_END_MINUTES, DEFAULT_QUIET_END_MINUTES));
+    }
+
+    public static void setQuietEndMinutes(Context context, int minutes) {
+        if (context == null) {
+            return;
+        }
+        getPrefs(context).edit().putInt(KEY_QUIET_END_MINUTES, normalizeQuietMinutes(minutes)).apply();
     }
 }

@@ -187,6 +187,72 @@
                     app:checkedIconTint="@color/text_black" />
             </com.google.android.material.chip.ChipGroup>
 
+            <!-- Quiet Hours Section -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/label_quiet_hours"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/text_gray"
+                android:textAllCaps="true"
+                android:layout_marginBottom="8dp" />
+
+            <com.google.android.material.materialswitch.MaterialSwitch
+                android:id="@+id/switch_quiet_hours"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:layout_marginBottom="10dp"
+                android:text="@string/quiet_hours_enabled_label"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="@color/text_black" />
+
+            <LinearLayout
+                android:id="@+id/layout_quiet_hours_times"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="24dp">
+
+                <TextView
+                    android:id="@+id/btn_quiet_start_time"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:gravity="center_vertical"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_input_surface"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_black" />
+
+                <TextView
+                    android:id="@+id/btn_quiet_end_time"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:gravity="center_vertical"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_input_surface"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_black" />
+            </LinearLayout>
+
             <!-- Offline Backup Section -->
             <TextView
                 android:layout_width="wrap_content"

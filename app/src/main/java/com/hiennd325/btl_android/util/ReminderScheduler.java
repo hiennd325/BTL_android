@@ -23,6 +23,10 @@ public final class ReminderScheduler {
     public static final String EXTRA_TASK_ID = "extra_task_id";
     public static final String EXTRA_TASK_TITLE = "extra_task_title";
     public static final String EXTRA_LEAD_MINUTES = "extra_lead_minutes";
+    public static final String EXTRA_IS_SNOOZE = "extra_is_snooze";
+    public static final String ACTION_SNOOZE_REMINDER = "com.hiennd325.btl_android.action.SNOOZE_REMINDER";
+    public static final int DEFAULT_SNOOZE_MINUTES = 10;
+    private static final int SNOOZE_REQUEST_OFFSET = 100_000_000;
 
     private ReminderScheduler() {
     }
@@ -71,7 +75,7 @@ public final class ReminderScheduler {
         cal.set(Calendar.MILLISECOND, 0);
         cal.add(Calendar.MINUTE, -leadMinutes);
 
-        long triggerAtMillis = cal.getTimeInMillis();
+        long triggerAtMillis = adjustForQuietHours(appContext, cal.getTimeInMillis());
         if (triggerAtMillis <= System.currentTimeMillis()) {
             cancelReminder(appContext, task.getId());
             return;
@@ -153,5 +157,101 @@ public final class ReminderScheduler {
             intent.putExtra(EXTRA_TASK_TITLE, title);
         }
         return PendingIntent.getBroadcast(appContext, (int) taskId, intent, flags);
+    }
+
+    public static void scheduleSnooze(Context context, long taskId, String title, int snoozeMinutes) {
+        if (context == null || taskId <= 0) {
+            return;
+        }
+        int safeSnoozeMinutes = snoozeMinutes > 0 ? snoozeMinutes : DEFAULT_SNOOZE_MINUTES;
+        Context appContext = context.getApplicationContext();
+        long now = System.currentTimeMillis();
+        long desiredTriggerAt = now + (safeSnoozeMinutes * 60_000L);
+        long triggerAtMillis = adjustForQuietHours(appContext, desiredTriggerAt);
+
+        createNotificationChannel(appContext);
+        AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
+        if (alarmManager == null) {
+            return;
+        }
+
+        Intent intent = new Intent(appContext, TaskReminderReceiver.class);
+        intent.putExtra(EXTRA_TASK_ID, taskId);
+        intent.putExtra(EXTRA_LEAD_MINUTES, 0);
+        intent.putExtra(EXTRA_IS_SNOOZE, true);
+        if (title != null) {
+            intent.putExtra(EXTRA_TASK_TITLE, title);
+        }
+        PendingIntent snoozePendingIntent = PendingIntent.getBroadcast(
+                appContext,
+                snoozeRequestCode(taskId),
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, snoozePendingIntent);
+    }
+
+    public static PendingIntent buildSnoozeActionPendingIntent(
+            Context appContext,
+            long taskId,
+            String title,
+            int snoozeMinutes
+    ) {
+        int safeSnoozeMinutes = snoozeMinutes > 0 ? snoozeMinutes : DEFAULT_SNOOZE_MINUTES;
+        Intent intent = new Intent(appContext, TaskReminderReceiver.class);
+        intent.setAction(ACTION_SNOOZE_REMINDER + "." + taskId);
+        intent.putExtra(EXTRA_TASK_ID, taskId);
+        intent.putExtra(EXTRA_LEAD_MINUTES, safeSnoozeMinutes);
+        intent.putExtra(EXTRA_IS_SNOOZE, true);
+        if (title != null) {
+            intent.putExtra(EXTRA_TASK_TITLE, title);
+        }
+        return PendingIntent.getBroadcast(
+                appContext,
+                snoozeRequestCode(taskId) + 1,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+    }
+
+    private static int snoozeRequestCode(long taskId) {
+        long base = Math.abs(taskId) % 900_000_000L;
+        return (int) (SNOOZE_REQUEST_OFFSET + base);
+    }
+
+    public static long adjustForQuietHours(Context context, long triggerAtMillis) {
+        if (context == null || !AppPreferences.isQuietHoursEnabled(context)) {
+            return triggerAtMillis;
+        }
+        int startMins = AppPreferences.getQuietStartMinutes(context);
+        int endMins = AppPreferences.getQuietEndMinutes(context);
+        if (startMins == endMins) {
+            return triggerAtMillis;
+        }
+
+        Calendar cal = Calendar.getInstance();
+        cal.setTimeInMillis(triggerAtMillis);
+        int minuteOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+
+        boolean inQuietHours;
+        if (startMins < endMins) {
+            inQuietHours = minuteOfDay >= startMins && minuteOfDay < endMins;
+        } else {
+            inQuietHours = minuteOfDay >= startMins || minuteOfDay < endMins;
+        }
+
+        if (!inQuietHours) {
+            return triggerAtMillis;
+        }
+
+        Calendar endCal = (Calendar) cal.clone();
+        endCal.set(Calendar.HOUR_OF_DAY, endMins / 60);
+        endCal.set(Calendar.MINUTE, endMins % 60);
+        endCal.set(Calendar.SECOND, 0);
+        endCal.set(Calendar.MILLISECOND, 0);
+        if (startMins > endMins && minuteOfDay >= startMins) {
+            endCal.add(Calendar.DAY_OF_YEAR, 1);
+        }
+        return Math.max(triggerAtMillis, endCal.getTimeInMillis());
     }
 }

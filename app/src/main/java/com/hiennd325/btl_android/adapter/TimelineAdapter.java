@@ -81,7 +81,7 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
 
             int duration = Math.max(task.getDurationHours(), 1);
             tvTitle.setText(task.getTitle());
-            tvDuration.setText(context.getString(R.string.duration_hours_format, duration));
+            tvDuration.setText(UiUtils.formatDurationHours(context, duration));
             ev.findViewById(R.id.layout_event_content).setMinimumHeight((int) UiUtils.dpToPx(context, 44 * Math.min(duration, 4)));
 
             Category cat = task.getCategory();

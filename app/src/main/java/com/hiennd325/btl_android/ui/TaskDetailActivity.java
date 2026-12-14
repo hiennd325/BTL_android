@@ -2,6 +2,7 @@ package com.hiennd325.btl_android.ui;
 
 import android.Manifest;
 import android.app.DatePickerDialog;
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -66,14 +67,14 @@ public class TaskDetailActivity extends AppCompatActivity {
     private static final int[] DURATION_VALUES = {1, 2, 3, 4};
 
     private ImageView btnDeleteTask;
-    private EditText etTaskTitle, etTaskNotes;
+    private EditText etTaskTitle, etTaskNotes, etTaskTags;
     private ChipGroup chipGroupCategory;
     private Chip chipHealth, chipWork, chipMental, chipOthers;
     private Chip chipPriorityNone, chipPriorityLow, chipPriorityMedium, chipPriorityHigh;
     private Chip chipRepeatNone, chipRepeatDaily, chipRepeatWeekly, chipRepeatMonthly;
     private TextView tvTaskDate;
     private Spinner spinnerStartHour, spinnerDuration;
-    private View layoutDurationContainer, btnSave;
+    private View layoutDurationContainer, btnSave, btnArchiveTask;
     private LinearLayout layoutDetailSubtasks;
     private ProgressBar progressLoading;
 
@@ -176,6 +177,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         btnDeleteTask = findViewById(R.id.btn_delete_task);
         etTaskTitle = findViewById(R.id.et_task_title);
         etTaskNotes = findViewById(R.id.et_task_notes);
+        etTaskTags = findViewById(R.id.et_task_tags);
         chipGroupCategory = findViewById(R.id.chip_group_category);
         chipHealth = findViewById(R.id.chip_health);
         chipWork = findViewById(R.id.chip_work);
@@ -195,6 +197,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         layoutDurationContainer = findViewById(R.id.layout_duration_container);
         layoutDetailSubtasks = findViewById(R.id.layout_detail_subtasks);
         btnSave = findViewById(R.id.btn_save);
+        btnArchiveTask = findViewById(R.id.btn_archive_task);
         progressLoading = findViewById(R.id.progress_loading);
 
         UiUtils.applyChoiceChipColors(chipHealth, R.color.cat_health_bg, R.color.cat_health_accent, R.color.cat_health_badge_text);
@@ -256,6 +259,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         tvTaskDate.setOnClickListener(v -> showDatePicker());
         findViewById(R.id.btn_add_subtask_row).setOnClickListener(v -> showSubtaskDialog(null));
         btnSave.setOnClickListener(v -> saveTask());
+        btnArchiveTask.setOnClickListener(v -> toggleArchiveTask());
 
         btnDeleteTask.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_task_title)
@@ -290,8 +294,10 @@ public class TaskDetailActivity extends AppCompatActivity {
                     return;
                 }
                 btnDeleteTask.setVisibility(View.VISIBLE);
+                updateArchiveButton(currentTask.isArchived());
                 etTaskTitle.setText(currentTask.getTitle());
                 etTaskNotes.setText(currentTask.getNotes());
+                etTaskTags.setText(DatabaseHelper.serializeTags(currentTask.getTags()));
                 if (currentTask.getDate() != null) {
                     selectedDate = currentTask.getDate();
                     updateDateDisplay();
@@ -344,6 +350,8 @@ public class TaskDetailActivity extends AppCompatActivity {
                 .append(getSelectedPriority()).append('\0')
                 .append(getSelectedRepeatRule()).append('\0')
                 .append(etTaskNotes.getText().toString().trim()).append('\0')
+                .append(DatabaseHelper.serializeTags(DatabaseHelper.parseTags(etTaskTags.getText().toString()))).append('\0')
+                .append(currentTask != null && currentTask.isArchived()).append('\0')
                 .append(selectedDate).append('\0')
                 .append(getSelectedStartHour()).append('\0')
                 .append(getSelectedDuration());
@@ -351,6 +359,55 @@ public class TaskDetailActivity extends AppCompatActivity {
             sb.append('\0').append(s.getTitle()).append(':').append(s.isCompleted());
         }
         return sb.toString();
+    }
+
+    private void updateArchiveButton(boolean archived) {
+        if (btnArchiveTask == null) return;
+        btnArchiveTask.setVisibility(View.VISIBLE);
+        if (btnArchiveTask instanceof android.widget.TextView) {
+            ((android.widget.TextView) btnArchiveTask).setText(archived ? R.string.restore : R.string.archive);
+        }
+    }
+
+    private void showOnUi(Runnable action) {
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed()) action.run();
+        });
+    }
+
+    private void toggleArchiveTask() {
+        if (currentTask == null || taskId <= 0 || isSaving) return;
+        boolean targetArchived = !currentTask.isArchived();
+        isSaving = true;
+        btnSave.setEnabled(false);
+        btnArchiveTask.setEnabled(false);
+        setLoading(true);
+        Context appCtx = getApplicationContext();
+        if (targetArchived) {
+            ReminderScheduler.cancelReminder(appCtx, taskId);
+        }
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            try {
+                currentTask.setArchived(targetArchived);
+                dbHelper.setTaskArchived(taskId, targetArchived);
+                if (!targetArchived) {
+                    ReminderScheduler.scheduleReminder(appCtx, currentTask);
+                }
+                showOnUi(() -> {
+                    setLoading(false);
+                    Toast.makeText(this, targetArchived ? R.string.task_archived : R.string.task_restored, Toast.LENGTH_SHORT).show();
+                    finish();
+                });
+            } catch (Exception e) {
+                showOnUi(() -> {
+                    setLoading(false);
+                    isSaving = false;
+                    btnSave.setEnabled(true);
+                    btnArchiveTask.setEnabled(true);
+                    Toast.makeText(this, R.string.error_save_task_failed, Toast.LENGTH_SHORT).show();
+                });
+            }
+        });
     }
 
     private void handleCloseAttempt() {
@@ -479,6 +536,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         task.setPriority(getSelectedPriority());
         task.setRepeatRule(getSelectedRepeatRule());
         task.setNotes(etTaskNotes.getText().toString().trim());
+        task.setTags(DatabaseHelper.parseTags(etTaskTags.getText().toString()));
         task.setDate(selectedDate);
         task.setStartHour(getSelectedStartHour());
         task.setDurationHours(getSelectedDuration());
@@ -488,22 +546,19 @@ public class TaskDetailActivity extends AppCompatActivity {
             try {
                 if (isNew) dbHelper.insertTask(task);
                 else dbHelper.updateTask(task);
-                ReminderScheduler.scheduleReminder(getApplicationContext(), task);
-                AppExecutors.getInstance().mainThread().execute(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        setLoading(false);
-                        Toast.makeText(this, isNew ? R.string.task_created : R.string.task_updated, Toast.LENGTH_SHORT).show();
-                        finish();
-                    }
+                if (task.isArchived()) ReminderScheduler.cancelReminder(getApplicationContext(), task.getId());
+                else ReminderScheduler.scheduleReminder(getApplicationContext(), task);
+                showOnUi(() -> {
+                    setLoading(false);
+                    Toast.makeText(this, isNew ? R.string.task_created : R.string.task_updated, Toast.LENGTH_SHORT).show();
+                    finish();
                 });
             } catch (Exception e) {
-                AppExecutors.getInstance().mainThread().execute(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        setLoading(false);
-                        isSaving = false;
-                        btnSave.setEnabled(true);
-                        Toast.makeText(this, R.string.error_save_task_failed, Toast.LENGTH_SHORT).show();
-                    }
+                showOnUi(() -> {
+                    setLoading(false);
+                    isSaving = false;
+                    btnSave.setEnabled(true);
+                    Toast.makeText(this, R.string.error_save_task_failed, Toast.LENGTH_SHORT).show();
                 });
             }
         });

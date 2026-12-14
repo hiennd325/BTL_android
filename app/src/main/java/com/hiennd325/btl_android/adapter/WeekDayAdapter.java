@@ -98,6 +98,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
 
         holder.tvDayName.setText(item.dayName);
         holder.tvDayNumber.setText(item.dayNumber);
+        holder.itemView.setContentDescription(item.dayName + " " + item.dayNumber);
 
         if (isSelected) {
             holder.layoutDayBox.setBackgroundResource(R.drawable.bg_day_selected);

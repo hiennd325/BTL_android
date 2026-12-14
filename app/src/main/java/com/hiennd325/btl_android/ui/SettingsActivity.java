@@ -47,10 +47,103 @@ public class SettingsActivity extends AppCompatActivity {
         findViewById(R.id.btn_settings_close).setOnClickListener(v -> finish());
         setupThemeSelector();
         setupLeadTimeSelector();
+        setupQuietHoursControls();
         findViewById(R.id.btn_export_backup).setOnClickListener(v ->
                 exportLauncher.launch("todo_backup_" + DateUtils.formatDbDate(new Date()) + ".json"));
         findViewById(R.id.btn_import_backup).setOnClickListener(v ->
                 importLauncher.launch(new String[]{"application/json", "text/plain", "*/*"}));
+    }
+
+    private void setupQuietHoursControls() {
+        com.google.android.material.materialswitch.MaterialSwitch switchQuiet = findViewById(R.id.switch_quiet_hours);
+        android.widget.TextView btnStart = findViewById(R.id.btn_quiet_start_time);
+        android.widget.TextView btnEnd = findViewById(R.id.btn_quiet_end_time);
+        View timesLayout = findViewById(R.id.layout_quiet_hours_times);
+
+        boolean enabled = AppPreferences.isQuietHoursEnabled(this);
+        int startMins = AppPreferences.getQuietStartMinutes(this);
+        int endMins = AppPreferences.getQuietEndMinutes(this);
+
+        switchQuiet.setChecked(enabled);
+        updateQuietHoursViews(timesLayout, btnStart, btnEnd, enabled, startMins, endMins);
+
+        switchQuiet.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            AppPreferences.setQuietHoursEnabled(this, isChecked);
+            updateQuietHoursViews(timesLayout, btnStart, btnEnd, isChecked,
+                    AppPreferences.getQuietStartMinutes(this), AppPreferences.getQuietEndMinutes(this));
+            rescheduleAfterQuietHoursChange();
+        });
+
+        btnStart.setOnClickListener(v -> showQuietTimePicker(true, AppPreferences.getQuietStartMinutes(this), pickedMinutes -> {
+            AppPreferences.setQuietStartMinutes(this, pickedMinutes);
+            updateQuietHoursViews(timesLayout, btnStart, btnEnd, AppPreferences.isQuietHoursEnabled(this),
+                    pickedMinutes, AppPreferences.getQuietEndMinutes(this));
+            rescheduleAfterQuietHoursChange();
+        }));
+
+        btnEnd.setOnClickListener(v -> showQuietTimePicker(false, AppPreferences.getQuietEndMinutes(this), pickedMinutes -> {
+            AppPreferences.setQuietEndMinutes(this, pickedMinutes);
+            updateQuietHoursViews(timesLayout, btnStart, btnEnd, AppPreferences.isQuietHoursEnabled(this),
+                    AppPreferences.getQuietStartMinutes(this), pickedMinutes);
+            rescheduleAfterQuietHoursChange();
+        }));
+    }
+
+    private void updateQuietHoursViews(
+            View timesLayout,
+            android.widget.TextView btnStart,
+            android.widget.TextView btnEnd,
+            boolean enabled,
+            int startMins,
+            int endMins
+    ) {
+        if (timesLayout != null) {
+            timesLayout.setAlpha(enabled ? 1.0f : 0.5f);
+        }
+        if (btnStart != null) {
+            btnStart.setText(getString(R.string.quiet_start_label) + ": " + formatMinutesOfDay(startMins));
+        }
+        if (btnEnd != null) {
+            btnEnd.setText(getString(R.string.quiet_end_label) + ": " + formatMinutesOfDay(endMins));
+        }
+    }
+
+    private interface QuietTimePickedCallback {
+        void onPicked(int minutes);
+    }
+
+    private void showQuietTimePicker(boolean isStart, int currentMinutes, QuietTimePickedCallback callback) {
+        int normalized = AppPreferences.normalizeQuietMinutes(currentMinutes);
+        int hour = normalized / 60;
+        int minute = normalized % 60;
+        android.app.TimePickerDialog dialog = new android.app.TimePickerDialog(
+                this,
+                (view, hourOfDay, minuteOfHour) -> {
+                    int totalMinutes = AppPreferences.normalizeQuietMinutes(hourOfDay * 60 + minuteOfHour);
+                    callback.onPicked(totalMinutes);
+                },
+                hour,
+                minute,
+                android.text.format.DateFormat.is24HourFormat(this)
+        );
+        dialog.setTitle(getString(isStart ? R.string.quiet_start_label : R.string.quiet_end_label));
+        dialog.show();
+    }
+
+    private String formatMinutesOfDay(int minutesOfDay) {
+        int normalized = AppPreferences.normalizeQuietMinutes(minutesOfDay);
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        cal.set(java.util.Calendar.HOUR_OF_DAY, normalized / 60);
+        cal.set(java.util.Calendar.MINUTE, normalized % 60);
+        return android.text.format.DateFormat.getTimeFormat(this).format(cal.getTime());
+    }
+
+    private void rescheduleAfterQuietHoursChange() {
+        Context appCtx = getApplicationContext();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            ReminderScheduler.rescheduleAllReminders(appCtx);
+            toastOnMain(getString(R.string.quiet_hours_updated));
+        });
     }
 
     private void setLoading(boolean loading) {

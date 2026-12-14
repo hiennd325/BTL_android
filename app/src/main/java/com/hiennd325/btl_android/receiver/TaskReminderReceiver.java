@@ -36,6 +36,32 @@ public class TaskReminderReceiver extends BroadcastReceiver {
         if (title == null || title.trim().isEmpty()) {
             title = context.getString(R.string.app_name);
         }
+
+        int notificationId = taskId > 0 ? (int) taskId : (int) System.currentTimeMillis();
+        if (ReminderScheduler.ACTION_SNOOZE_REMINDER.equals(intent.getAction())
+                || intent.getAction() != null && intent.getAction().startsWith(ReminderScheduler.ACTION_SNOOZE_REMINDER)) {
+            int snoozeMinutes = intent.getIntExtra(
+                    ReminderScheduler.EXTRA_LEAD_MINUTES,
+                    ReminderScheduler.DEFAULT_SNOOZE_MINUTES
+            );
+            NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (manager != null) {
+                manager.cancel(notificationId);
+            }
+            ReminderScheduler.scheduleSnooze(context, taskId, title, snoozeMinutes);
+            return;
+        }
+
+        boolean isSnooze = intent.getBooleanExtra(ReminderScheduler.EXTRA_IS_SNOOZE, false);
+        if (!isSnooze && AppPreferences.isQuietHoursEnabled(context)) {
+            long now = System.currentTimeMillis();
+            long adjusted = ReminderScheduler.adjustForQuietHours(context, now);
+            if (adjusted > now) {
+                ReminderScheduler.scheduleSnooze(context, taskId, title, 0);
+                return;
+            }
+        }
+
         int leadMinutes = intent.getIntExtra(
                 ReminderScheduler.EXTRA_LEAD_MINUTES,
                 AppPreferences.getReminderLeadMinutes(context)
@@ -55,7 +81,6 @@ public class TaskReminderReceiver extends BroadcastReceiver {
         }
         openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
-        int notificationId = taskId > 0 ? (int) taskId : (int) System.currentTimeMillis();
         PendingIntent contentIntent = PendingIntent.getActivity(
                 context,
                 notificationId,
@@ -70,6 +95,16 @@ public class TaskReminderReceiver extends BroadcastReceiver {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent);
+
+        if (taskId > 0) {
+            PendingIntent snoozeActionIntent = ReminderScheduler.buildSnoozeActionPendingIntent(
+                    context,
+                    taskId,
+                    title,
+                    ReminderScheduler.DEFAULT_SNOOZE_MINUTES
+            );
+            builder.addAction(0, context.getString(R.string.snooze_10_min), snoozeActionIntent);
+        }
 
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager != null) {
