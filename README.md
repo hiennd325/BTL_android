@@ -62,7 +62,7 @@
 
 ### 6. 💾 Lưu trữ dữ liệu Offline bền vững (SQLite v3 & JSON Backup)
 - Cơ sở dữ liệu cục bộ SQLite (`todo_app.db`, `DATABASE_VERSION = 3`) lưu trữ toàn bộ dữ liệu offline an toàn với khoá ngoại `ON DELETE CASCADE`, hỗ trợ các trường `priority`, `notes`, `repeat_rule`, `next_occurrence_id`, `tags`, `is_archived` và tự động bổ sung cột qua `ensureTaskColumns()`, điều phối qua `AppExecutors`.
-- Tự động khởi tạo 28 công việc mẫu khi lần đầu mở ứng dụng.
+- Tự động khởi tạo 16 công việc mẫu tiếng Việt (gồm việc hôm nay, quá hạn, sắp tới, lặp lại, subtasks, tags) khi lần đầu mở ứng dụng.
 
 ---
 

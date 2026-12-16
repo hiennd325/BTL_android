@@ -8,7 +8,7 @@
     android:orientation="vertical"
     android:paddingStart="20dp"
     android:paddingEnd="20dp"
-    android:paddingTop="20dp">
+    android:paddingTop="14dp">
 
     <!-- Header: "Today 26 Dec" + Settings button -->
     <LinearLayout
@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="4dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -30,7 +30,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/today_title"
-                android:textSize="32sp"
+                android:textSize="28sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_black"
                 android:includeFontPadding="false" />
@@ -39,19 +39,19 @@
                 android:id="@+id/tv_header_date"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
+                android:layout_marginStart="8dp"
                 tools:text="26 Dec"
-                android:textSize="26sp"
+                android:textSize="22sp"
                 android:textColor="@color/text_gray"
                 android:includeFontPadding="false" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/btn_settings"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:layout_marginEnd="-12dp"
-            android:padding="12dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="-10dp"
+            android:padding="10dp"
             android:src="@drawable/ic_settings"
             app:tint="@color/text_black"
             android:contentDescription="@string/settings"
@@ -67,7 +67,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="14dp">
+        android:layout_marginBottom="8dp">
 
         <ProgressBar
             android:id="@+id/pb_daily_progress"
@@ -89,205 +89,176 @@
             tools:text="4/12 done" />
     </LinearLayout>
 
-    <!-- 2x2 Category Cards Grid -->
+    <!-- Compact 1x4 Category Icon + Count Row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
         android:layout_marginBottom="8dp">
 
-        <!-- Row 1: Health & Work -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:baselineAligned="false"
-            android:layout_marginBottom="8dp">
+        <androidx.cardview.widget.CardView
+            android:id="@+id/card_health"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/cat_health_bg"
+            android:foreground="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
 
-            <!-- Card 1: Health -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/card_health"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:minHeight="64dp"
-                android:layout_weight="1"
-                android:layout_marginEnd="5dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="@color/cat_health_bg"
-                android:foreground="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                android:gravity="center"
+                tools:ignore="UseCompoundDrawables">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:gravity="center_vertical"
-                    android:padding="10dp"
-                    tools:ignore="UseCompoundDrawables">
+                <ImageView
+                    android:id="@+id/iv_cat_health"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_heart"
+                    android:contentDescription="@string/cat_health" />
 
-                    <ImageView
-                        android:id="@+id/iv_cat_health"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_heart"
-                        android:contentDescription="@string/cat_health" />
+                <TextView
+                    android:id="@+id/tv_cat_health_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    tools:text="2"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_black" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
-                    <TextView
-                        android:id="@+id/tv_cat_health_count"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        tools:text="6 Health"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_black" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
+        <androidx.cardview.widget.CardView
+            android:id="@+id/card_work"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/cat_work_bg"
+            android:foreground="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
 
-            <!-- Card 2: Work -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/card_work"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:minHeight="64dp"
-                android:layout_weight="1"
-                android:layout_marginStart="5dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="@color/cat_work_bg"
-                android:foreground="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                android:gravity="center"
+                tools:ignore="UseCompoundDrawables">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:gravity="center_vertical"
-                    android:padding="10dp"
-                    tools:ignore="UseCompoundDrawables">
+                <ImageView
+                    android:id="@+id/iv_cat_work"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_work"
+                    android:contentDescription="@string/cat_work" />
 
-                    <ImageView
-                        android:id="@+id/iv_cat_work"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_work"
-                        android:contentDescription="@string/cat_work" />
+                <TextView
+                    android:id="@+id/tv_cat_work_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    tools:text="3"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_black" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
-                    <TextView
-                        android:id="@+id/tv_cat_work_count"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        tools:text="5 Work"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_black" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-        </LinearLayout>
+        <androidx.cardview.widget.CardView
+            android:id="@+id/card_mental"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="6dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/cat_mental_bg"
+            android:foreground="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
 
-        <!-- Row 2: Mental Health & Others -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:baselineAligned="false">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                android:gravity="center"
+                tools:ignore="UseCompoundDrawables">
 
-            <!-- Card 3: Mental Health -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/card_mental"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:minHeight="64dp"
-                android:layout_weight="1"
-                android:layout_marginEnd="5dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="@color/cat_mental_bg"
-                android:foreground="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
+                <ImageView
+                    android:id="@+id/iv_cat_mental"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_mental_health"
+                    android:contentDescription="@string/cat_mental" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:gravity="center_vertical"
-                    android:padding="10dp"
-                    tools:ignore="UseCompoundDrawables">
+                <TextView
+                    android:id="@+id/tv_cat_mental_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    tools:text="2"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_black" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
 
-                    <ImageView
-                        android:id="@+id/iv_cat_mental"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_mental_health"
-                        android:contentDescription="@string/cat_mental" />
+        <androidx.cardview.widget.CardView
+            android:id="@+id/card_others"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/cat_others_bg"
+            android:foreground="?attr/selectableItemBackground"
+            android:clickable="true"
+            android:focusable="true">
 
-                    <TextView
-                        android:id="@+id/tv_cat_mental_count"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        tools:text="4 Mental Health"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_black" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal"
+                android:gravity="center"
+                tools:ignore="UseCompoundDrawables">
 
-            <!-- Card 4: Others -->
-            <androidx.cardview.widget.CardView
-                android:id="@+id/card_others"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:minHeight="64dp"
-                android:layout_weight="1"
-                android:layout_marginStart="5dp"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="@color/cat_others_bg"
-                android:foreground="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true">
+                <ImageView
+                    android:id="@+id/iv_cat_others"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:src="@drawable/ic_folder"
+                    android:contentDescription="@string/cat_others" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:orientation="vertical"
-                    android:gravity="center_vertical"
-                    android:padding="10dp"
-                    tools:ignore="UseCompoundDrawables">
-
-                    <ImageView
-                        android:id="@+id/iv_cat_others"
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@drawable/ic_folder"
-                        android:contentDescription="@string/cat_others" />
-
-                    <TextView
-                        android:id="@+id/tv_cat_others_count"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        tools:text="13 Others"
-                        android:textSize="15sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_black" />
-                </LinearLayout>
-            </androidx.cardview.widget.CardView>
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/tv_cat_others_count"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    tools:text="2"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_black" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
     </LinearLayout>
 
     <!-- Search bar pill -->
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:layout_marginBottom="8dp"
+        android:minHeight="42dp"
+        android:layout_marginBottom="6dp"
         app:cardCornerRadius="12dp"
         app:cardElevation="0dp"
         app:cardBackgroundColor="@color/background_light">
@@ -295,7 +266,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="48dp"
+            android:minHeight="42dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
             android:paddingStart="12dp"
@@ -313,7 +284,7 @@
                 android:id="@+id/et_search"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
+                android:minHeight="42dp"
                 android:layout_weight="1"
                 android:background="@null"
                 android:hint="@string/search_tasks_hint"

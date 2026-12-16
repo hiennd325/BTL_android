@@ -235,23 +235,26 @@ public class DatabaseHelperInstrumentedTest {
     }
 
     @Test
-    public void seedSampleDataIfEmpty_inserts28TasksAndIsIdempotent() {
+    public void seedSampleDataIfEmpty_insertsSampleTasksAndIsIdempotent() {
         String date = "2026-12-26";
         dbHelper.seedSampleDataIfEmpty(date);
 
         List<Task> firstSeed = dbHelper.getTasks(null, null, null);
-        assertEquals(28, firstSeed.size());
+        assertEquals(16, firstSeed.size());
 
-        Map<Category, Integer> counts = dbHelper.getCategoryCounts(date);
-        assertEquals(Integer.valueOf(5), counts.get(Category.WORK));
-        assertEquals(Integer.valueOf(6), counts.get(Category.HEALTH));
-        assertEquals(Integer.valueOf(4), counts.get(Category.MENTAL_HEALTH));
-        assertEquals(Integer.valueOf(13), counts.get(Category.OTHERS));
+        Map<Category, Integer> todayCounts = dbHelper.getCategoryCounts(date);
+        assertEquals(Integer.valueOf(3), todayCounts.get(Category.WORK));
+        assertEquals(Integer.valueOf(2), todayCounts.get(Category.HEALTH));
+        assertEquals(Integer.valueOf(2), todayCounts.get(Category.MENTAL_HEALTH));
+        assertEquals(Integer.valueOf(2), todayCounts.get(Category.OTHERS));
+
+        assertEquals(1, dbHelper.getOverdueTasks(date, null, null, null).size());
+        assertEquals(13, dbHelper.getUpcomingOrSearchTasks(date, null, false, null).size());
 
         // Second call must not duplicate rows
         dbHelper.seedSampleDataIfEmpty(date);
         List<Task> secondSeed = dbHelper.getTasks(null, null, null);
-        assertEquals(28, secondSeed.size());
+        assertEquals(16, secondSeed.size());
     }
 
     @Test

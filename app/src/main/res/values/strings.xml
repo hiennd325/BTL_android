@@ -39,7 +39,6 @@
     <string name="no_tasks_found">Không tìm thấy công việc nào</string>
     <string name="search_tasks_hint">Tìm kiếm công việc…</string>
     <string name="clear_search">Xóa tìm kiếm</string>
-    <string name="category_count_format">%1$d %2$s</string>
     <string name="subtask_progress_format">%1$d/%2$d</string>
 
     <string name="close">Đóng</string>

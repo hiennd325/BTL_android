@@ -276,10 +276,10 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isAdded()) return;
                 if (progressLoading != null) progressLoading.setVisibility(View.GONE);
-                tvCatHealthCount.setText(getString(R.string.category_count_format, counts.get(Category.HEALTH), getString(R.string.cat_health)));
-                tvCatWorkCount.setText(getString(R.string.category_count_format, counts.get(Category.WORK), getString(R.string.cat_work)));
-                tvCatMentalCount.setText(getString(R.string.category_count_format, counts.get(Category.MENTAL_HEALTH), getString(R.string.cat_mental)));
-                tvCatOthersCount.setText(getString(R.string.category_count_format, counts.get(Category.OTHERS), getString(R.string.cat_others)));
+                tvCatHealthCount.setText(String.valueOf(counts.get(Category.HEALTH)));
+                tvCatWorkCount.setText(String.valueOf(counts.get(Category.WORK)));
+                tvCatMentalCount.setText(String.valueOf(counts.get(Category.MENTAL_HEALTH)));
+                tvCatOthersCount.setText(String.valueOf(counts.get(Category.OTHERS)));
 
                 pbDailyProgress.setMax(Math.max(progress[1], 1));
                 pbDailyProgress.setProgress(progress[0]);
