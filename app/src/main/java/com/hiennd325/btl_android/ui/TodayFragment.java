@@ -67,6 +67,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private Priority selectedPriorityFilter;
     private boolean hideCompleted;
     private boolean showingArchived;
+    private boolean initialSeedDone;
     private DatabaseHelper.SortOrder currentSortOrder = DatabaseHelper.SortOrder.PRIORITY;
     private String currentSearchQuery = "";
     private final List<Task> currentOverdueTasks = new ArrayList<>();
@@ -114,6 +115,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 AppPreferences.markInitialSeedCompleted(appContext);
             }
             AppExecutors.getInstance().mainThread().execute(() -> {
+                initialSeedDone = true;
                 if (isAdded() && !isHidden()) loadData();
             });
         });
@@ -166,7 +168,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     @Override
     public void onResume() {
         super.onResume();
-        if (!isHidden()) {
+        if (!isHidden() && initialSeedDone) {
             refreshTodayDate();
             loadData();
         }
@@ -379,6 +381,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                     ReminderScheduler.scheduleReminder(appCtx, deleted);
                     AppExecutors.getInstance().mainThread().execute(() -> {
                         if (isAdded()) loadData();
+                        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).onTaskSaved();
                     });
                 })).show();
     }
@@ -409,6 +412,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 UiUtils.rescheduleSingleTask(requireContext(), dbHelper, task, targetDate,
                         targetDate.equals(currentDate), rvTasks, () -> {
                             if (isAdded()) loadData();
+                            if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).onTaskSaved();
                         }));
     }
 
@@ -439,6 +443,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                                 }
                                 AppExecutors.getInstance().mainThread().execute(() -> {
                                     if (isAdded()) loadData();
+                                    if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).onTaskSaved();
                                 });
                             })).show();
                 }

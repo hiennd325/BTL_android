@@ -172,7 +172,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         } else {
             btnDeleteTask.setVisibility(View.GONE);
         }
-        updateDurationState(getSelectedStartHour() >= 0);
+        spinnerStartHour.post(() -> updateDurationState(getSelectedStartHour() >= 0));
         currentSubtasks.clear();
         ArrayList<String> titles = state.getStringArrayList(STATE_SUBTASK_TITLES);
         boolean[] completed = state.getBooleanArray(STATE_SUBTASK_COMPLETED);
@@ -400,6 +400,21 @@ public class TaskDetailActivity extends AppCompatActivity {
     }
 
     private void toggleArchiveTask() {
+        if (currentTask == null || taskId <= 0 || isSaving) return;
+        if (initialFingerprint != null && !initialFingerprint.equals(formFingerprint())) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.unsaved_before_archive_title)
+                    .setMessage(R.string.unsaved_before_archive_message)
+                    .setPositiveButton(currentTask.isArchived() ? R.string.restore : R.string.archive,
+                            (d, w) -> performToggleArchiveTask())
+                    .setNegativeButton(R.string.cancel, null)
+                    .show();
+            return;
+        }
+        performToggleArchiveTask();
+    }
+
+    private void performToggleArchiveTask() {
         if (currentTask == null || taskId <= 0 || isSaving) return;
         boolean targetArchived = !currentTask.isArchived();
         isSaving = true;

@@ -182,41 +182,73 @@
                 android:gravity="center_vertical"
                 android:baselineAligned="false">
 
-                <FrameLayout
-                    android:id="@+id/layout_start_hour_container"
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
                     android:layout_weight="1"
                     android:layout_marginEnd="6dp"
-                    android:background="@drawable/bg_input_surface"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="4dp">
+                    android:orientation="vertical">
 
-                    <Spinner
-                        android:id="@+id/spinner_start_hour"
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/label_start_hour"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/text_gray"
+                        android:textAllCaps="true"
+                        android:layout_marginBottom="4dp" />
+
+                    <FrameLayout
+                        android:id="@+id/layout_start_hour_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="48dp" />
-                </FrameLayout>
+                        android:minHeight="48dp"
+                        android:background="@drawable/bg_input_surface"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="4dp">
 
-                <FrameLayout
-                    android:id="@+id/layout_duration_container"
+                        <Spinner
+                            android:id="@+id/spinner_start_hour"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp"
                     android:layout_weight="1"
                     android:layout_marginStart="6dp"
-                    android:background="@drawable/bg_input_surface"
-                    android:paddingStart="6dp"
-                    android:paddingEnd="4dp">
+                    android:orientation="vertical">
 
-                    <Spinner
-                        android:id="@+id/spinner_duration"
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/label_duration"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/text_gray"
+                        android:textAllCaps="true"
+                        android:layout_marginBottom="4dp" />
+
+                    <FrameLayout
+                        android:id="@+id/layout_duration_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:minHeight="48dp" />
-                </FrameLayout>
+                        android:minHeight="48dp"
+                        android:background="@drawable/bg_input_surface"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="4dp">
+
+                        <Spinner
+                            android:id="@+id/spinner_duration"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="48dp" />
+                    </FrameLayout>
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Priority Section -->

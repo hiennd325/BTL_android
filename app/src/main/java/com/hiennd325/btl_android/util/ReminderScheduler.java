@@ -78,11 +78,12 @@ public final class ReminderScheduler {
         cal.set(Calendar.MILLISECOND, 0);
         cal.add(Calendar.MINUTE, -leadMinutes);
 
-        long triggerAtMillis = adjustForQuietHours(appContext, cal.getTimeInMillis());
-        if (triggerAtMillis <= System.currentTimeMillis()) {
+        long rawTriggerAt = cal.getTimeInMillis();
+        if (rawTriggerAt <= System.currentTimeMillis()) {
             cancelReminder(appContext, task.getId());
             return;
         }
+        long triggerAtMillis = adjustForQuietHours(appContext, rawTriggerAt);
 
         scheduleBroadcast(
                 appContext,

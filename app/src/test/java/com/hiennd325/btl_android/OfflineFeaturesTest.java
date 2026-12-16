@@ -83,6 +83,14 @@ public class OfflineFeaturesTest {
         assertFalse(task.isArchived());
         task.setArchived(true);
         assertTrue(task.isArchived());
+
+        task.setDurationHours(0);
+        assertEquals(1, task.getDurationHours());
+        task.setDurationHours(-5);
+        assertEquals(1, task.getDurationHours());
+        task.setSubtasks(null);
+        assertNotNull(task.getSubtasks());
+        assertTrue(task.getSubtasks().isEmpty());
     }
 
     @Test
@@ -130,6 +138,9 @@ public class OfflineFeaturesTest {
 
         List<String> parsed = DatabaseHelper.parseTags(" work , , Study , WORK , study , urgent ");
         assertEquals(Arrays.asList("work", "Study", "urgent"), parsed);
+
+        assertEquals(Arrays.asList("work", "urgent"),
+                DatabaseHelper.parseTags(" #work , ##WORK , # , ##urgent "));
     }
 
     @Test
@@ -141,6 +152,9 @@ public class OfflineFeaturesTest {
         String serialized = DatabaseHelper.serializeTags(
                 Arrays.asList(null, "  ", " Work ", "work", "Urgent", "URGENT", "home"));
         assertEquals("Work,Urgent,home", serialized);
+
+        assertEquals("work,urgent",
+                DatabaseHelper.serializeTags(Arrays.asList("#work", "##Work", "###", " #urgent ")));
     }
 
     @Test

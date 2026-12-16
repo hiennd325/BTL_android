@@ -81,9 +81,12 @@ public class TaskReminderReceiver extends BroadcastReceiver {
                     ReminderScheduler.cancelReminder(appCtx, taskId);
                     return;
                 }
-                showNotification(appCtx, taskId, notificationId, finalTitle, leadMinutes);
+                String displayTitle = (task.getTitle() != null && !task.getTitle().trim().isEmpty())
+                        ? task.getTitle().trim()
+                        : finalTitle;
+                showNotification(appCtx, taskId, notificationId, displayTitle, leadMinutes);
             } finally {
-                pendingResult.finish();
+                if (pendingResult != null) pendingResult.finish();
             }
         });
     }
@@ -106,9 +109,13 @@ public class TaskReminderReceiver extends BroadcastReceiver {
             try {
                 DatabaseHelper dbHelper = DatabaseHelper.getInstance(appCtx);
                 Task task = dbHelper.getTaskById(taskId);
+                if (task == null || task.isCompleted() || task.isArchived()) {
+                    ReminderScheduler.cancelReminder(appCtx, taskId);
+                    return;
+                }
                 dbHelper.updateTaskCompleted(taskId, true);
                 ReminderScheduler.cancelReminder(appCtx, taskId);
-                if (task != null && task.getRepeatRule() != RepeatRule.NONE) {
+                if (task.getRepeatRule() != RepeatRule.NONE) {
                     Task next = dbHelper.createNextOccurrenceIfRecurring(task);
                     if (next != null) {
                         ReminderScheduler.scheduleReminder(appCtx, next);
@@ -117,7 +124,7 @@ public class TaskReminderReceiver extends BroadcastReceiver {
                 appCtx.sendBroadcast(new Intent(ReminderScheduler.ACTION_TASK_STATE_CHANGED)
                         .setPackage(appCtx.getPackageName()));
             } finally {
-                pendingResult.finish();
+                if (pendingResult != null) pendingResult.finish();
             }
         });
     }

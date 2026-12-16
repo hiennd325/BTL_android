@@ -113,6 +113,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         });
 
         fabAddTask.setOnClickListener(v -> {
+            if (getSupportFragmentManager().findFragmentByTag("QuickAddBottomSheet") != null) return;
             String initialDate = (activeFragment == calendarFragment && calendarFragment != null)
                     ? calendarFragment.getSelectedDate()
                     : null;

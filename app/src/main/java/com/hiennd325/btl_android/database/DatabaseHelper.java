@@ -161,13 +161,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return cv;
     }
 
+    private static String normalizeTag(String raw) {
+        if (raw == null) return "";
+        String norm = raw.trim();
+        while (norm.startsWith("#")) norm = norm.substring(1).trim();
+        return norm;
+    }
+
     public static String serializeTags(List<String> tags) {
         if (tags == null || tags.isEmpty()) return "";
         List<String> cleaned = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (String tag : tags) {
-            if (tag == null) continue;
-            String norm = tag.trim();
+            String norm = normalizeTag(tag);
             if (norm.isEmpty()) continue;
             String key = norm.toLowerCase(Locale.ROOT);
             if (seen.add(key)) cleaned.add(norm);
@@ -186,7 +192,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (raw == null || raw.trim().isEmpty()) return out;
         Set<String> seen = new HashSet<>();
         for (String part : raw.split(",")) {
-            String norm = part != null ? part.trim() : "";
+            String norm = normalizeTag(part);
             if (norm.isEmpty()) continue;
             String key = norm.toLowerCase(Locale.ROOT);
             if (seen.add(key)) out.add(norm);
@@ -235,8 +241,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             ContentValues cv = taskCv(task);
             if (scheduleChanged) cv.put(COL_TASK_NEXT_OCCURRENCE_ID, 0);
             int rows = db.update(TABLE_TASKS, cv, COL_TASK_ID + " = ?", idArg);
-            db.delete(TABLE_SUBTASKS, COL_SUBTASK_TASK_ID + " = ?", idArg);
-            insertSubtasksForTask(db, task.getId(), task.getSubtasks());
+            if (rows > 0) {
+                db.delete(TABLE_SUBTASKS, COL_SUBTASK_TASK_ID + " = ?", idArg);
+                insertSubtasksForTask(db, task.getId(), task.getSubtasks());
+            }
             return rows;
         });
     }
@@ -295,7 +303,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public int deleteTask(long taskId) {
-        return inTx(db -> db.delete(TABLE_TASKS, COL_TASK_ID + " = ?", new String[]{String.valueOf(taskId)}));
+        return inTx(db -> {
+            ContentValues clearNext = new ContentValues();
+            clearNext.put(COL_TASK_NEXT_OCCURRENCE_ID, 0);
+            db.update(TABLE_TASKS, clearNext, COL_TASK_NEXT_OCCURRENCE_ID + " = ?",
+                    new String[]{String.valueOf(taskId)});
+            return db.delete(TABLE_TASKS, COL_TASK_ID + " = ?", new String[]{String.valueOf(taskId)});
+        });
     }
 
     public Task getTaskById(long id) {
@@ -358,9 +372,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                                Priority priorityFilter, boolean hideCompleted, SortOrder sortOrder) {
         StringBuilder sql = new StringBuilder("SELECT * FROM " + TABLE_TASKS + " WHERE " + COL_TASK_ARCHIVED + " = 0");
         List<String> args = new ArrayList<>();
-        if (dateFilter != null && !dateFilter.isEmpty()) {
+        if (dateFilter != null && !dateFilter.trim().isEmpty()) {
             sql.append(" AND " + COL_TASK_DATE + " = ?");
-            args.add(dateFilter);
+            args.add(dateFilter.trim());
         }
         if (categoryFilter != null) {
             sql.append(" AND " + COL_TASK_CATEGORY + " = ?");
@@ -442,11 +456,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         List<String> args = new ArrayList<>();
 
         if (normalizedSearch == null) {
-            if (todayDate != null && !todayDate.trim().isEmpty()) {
-                sql.append(" AND " + COL_TASK_DATE + " IS NOT NULL AND " + COL_TASK_DATE + " != '' AND " + COL_TASK_DATE + " >= ?");
+            boolean hasMin = todayDate != null && !todayDate.trim().isEmpty();
+            boolean hasMax = maxDateOrNull != null && !maxDateOrNull.trim().isEmpty();
+            if (hasMin || hasMax) {
+                sql.append(" AND " + COL_TASK_DATE + " IS NOT NULL AND " + COL_TASK_DATE + " != ''");
+            }
+            if (hasMin) {
+                sql.append(" AND " + COL_TASK_DATE + " >= ?");
                 args.add(todayDate.trim());
             }
-            if (maxDateOrNull != null && !maxDateOrNull.trim().isEmpty()) {
+            if (hasMax) {
                 sql.append(" AND " + COL_TASK_DATE + " <= ?");
                 args.add(maxDateOrNull.trim());
             }
@@ -454,7 +473,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (unscheduledOnly) {
             sql.append(" AND " + COL_TASK_START_HOUR + " < 0");
         }
-        sql.append(" ORDER BY " + COL_TASK_DATE + " ASC, " + COL_TASK_START_HOUR + " ASC, "
+        sql.append(" ORDER BY " + COL_TASK_COMPLETED + " ASC, " + COL_TASK_DATE + " ASC, CASE WHEN "
+                + COL_TASK_START_HOUR + " >= 0 THEN 0 ELSE 1 END ASC, " + COL_TASK_START_HOUR + " ASC, "
                 + COL_TASK_PRIORITY + " DESC, " + COL_TASK_ID + " DESC");
         return queryTasks(sql.toString(), args.toArray(new String[0]), normalizedSearch, true);
     }
@@ -577,10 +597,26 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     }
                 }
                 copy.setSubtasks(subs);
+                if (!replaceExisting && taskExists(db, copy)) continue;
                 if (insertTaskInternal(db, copy) > 0) imported++;
             }
             return imported;
         });
+    }
+
+    private static boolean taskExists(SQLiteDatabase db, Task t) {
+        String date = t.getDate();
+        String sql = "SELECT 1 FROM " + TABLE_TASKS + " WHERE " + COL_TASK_TITLE + " = ? AND "
+                + (date == null ? COL_TASK_DATE + " IS NULL" : COL_TASK_DATE + " = ?")
+                + " AND " + COL_TASK_START_HOUR + " = ? AND " + COL_TASK_CATEGORY + " = ? LIMIT 1";
+        List<String> args = new ArrayList<>();
+        args.add(t.getTitle());
+        if (date != null) args.add(date);
+        args.add(String.valueOf(t.getStartHour()));
+        args.add(t.getCategory().name());
+        try (Cursor c = db.rawQuery(sql, args.toArray(new String[0]))) {
+            return c.moveToFirst();
+        }
     }
 
     public Map<Category, Integer> getCategoryCounts(String date) {
@@ -703,6 +739,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public void seedSampleDataIfEmpty(String currentDate) {
+        if (currentDate == null || currentDate.trim().isEmpty()) return;
         inTx(db -> {
             try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_TASKS, null)) {
                 if (c.moveToFirst() && c.getInt(0) > 0) return null;

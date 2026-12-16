@@ -155,6 +155,13 @@
     <string name="filter_upcoming_unscheduled">Chưa lên lịch</string>
     <string name="no_upcoming_tasks">Không có công việc sắp tới</string>
     <string name="upcoming_count_format">%1$d việc sắp tới</string>
+    <string name="search_results_count_format">%1$d kết quả tìm kiếm</string>
+    <string name="no_search_results">Không tìm thấy công việc phù hợp</string>
+    <string name="no_unscheduled_tasks">Không có công việc chưa đặt giờ</string>
+    <string name="label_start_hour">GIỜ BẮT ĐẦU</string>
+    <string name="label_duration">THỜI LƯỢNG</string>
+    <string name="unsaved_before_archive_title">Thay đổi chưa lưu</string>
+    <string name="unsaved_before_archive_message">Bạn có thay đổi chưa lưu. Vẫn lưu trữ/khôi phục và bỏ thay đổi?</string>
 
     <!-- Stats -->
     <string name="stats_title">Thống kê</string>

@@ -35,6 +35,7 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
 
     private final Context context;
     private final Map<Integer, List<Task>> scheduledTasks = new HashMap<>();
+    private final boolean[] coveredHours = new boolean[24];
     private final OnTimelineTaskClickListener listener;
 
     public TimelineAdapter(Context context, OnTimelineTaskClickListener listener) {
@@ -44,11 +45,16 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
 
     public void setScheduledTasks(List<Task> tasks) {
         scheduledTasks.clear();
+        java.util.Arrays.fill(coveredHours, false);
         if (tasks != null) {
             for (Task t : tasks) {
                 int h = t.getStartHour();
                 if (h >= 0 && h <= 23) {
                     scheduledTasks.computeIfAbsent(h, k -> new ArrayList<>()).add(t);
+                    int dur = Math.max(t.getDurationHours(), 1);
+                    for (int offset = 1; offset < dur && (h + offset) < 24; offset++) {
+                        coveredHours[h + offset] = true;
+                    }
                 }
             }
         }
@@ -63,11 +69,21 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
 
     @Override
     public void onBindViewHolder(@NonNull TimelineViewHolder holder, int hour) {
-        holder.tvHourLabel.setText(context.getString(R.string.timeline_hour_format, hour));
-        holder.layoutEventsContainer.removeAllViews();
-
         List<Task> tasksAtHour = scheduledTasks.get(hour);
-        if (tasksAtHour == null || tasksAtHour.isEmpty()) return;
+        boolean hasTasks = tasksAtHour != null && !tasksAtHour.isEmpty();
+        boolean hideCoveredEmptyRow = !hasTasks && coveredHours[hour];
+
+        ViewGroup.LayoutParams lp = holder.itemView.getLayoutParams();
+        if (lp != null) {
+            lp.height = hideCoveredEmptyRow ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
+            holder.itemView.setLayoutParams(lp);
+        }
+        holder.itemView.setVisibility(hideCoveredEmptyRow ? View.GONE : View.VISIBLE);
+        holder.layoutEventsContainer.removeAllViews();
+        if (hideCoveredEmptyRow) return;
+
+        holder.tvHourLabel.setText(context.getString(R.string.timeline_hour_format, hour));
+        if (!hasTasks) return;
 
         LayoutInflater inflater = LayoutInflater.from(context);
         for (Task task : tasksAtHour) {

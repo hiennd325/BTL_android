@@ -90,6 +90,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
 
         initDates(savedInstanceState);
         setupListeners();
+        etQuickTitle.requestFocus();
     }
 
     @Override

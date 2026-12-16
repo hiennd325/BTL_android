@@ -43,6 +43,7 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
 
     private String selectedDate;
     private boolean shouldAutoScroll = true;
+    private boolean hasLoadedOnce;
     private final List<Task> unscheduledTasks = new ArrayList<>();
 
     @Nullable
@@ -106,8 +107,13 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
 
     private void showDatePicker() {
         UiUtils.pickDate(requireContext(), selectedDate, (date, dbDate) -> {
-            weekDayAdapter.setAnchorDate(date);
-            rvWeekDays.scrollToPosition(0);
+            int visiblePos = weekDayAdapter.selectDateIfVisible(date);
+            if (visiblePos >= 0) {
+                rvWeekDays.smoothScrollToPosition(visiblePos);
+            } else {
+                weekDayAdapter.setAnchorDate(date);
+                rvWeekDays.scrollToPosition(0);
+            }
             applySelectedDate(date);
         });
     }
@@ -121,7 +127,7 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
 
     public void loadTimeline() {
         if (selectedDate == null) return;
-        if (progressLoading != null && (timelineAdapter == null || timelineAdapter.getItemCount() == 0)) {
+        if (progressLoading != null && !hasLoadedOnce) {
             progressLoading.setVisibility(View.VISIBLE);
         }
         String dateToLoad = selectedDate;
@@ -139,6 +145,7 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
             int scrollHour = earliest == Integer.MAX_VALUE ? DEFAULT_SCROLL_HOUR : earliest;
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isAdded() || !dateToLoad.equals(selectedDate)) return;
+                hasLoadedOnce = true;
                 if (progressLoading != null) progressLoading.setVisibility(View.GONE);
                 unscheduledTasks.clear();
                 unscheduledTasks.addAll(unscheduled);

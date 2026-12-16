@@ -846,4 +846,42 @@ public class DatabaseHelperInstrumentedTest {
             AppPreferences.setQuietEndMinutes(context, prevEnd);
         }
     }
+
+    @Test
+    public void deleteTask_clearsParentNextOccurrenceId_allowingRespawn() {
+        Task parent = new Task(-1, "Daily Standup", Category.WORK, "2026-12-07", 9, 1, false);
+        parent.setRepeatRule(RepeatRule.DAILY);
+        long parentId = dbHelper.insertTask(parent);
+        parent.setId(parentId);
+
+        dbHelper.updateTaskCompleted(parentId, true);
+        Task firstNext = dbHelper.createNextOccurrenceIfRecurring(dbHelper.getTaskById(parentId));
+        assertNotNull(firstNext);
+        assertEquals("2026-12-08", firstNext.getDate());
+
+        // Deleting the spawned occurrence should clear next_occurrence_id on parent
+        assertEquals(1, dbHelper.deleteTask(firstNext.getId()));
+        assertNull(dbHelper.getTaskById(firstNext.getId()));
+
+        // Re-completing parent should now spawn a fresh occurrence
+        dbHelper.updateTaskCompleted(parentId, false);
+        dbHelper.updateTaskCompleted(parentId, true);
+        Task secondNext = dbHelper.createNextOccurrenceIfRecurring(dbHelper.getTaskById(parentId));
+        assertNotNull(secondNext);
+        assertTrue(secondNext.getId() != firstNext.getId());
+        assertEquals("2026-12-08", secondNext.getDate());
+    }
+
+    @Test
+    public void importTasks_mergeMode_skipsDuplicateTasks() {
+        Task existing = new Task(-1, "Weekly Review", Category.WORK, "2026-12-07", 15, 1, false);
+        Task duplicate = new Task(-1, "Weekly Review", Category.WORK, "2026-12-07", 15, 1, false);
+        Task distinct = new Task(-1, "Weekly Review", Category.WORK, "2026-12-14", 15, 1, false);
+
+        assertEquals(1, dbHelper.importTasks(Collections.singletonList(existing), false));
+        assertEquals(1, dbHelper.importTasks(Arrays.asList(duplicate, distinct), false));
+
+        List<Task> all = dbHelper.getAllTasks();
+        assertEquals(2, all.size());
+    }
 }

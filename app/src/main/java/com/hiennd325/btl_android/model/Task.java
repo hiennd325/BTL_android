@@ -64,7 +64,7 @@ public class Task implements Serializable {
     public void setStartHour(int startHour) { this.startHour = startHour; }
 
     public int getDurationHours() { return durationHours; }
-    public void setDurationHours(int durationHours) { this.durationHours = durationHours; }
+    public void setDurationHours(int durationHours) { this.durationHours = Math.max(1, durationHours); }
 
     public boolean isCompleted() { return isCompleted; }
     public void setCompleted(boolean completed) { isCompleted = completed; }
@@ -78,7 +78,10 @@ public class Task implements Serializable {
     public RepeatRule getRepeatRule() { return repeatRule != null ? repeatRule : RepeatRule.NONE; }
     public void setRepeatRule(RepeatRule repeatRule) { this.repeatRule = repeatRule != null ? repeatRule : RepeatRule.NONE; }
 
-    public List<Subtask> getSubtasks() { return subtasks; }
+    public List<Subtask> getSubtasks() {
+        if (subtasks == null) subtasks = new ArrayList<>();
+        return subtasks;
+    }
     public void setSubtasks(List<Subtask> subtasks) { this.subtasks = subtasks; }
 
     public boolean hasSubtasks() {

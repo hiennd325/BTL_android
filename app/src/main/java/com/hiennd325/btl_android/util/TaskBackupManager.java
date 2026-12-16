@@ -47,10 +47,13 @@ public final class TaskBackupManager {
                         }
                     }
                 }
+                String dateStr = (t.getDate() != null && !t.getDate().trim().isEmpty())
+                        ? t.getDate().trim()
+                        : DateUtils.formatDbDate(new Date());
                 arr.put(new JSONObject()
                         .put("title", t.getTitle().trim())
                         .put("category", t.getCategory().name())
-                        .put("date", t.getDate() != null ? t.getDate() : DateUtils.formatDbDate(new Date()))
+                        .put("date", dateStr)
                         .put("startHour", t.getStartHour())
                         .put("durationHours", t.getDurationHours())
                         .put("isCompleted", t.isCompleted())
@@ -140,6 +143,7 @@ public final class TaskBackupManager {
 
     public static void writeStringToUri(ContentResolver resolver, Uri uri, String content) throws IOException {
         if (resolver == null || uri == null) throw new IOException("Invalid output destination");
+        if (content == null) content = "";
         byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
         try (OutputStream os = resolver.openOutputStream(uri, "wt")) {
             if (os == null) throw new IOException("Unable to open output stream");

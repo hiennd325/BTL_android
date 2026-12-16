@@ -59,7 +59,9 @@ public class StatsFragment extends Fragment {
         view.findViewById(R.id.btn_stats_settings).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SettingsActivity.class)));
 
-        loadStats();
+        if (!isHidden()) {
+            loadStats();
+        }
     }
 
     @Override

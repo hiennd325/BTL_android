@@ -1,6 +1,7 @@
 package com.hiennd325.btl_android.adapter;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -42,6 +43,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
     private final Context context;
     private final List<DayItem> days = new ArrayList<>();
     private int selectedPosition = 0;
+    private String todayDbDate;
     private final OnDaySelectedListener listener;
 
     public WeekDayAdapter(Context context, OnDaySelectedListener listener) {
@@ -51,6 +53,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
     }
 
     private void generateWeekDays(Date anchorDate) {
+        todayDbDate = DateUtils.formatDbDate(new Date());
         Calendar cal = Calendar.getInstance();
         if (anchorDate != null) {
             cal.setTime(anchorDate);
@@ -77,6 +80,23 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         notifyDataSetChanged();
     }
 
+    public int selectDateIfVisible(Date targetDate) {
+        if (targetDate == null) return -1;
+        String target = DateUtils.formatDbDate(targetDate);
+        for (int i = 0; i < days.size(); i++) {
+            if (target.equals(days.get(i).dateString)) {
+                int previousPos = selectedPosition;
+                selectedPosition = i;
+                if (previousPos != selectedPosition) {
+                    notifyItemChanged(previousPos);
+                    notifyItemChanged(selectedPosition);
+                }
+                return i;
+            }
+        }
+        return -1;
+    }
+
     public DayItem getSelectedDay() {
         if (selectedPosition >= 0 && selectedPosition < days.size()) {
             return days.get(selectedPosition);
@@ -95,6 +115,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
     public void onBindViewHolder(@NonNull DayViewHolder holder, int position) {
         DayItem item = days.get(position);
         boolean isSelected = (position == selectedPosition);
+        boolean isToday = todayDbDate != null && DateUtils.formatDbDate(item.date).equals(todayDbDate);
 
         holder.tvDayName.setText(item.dayName);
         holder.tvDayNumber.setText(item.dayNumber);
@@ -103,11 +124,15 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         if (isSelected) {
             holder.layoutDayBox.setBackgroundResource(R.drawable.bg_day_selected);
             holder.tvDayName.setTextColor(ContextCompat.getColor(context, R.color.text_black));
+            holder.tvDayName.setTypeface(null, isToday ? Typeface.BOLD : Typeface.NORMAL);
             holder.tvDayNumber.setTextColor(ContextCompat.getColor(context, R.color.text_black));
+            holder.tvDayNumber.setTypeface(null, Typeface.BOLD);
         } else {
             holder.layoutDayBox.setBackgroundResource(R.drawable.bg_day_normal);
-            holder.tvDayName.setTextColor(ContextCompat.getColor(context, R.color.text_gray));
-            holder.tvDayNumber.setTextColor(ContextCompat.getColor(context, R.color.text_black));
+            holder.tvDayName.setTextColor(ContextCompat.getColor(context, isToday ? R.color.primary_dark : R.color.text_gray));
+            holder.tvDayName.setTypeface(null, isToday ? Typeface.BOLD : Typeface.NORMAL);
+            holder.tvDayNumber.setTextColor(ContextCompat.getColor(context, isToday ? R.color.primary_dark : R.color.text_black));
+            holder.tvDayNumber.setTypeface(null, Typeface.BOLD);
         }
 
         holder.itemView.setOnClickListener(v -> {

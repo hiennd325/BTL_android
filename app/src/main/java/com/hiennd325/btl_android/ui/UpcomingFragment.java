@@ -30,6 +30,7 @@ import com.hiennd325.btl_android.util.DateUtils;
 import com.hiennd325.btl_android.util.ReminderScheduler;
 import com.hiennd325.btl_android.util.UiUtils;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -92,7 +93,6 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
         setupSearch();
         setupFilterChips();
         UiUtils.attachSwipeToDelete(rvTasks, taskAdapter, this::handleSwipeDelete);
-        loadData();
     }
 
     @Override
@@ -158,11 +158,25 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
 
         AppExecutors.getInstance().diskIO().execute(() -> {
             List<Task> tasks = dbHelper.getUpcomingOrSearchTasks(date, maxDate, unscheduledOnly, query);
+            List<Task> overdue = new ArrayList<>();
+            List<Task> upcoming = new ArrayList<>();
+            for (Task t : tasks) {
+                if (!t.isCompleted() && t.getDate() != null && t.getDate().compareTo(date) < 0) {
+                    overdue.add(t);
+                } else {
+                    upcoming.add(t);
+                }
+            }
+            boolean hasQuery = query != null && !query.trim().isEmpty();
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isAdded()) return;
                 if (progressLoading != null) progressLoading.setVisibility(View.GONE);
-                taskAdapter.setTasks(tasks);
-                tvUpcomingCount.setText(getString(R.string.upcoming_count_format, tasks.size()));
+                taskAdapter.setSections(overdue, upcoming);
+                tvUpcomingCount.setText(getString(
+                        hasQuery ? R.string.search_results_count_format : R.string.upcoming_count_format,
+                        tasks.size()));
+                tvEmptyUpcoming.setText(hasQuery ? R.string.no_search_results
+                        : (unscheduledOnly ? R.string.no_unscheduled_tasks : R.string.no_upcoming_tasks));
                 tvEmptyUpcoming.setVisibility(tasks.isEmpty() ? View.VISIBLE : View.GONE);
             });
         });
@@ -184,6 +198,7 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
                     ReminderScheduler.scheduleReminder(appCtx, deleted);
                     AppExecutors.getInstance().mainThread().execute(() -> {
                         if (isAdded()) loadData();
+                        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).onTaskSaved();
                     });
                 })).show();
     }
@@ -214,6 +229,7 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
                 UiUtils.rescheduleSingleTask(requireContext(), dbHelper, task, targetDate,
                         targetDate.equals(todayDate), rvTasks, () -> {
                             if (isAdded()) loadData();
+                            if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).onTaskSaved();
                         }));
     }
 
