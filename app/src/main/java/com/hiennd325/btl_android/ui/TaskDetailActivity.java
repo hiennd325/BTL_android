@@ -1,7 +1,6 @@
 package com.hiennd325.btl_android.ui;
 
 import android.Manifest;
-import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
@@ -30,7 +29,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
@@ -44,7 +42,6 @@ import com.hiennd325.btl_android.util.ReminderScheduler;
 import com.hiennd325.btl_android.util.UiUtils;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
@@ -70,13 +67,13 @@ public class TaskDetailActivity extends AppCompatActivity {
             -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
     };
     private static final int[] DURATION_VALUES = {1, 2, 3, 4};
+    private static final Category[] CATEGORIES = {Category.HEALTH, Category.WORK, Category.MENTAL_HEALTH, Category.OTHERS};
+    private static final Priority[] PRIORITIES = {Priority.NONE, Priority.LOW, Priority.MEDIUM, Priority.HIGH};
+    private static final RepeatRule[] REPEAT_RULES = {RepeatRule.NONE, RepeatRule.DAILY, RepeatRule.WEEKLY, RepeatRule.MONTHLY};
 
     private ImageView btnDeleteTask;
     private EditText etTaskTitle, etTaskNotes, etTaskTags;
-    private ChipGroup chipGroupCategory;
-    private Chip chipHealth, chipWork, chipMental, chipOthers;
-    private Chip chipPriorityNone, chipPriorityLow, chipPriorityMedium, chipPriorityHigh;
-    private Chip chipRepeatNone, chipRepeatDaily, chipRepeatWeekly, chipRepeatMonthly;
+    private Chip[] categoryChips, priorityChips, repeatChips;
     private TextView tvTaskDate;
     private Spinner spinnerStartHour, spinnerDuration;
     private View layoutDurationContainer, btnSave, btnArchiveTask;
@@ -121,10 +118,9 @@ public class TaskDetailActivity extends AppCompatActivity {
                 etTaskTitle.setSelection(initialTitle.length());
             }
             String initialCategory = getIntent().getStringExtra(EXTRA_INITIAL_CATEGORY);
-            selectCategoryChip(initialCategory != null ? Category.fromString(initialCategory) : Category.HEALTH);
-            Priority initialPriority = Priority.fromLevel(
-                    getIntent().getIntExtra(EXTRA_INITIAL_PRIORITY, Priority.NONE.getLevel()));
-            selectPriorityChip(initialPriority);
+            selectChip(initialCategory != null ? Category.fromString(initialCategory) : Category.HEALTH, CATEGORIES, categoryChips, 3);
+            selectChip(Priority.fromLevel(getIntent().getIntExtra(EXTRA_INITIAL_PRIORITY, Priority.NONE.getLevel())),
+                    PRIORITIES, priorityChips, 0);
             initialFingerprint = formFingerprint();
         }
     }
@@ -191,9 +187,7 @@ public class TaskDetailActivity extends AppCompatActivity {
     }
 
     private void setLoading(boolean loading) {
-        if (progressLoading != null) {
-            progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
-        }
+        if (progressLoading != null) progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
     }
 
     private void initViews() {
@@ -201,19 +195,18 @@ public class TaskDetailActivity extends AppCompatActivity {
         etTaskTitle = findViewById(R.id.et_task_title);
         etTaskNotes = findViewById(R.id.et_task_notes);
         etTaskTags = findViewById(R.id.et_task_tags);
-        chipGroupCategory = findViewById(R.id.chip_group_category);
-        chipHealth = findViewById(R.id.chip_health);
-        chipWork = findViewById(R.id.chip_work);
-        chipMental = findViewById(R.id.chip_mental);
-        chipOthers = findViewById(R.id.chip_others);
-        chipPriorityNone = findViewById(R.id.chip_priority_none);
-        chipPriorityLow = findViewById(R.id.chip_priority_low);
-        chipPriorityMedium = findViewById(R.id.chip_priority_medium);
-        chipPriorityHigh = findViewById(R.id.chip_priority_high);
-        chipRepeatNone = findViewById(R.id.chip_repeat_none);
-        chipRepeatDaily = findViewById(R.id.chip_repeat_daily);
-        chipRepeatWeekly = findViewById(R.id.chip_repeat_weekly);
-        chipRepeatMonthly = findViewById(R.id.chip_repeat_monthly);
+        categoryChips = new Chip[]{
+                findViewById(R.id.chip_health), findViewById(R.id.chip_work),
+                findViewById(R.id.chip_mental), findViewById(R.id.chip_others)
+        };
+        priorityChips = new Chip[]{
+                findViewById(R.id.chip_priority_none), findViewById(R.id.chip_priority_low),
+                findViewById(R.id.chip_priority_medium), findViewById(R.id.chip_priority_high)
+        };
+        repeatChips = new Chip[]{
+                findViewById(R.id.chip_repeat_none), findViewById(R.id.chip_repeat_daily),
+                findViewById(R.id.chip_repeat_weekly), findViewById(R.id.chip_repeat_monthly)
+        };
         tvTaskDate = findViewById(R.id.tv_task_date);
         spinnerStartHour = findViewById(R.id.spinner_start_hour);
         spinnerDuration = findViewById(R.id.spinner_duration);
@@ -223,13 +216,8 @@ public class TaskDetailActivity extends AppCompatActivity {
         btnArchiveTask = findViewById(R.id.btn_archive_task);
         progressLoading = findViewById(R.id.progress_loading);
 
-        UiUtils.applyChoiceChipColors(chipHealth, R.color.cat_health_bg, R.color.cat_health_accent, R.color.cat_health_badge_text);
-        UiUtils.applyChoiceChipColors(chipWork, R.color.cat_work_bg, R.color.cat_work_accent, R.color.cat_work_badge_text);
-        UiUtils.applyChoiceChipColors(chipMental, R.color.cat_mental_bg, R.color.cat_mental_accent, R.color.cat_mental_badge_text);
-        UiUtils.applyChoiceChipColors(chipOthers, R.color.cat_others_bg, R.color.cat_others_accent, R.color.cat_others_badge_text);
-        UiUtils.applyChoiceChipColors(chipPriorityLow, R.color.priority_low_bg, R.color.priority_low_text, R.color.priority_low_text);
-        UiUtils.applyChoiceChipColors(chipPriorityMedium, R.color.priority_medium_bg, R.color.priority_medium_text, R.color.priority_medium_text);
-        UiUtils.applyChoiceChipColors(chipPriorityHigh, R.color.priority_high_bg, R.color.priority_high_text, R.color.priority_high_text);
+        UiUtils.applyCategoryChipColors(categoryChips[0], categoryChips[1], categoryChips[2], categoryChips[3]);
+        UiUtils.applyPriorityChipColors(priorityChips[1], priorityChips[2], priorityChips[3]);
 
         selectedDate = getIntent().getStringExtra(EXTRA_INITIAL_DATE);
         if (selectedDate == null) selectedDate = DateUtils.formatDbDate(new Date());
@@ -242,16 +230,10 @@ public class TaskDetailActivity extends AppCompatActivity {
     }
 
     private void showDatePicker() {
-        Calendar cal = Calendar.getInstance();
-        Date d = DateUtils.parseDbDate(selectedDate);
-        if (d != null) cal.setTime(d);
-        new DatePickerDialog(this, (v, y, m, day) -> {
-            Calendar sel = Calendar.getInstance();
-            sel.set(y, m, day, 0, 0, 0);
-            sel.set(Calendar.MILLISECOND, 0);
-            selectedDate = DateUtils.formatDbDate(sel.getTime());
+        UiUtils.pickDate(this, selectedDate, (date, dbDate) -> {
+            selectedDate = dbDate;
             updateDateDisplay();
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
+        });
     }
 
     private void bindSpinner(Spinner spinner, int arrayRes) {
@@ -292,11 +274,9 @@ public class TaskDetailActivity extends AppCompatActivity {
                     ReminderScheduler.cancelReminder(getApplicationContext(), taskId);
                     AppExecutors.getInstance().diskIO().execute(() -> {
                         dbHelper.deleteTask(taskId);
-                        AppExecutors.getInstance().mainThread().execute(() -> {
-                            if (!isFinishing() && !isDestroyed()) {
-                                Toast.makeText(this, R.string.task_deleted, Toast.LENGTH_SHORT).show();
-                                finish();
-                            }
+                        showOnUi(() -> {
+                            Toast.makeText(this, R.string.task_deleted, Toast.LENGTH_SHORT).show();
+                            finish();
                         });
                     });
                 })
@@ -308,8 +288,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         setLoading(true);
         AppExecutors.getInstance().diskIO().execute(() -> {
             Task task = dbHelper.getTaskById(id);
-            AppExecutors.getInstance().mainThread().execute(() -> {
-                if (isFinishing() || isDestroyed()) return;
+            showOnUi(() -> {
                 setLoading(false);
                 currentTask = task;
                 if (currentTask == null) {
@@ -327,12 +306,9 @@ public class TaskDetailActivity extends AppCompatActivity {
                     updateDateDisplay();
                 }
 
-                selectCategoryChip(currentTask.getCategory());
-                selectPriorityChip(currentTask.getPriority());
-
-                (currentTask.getRepeatRule() == RepeatRule.DAILY ? chipRepeatDaily
-                        : currentTask.getRepeatRule() == RepeatRule.WEEKLY ? chipRepeatWeekly
-                        : currentTask.getRepeatRule() == RepeatRule.MONTHLY ? chipRepeatMonthly : chipRepeatNone).setChecked(true);
+                selectChip(currentTask.getCategory(), CATEGORIES, categoryChips, 3);
+                selectChip(currentTask.getPriority(), PRIORITIES, priorityChips, 0);
+                selectChip(currentTask.getRepeatRule(), REPEAT_RULES, repeatChips, 0);
 
                 int hourIdx = indexOf(HOUR_VALUES, currentTask.getStartHour());
                 spinnerStartHour.setSelection(hourIdx);
@@ -350,6 +326,35 @@ public class TaskDetailActivity extends AppCompatActivity {
     private static int indexOf(int[] arr, int val) {
         for (int i = 0; i < arr.length; i++) if (arr[i] == val) return i;
         return 0;
+    }
+
+    private <T> void selectChip(T value, T[] values, Chip[] chips, int defaultIdx) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i] == value) {
+                chips[i].setChecked(true);
+                return;
+            }
+        }
+        chips[defaultIdx].setChecked(true);
+    }
+
+    private <T> T getSelectedEnum(T[] values, Chip[] chips, int defaultIdx) {
+        for (int i = 0; i < chips.length; i++) {
+            if (chips[i].isChecked()) return values[i];
+        }
+        return values[defaultIdx];
+    }
+
+    private Category getSelectedCategory() {
+        return getSelectedEnum(CATEGORIES, categoryChips, 0);
+    }
+
+    private Priority getSelectedPriority() {
+        return getSelectedEnum(PRIORITIES, priorityChips, 0);
+    }
+
+    private RepeatRule getSelectedRepeatRule() {
+        return getSelectedEnum(REPEAT_RULES, repeatChips, 0);
     }
 
     private int getSelectedStartHour() {
@@ -383,8 +388,8 @@ public class TaskDetailActivity extends AppCompatActivity {
     private void updateArchiveButton(boolean archived) {
         if (btnArchiveTask == null) return;
         btnArchiveTask.setVisibility(View.VISIBLE);
-        if (btnArchiveTask instanceof android.widget.TextView) {
-            ((android.widget.TextView) btnArchiveTask).setText(archived ? R.string.restore : R.string.archive);
+        if (btnArchiveTask instanceof TextView) {
+            ((TextView) btnArchiveTask).setText(archived ? R.string.restore : R.string.archive);
         }
     }
 
@@ -402,16 +407,12 @@ public class TaskDetailActivity extends AppCompatActivity {
         btnArchiveTask.setEnabled(false);
         setLoading(true);
         Context appCtx = getApplicationContext();
-        if (targetArchived) {
-            ReminderScheduler.cancelReminder(appCtx, taskId);
-        }
+        if (targetArchived) ReminderScheduler.cancelReminder(appCtx, taskId);
         AppExecutors.getInstance().diskIO().execute(() -> {
             try {
                 currentTask.setArchived(targetArchived);
                 dbHelper.setTaskArchived(taskId, targetArchived);
-                if (!targetArchived) {
-                    ReminderScheduler.scheduleReminder(appCtx, currentTask);
-                }
+                if (!targetArchived) ReminderScheduler.scheduleReminder(appCtx, currentTask);
                 showOnUi(() -> {
                     setLoading(false);
                     Toast.makeText(this, targetArchived ? R.string.task_archived : R.string.task_restored, Toast.LENGTH_SHORT).show();
@@ -494,40 +495,6 @@ public class TaskDetailActivity extends AppCompatActivity {
             renderSubtasks();
             dialog.dismiss();
         });
-    }
-
-    private void selectCategoryChip(Category category) {
-        (category == Category.HEALTH ? chipHealth
-                : category == Category.WORK ? chipWork
-                : category == Category.MENTAL_HEALTH ? chipMental : chipOthers).setChecked(true);
-    }
-
-    private void selectPriorityChip(Priority priority) {
-        (priority == Priority.LOW ? chipPriorityLow
-                : priority == Priority.MEDIUM ? chipPriorityMedium
-                : priority == Priority.HIGH ? chipPriorityHigh : chipPriorityNone).setChecked(true);
-    }
-
-    private Category getSelectedCategory() {
-        int id = chipGroupCategory.getCheckedChipId();
-        if (id == R.id.chip_work) return Category.WORK;
-        if (id == R.id.chip_mental) return Category.MENTAL_HEALTH;
-        if (id == R.id.chip_others) return Category.OTHERS;
-        return Category.HEALTH;
-    }
-
-    private Priority getSelectedPriority() {
-        if (chipPriorityHigh.isChecked()) return Priority.HIGH;
-        if (chipPriorityMedium.isChecked()) return Priority.MEDIUM;
-        if (chipPriorityLow.isChecked()) return Priority.LOW;
-        return Priority.NONE;
-    }
-
-    private RepeatRule getSelectedRepeatRule() {
-        if (chipRepeatDaily.isChecked()) return RepeatRule.DAILY;
-        if (chipRepeatWeekly.isChecked()) return RepeatRule.WEEKLY;
-        if (chipRepeatMonthly.isChecked()) return RepeatRule.MONTHLY;
-        return RepeatRule.NONE;
     }
 
     private void saveTask() {

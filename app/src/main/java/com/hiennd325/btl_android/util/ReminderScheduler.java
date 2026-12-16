@@ -84,21 +84,12 @@ public final class ReminderScheduler {
             return;
         }
 
-        createNotificationChannel(appContext);
-
-        AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
-        if (alarmManager == null) {
-            return;
-        }
-
-        PendingIntent pendingIntent = buildPendingIntent(
+        scheduleBroadcast(
                 appContext,
-                task.getId(),
-                task.getTitle(),
-                leadMinutes,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                (int) task.getId(),
+                buildReminderIntent(appContext, task.getId(), task.getTitle(), leadMinutes),
+                triggerAtMillis
         );
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
     }
 
     public static void rescheduleAllReminders(Context context) {
@@ -131,47 +122,54 @@ public final class ReminderScheduler {
         }
         Context appContext = context.getApplicationContext();
         AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent pendingIntent = buildPendingIntent(
+        int flags = PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE;
+        cancelPendingIntent(alarmManager, PendingIntent.getBroadcast(
                 appContext,
-                taskId,
-                null,
-                AppPreferences.DEFAULT_REMINDER_LEAD_MINUTES,
-                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
-        );
-        if (pendingIntent != null) {
-            if (alarmManager != null) {
-                alarmManager.cancel(pendingIntent);
-            }
-            pendingIntent.cancel();
-        }
-        PendingIntent snoozePendingIntent = PendingIntent.getBroadcast(
+                (int) taskId,
+                buildReminderIntent(appContext, taskId, null, AppPreferences.DEFAULT_REMINDER_LEAD_MINUTES),
+                flags
+        ));
+        cancelPendingIntent(alarmManager, PendingIntent.getBroadcast(
                 appContext,
                 snoozeRequestCode(taskId),
                 new Intent(appContext, TaskReminderReceiver.class),
-                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE
-        );
-        if (snoozePendingIntent != null) {
-            if (alarmManager != null) {
-                alarmManager.cancel(snoozePendingIntent);
-            }
-            snoozePendingIntent.cancel();
-        }
+                flags
+        ));
     }
 
-    private static PendingIntent buildPendingIntent(
-            Context appContext,
-            long taskId,
-            String title,
-            int leadMinutes,
-            int flags
-    ) {
+    private static void cancelPendingIntent(AlarmManager alarmManager, PendingIntent pendingIntent) {
+        if (pendingIntent == null) {
+            return;
+        }
+        if (alarmManager != null) {
+            alarmManager.cancel(pendingIntent);
+        }
+        pendingIntent.cancel();
+    }
+
+    private static Intent buildReminderIntent(Context appContext, long taskId, String title, int leadMinutes) {
         Intent intent = new Intent(appContext, TaskReminderReceiver.class);
         intent.putExtra(EXTRA_TASK_ID, taskId);
         intent.putExtra(EXTRA_LEAD_MINUTES, leadMinutes);
         if (title != null) {
             intent.putExtra(EXTRA_TASK_TITLE, title);
         }
-        return PendingIntent.getBroadcast(appContext, (int) taskId, intent, flags);
+        return intent;
+    }
+
+    private static void scheduleBroadcast(Context appContext, int requestCode, Intent intent, long triggerAtMillis) {
+        createNotificationChannel(appContext);
+        AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
+        if (alarmManager == null) {
+            return;
+        }
+        PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                appContext,
+                requestCode,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent);
     }
 
     public static void scheduleSnooze(Context context, long taskId, String title, int snoozeMinutes) {
@@ -180,30 +178,10 @@ public final class ReminderScheduler {
         }
         int safeSnoozeMinutes = snoozeMinutes > 0 ? snoozeMinutes : DEFAULT_SNOOZE_MINUTES;
         Context appContext = context.getApplicationContext();
-        long now = System.currentTimeMillis();
-        long desiredTriggerAt = now + (safeSnoozeMinutes * 60_000L);
-        long triggerAtMillis = adjustForQuietHours(appContext, desiredTriggerAt);
-
-        createNotificationChannel(appContext);
-        AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
-        if (alarmManager == null) {
-            return;
-        }
-
-        Intent intent = new Intent(appContext, TaskReminderReceiver.class);
-        intent.putExtra(EXTRA_TASK_ID, taskId);
-        intent.putExtra(EXTRA_LEAD_MINUTES, 0);
+        long triggerAtMillis = adjustForQuietHours(appContext, System.currentTimeMillis() + (safeSnoozeMinutes * 60_000L));
+        Intent intent = buildReminderIntent(appContext, taskId, title, 0);
         intent.putExtra(EXTRA_IS_SNOOZE, true);
-        if (title != null) {
-            intent.putExtra(EXTRA_TASK_TITLE, title);
-        }
-        PendingIntent snoozePendingIntent = PendingIntent.getBroadcast(
-                appContext,
-                snoozeRequestCode(taskId),
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, snoozePendingIntent);
+        scheduleBroadcast(appContext, snoozeRequestCode(taskId), intent, triggerAtMillis);
     }
 
     public static void scheduleDeferredForQuietHours(Context context, long taskId, String title, int leadMinutes) {
@@ -212,27 +190,19 @@ public final class ReminderScheduler {
         }
         Context appContext = context.getApplicationContext();
         long triggerAtMillis = adjustForQuietHours(appContext, System.currentTimeMillis());
-
-        createNotificationChannel(appContext);
-        AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
-        if (alarmManager == null) {
-            return;
-        }
-
-        Intent intent = new Intent(appContext, TaskReminderReceiver.class);
-        intent.putExtra(EXTRA_TASK_ID, taskId);
-        intent.putExtra(EXTRA_LEAD_MINUTES, leadMinutes);
+        Intent intent = buildReminderIntent(appContext, taskId, title, leadMinutes);
         intent.putExtra(EXTRA_IS_SNOOZE, true);
+        scheduleBroadcast(appContext, snoozeRequestCode(taskId), intent, triggerAtMillis);
+    }
+
+    private static Intent buildActionIntent(Context appContext, String action, long taskId, String title) {
+        Intent intent = new Intent(appContext, TaskReminderReceiver.class);
+        intent.setAction(action + "." + taskId);
+        intent.putExtra(EXTRA_TASK_ID, taskId);
         if (title != null) {
             intent.putExtra(EXTRA_TASK_TITLE, title);
         }
-        PendingIntent deferredPendingIntent = PendingIntent.getBroadcast(
-                appContext,
-                snoozeRequestCode(taskId),
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, deferredPendingIntent);
+        return intent;
     }
 
     public static PendingIntent buildSnoozeActionPendingIntent(
@@ -242,14 +212,9 @@ public final class ReminderScheduler {
             int snoozeMinutes
     ) {
         int safeSnoozeMinutes = snoozeMinutes > 0 ? snoozeMinutes : DEFAULT_SNOOZE_MINUTES;
-        Intent intent = new Intent(appContext, TaskReminderReceiver.class);
-        intent.setAction(ACTION_SNOOZE_REMINDER + "." + taskId);
-        intent.putExtra(EXTRA_TASK_ID, taskId);
+        Intent intent = buildActionIntent(appContext, ACTION_SNOOZE_REMINDER, taskId, title);
         intent.putExtra(EXTRA_LEAD_MINUTES, safeSnoozeMinutes);
         intent.putExtra(EXTRA_IS_SNOOZE, true);
-        if (title != null) {
-            intent.putExtra(EXTRA_TASK_TITLE, title);
-        }
         return PendingIntent.getBroadcast(
                 appContext,
                 snoozeRequestCode(taskId) + 1,
@@ -264,12 +229,7 @@ public final class ReminderScheduler {
             String title
     ) {
         Context appContext = context.getApplicationContext();
-        Intent intent = new Intent(appContext, TaskReminderReceiver.class);
-        intent.setAction(ACTION_COMPLETE_REMINDER + "." + taskId);
-        intent.putExtra(EXTRA_TASK_ID, taskId);
-        if (title != null) {
-            intent.putExtra(EXTRA_TASK_TITLE, title);
-        }
+        Intent intent = buildActionIntent(appContext, ACTION_COMPLETE_REMINDER, taskId, title);
         return PendingIntent.getBroadcast(
                 appContext,
                 completeRequestCode(taskId),
@@ -279,13 +239,15 @@ public final class ReminderScheduler {
     }
 
     private static int snoozeRequestCode(long taskId) {
-        long base = Math.abs(taskId) % 900_000_000L;
-        return (int) (SNOOZE_REQUEST_OFFSET + base);
+        return offsetRequestCode(SNOOZE_REQUEST_OFFSET, taskId);
     }
 
     private static int completeRequestCode(long taskId) {
-        long base = Math.abs(taskId) % 900_000_000L;
-        return (int) (COMPLETE_REQUEST_OFFSET + base);
+        return offsetRequestCode(COMPLETE_REQUEST_OFFSET, taskId);
+    }
+
+    private static int offsetRequestCode(int offset, long taskId) {
+        return (int) (offset + (Math.abs(taskId) % 900_000_000L));
     }
 
     public static long adjustForQuietHours(Context context, long triggerAtMillis) {

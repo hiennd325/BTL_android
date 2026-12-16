@@ -38,49 +38,12 @@ public class TaskReminderReceiver extends BroadcastReceiver {
 
         int notificationId = taskId > 0 ? (int) taskId : (int) System.currentTimeMillis();
         String action = intent.getAction();
-        if (action != null && (ReminderScheduler.ACTION_COMPLETE_REMINDER.equals(action)
-                || action.startsWith(ReminderScheduler.ACTION_COMPLETE_REMINDER))) {
-            NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (manager != null) {
-                manager.cancel(notificationId);
-            }
-            if (taskId > 0) {
-                Context appCtx = context.getApplicationContext();
-                PendingResult pendingResult = goAsync();
-                AppExecutors.getInstance().diskIO().execute(() -> {
-                    try {
-                        DatabaseHelper dbHelper = DatabaseHelper.getInstance(appCtx);
-                        Task task = dbHelper.getTaskById(taskId);
-                        dbHelper.updateTaskCompleted(taskId, true);
-                        ReminderScheduler.cancelReminder(appCtx, taskId);
-                        if (task != null && task.getRepeatRule() != RepeatRule.NONE) {
-                            Task next = dbHelper.createNextOccurrenceIfRecurring(task);
-                            if (next != null) {
-                                ReminderScheduler.scheduleReminder(appCtx, next);
-                            }
-                        }
-                        Intent stateChanged = new Intent(ReminderScheduler.ACTION_TASK_STATE_CHANGED)
-                                .setPackage(appCtx.getPackageName());
-                        appCtx.sendBroadcast(stateChanged);
-                    } finally {
-                        pendingResult.finish();
-                    }
-                });
-            }
+        if (action != null && action.startsWith(ReminderScheduler.ACTION_COMPLETE_REMINDER)) {
+            handleCompleteAction(context, taskId, notificationId);
             return;
         }
-
-        if (action != null && (ReminderScheduler.ACTION_SNOOZE_REMINDER.equals(action)
-                || action.startsWith(ReminderScheduler.ACTION_SNOOZE_REMINDER))) {
-            int snoozeMinutes = intent.getIntExtra(
-                    ReminderScheduler.EXTRA_LEAD_MINUTES,
-                    ReminderScheduler.DEFAULT_SNOOZE_MINUTES
-            );
-            NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (manager != null) {
-                manager.cancel(notificationId);
-            }
-            ReminderScheduler.scheduleSnooze(context, taskId, title, snoozeMinutes);
+        if (action != null && action.startsWith(ReminderScheduler.ACTION_SNOOZE_REMINDER)) {
+            handleSnoozeAction(context, intent, taskId, title, notificationId);
             return;
         }
 
@@ -97,33 +60,75 @@ public class TaskReminderReceiver extends BroadcastReceiver {
         boolean isSnooze = intent.getBooleanExtra(ReminderScheduler.EXTRA_IS_SNOOZE, false);
         if (!isSnooze && AppPreferences.isQuietHoursEnabled(context)) {
             long now = System.currentTimeMillis();
-            long adjusted = ReminderScheduler.adjustForQuietHours(context, now);
-            if (adjusted > now) {
+            if (ReminderScheduler.adjustForQuietHours(context, now) > now) {
                 ReminderScheduler.scheduleDeferredForQuietHours(context, taskId, title, leadMinutes);
                 return;
             }
         }
 
-        if (taskId > 0) {
-            Context appCtx = context.getApplicationContext();
-            String finalTitle = title;
-            PendingResult pendingResult = goAsync();
-            AppExecutors.getInstance().diskIO().execute(() -> {
-                try {
-                    Task task = DatabaseHelper.getInstance(appCtx).getTaskById(taskId);
-                    if (task == null || task.isCompleted() || task.isArchived()) {
-                        ReminderScheduler.cancelReminder(appCtx, taskId);
-                        return;
-                    }
-                    showNotification(appCtx, taskId, notificationId, finalTitle, leadMinutes);
-                } finally {
-                    pendingResult.finish();
-                }
-            });
+        if (taskId <= 0) {
+            showNotification(context, taskId, notificationId, title, leadMinutes);
             return;
         }
 
-        showNotification(context, taskId, notificationId, title, leadMinutes);
+        Context appCtx = context.getApplicationContext();
+        String finalTitle = title;
+        PendingResult pendingResult = goAsync();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            try {
+                Task task = DatabaseHelper.getInstance(appCtx).getTaskById(taskId);
+                if (task == null || task.isCompleted() || task.isArchived()) {
+                    ReminderScheduler.cancelReminder(appCtx, taskId);
+                    return;
+                }
+                showNotification(appCtx, taskId, notificationId, finalTitle, leadMinutes);
+            } finally {
+                pendingResult.finish();
+            }
+        });
+    }
+
+    private void cancelNotification(Context context, int notificationId) {
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager != null) {
+            manager.cancel(notificationId);
+        }
+    }
+
+    private void handleCompleteAction(Context context, long taskId, int notificationId) {
+        cancelNotification(context, notificationId);
+        if (taskId <= 0) {
+            return;
+        }
+        Context appCtx = context.getApplicationContext();
+        PendingResult pendingResult = goAsync();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            try {
+                DatabaseHelper dbHelper = DatabaseHelper.getInstance(appCtx);
+                Task task = dbHelper.getTaskById(taskId);
+                dbHelper.updateTaskCompleted(taskId, true);
+                ReminderScheduler.cancelReminder(appCtx, taskId);
+                if (task != null && task.getRepeatRule() != RepeatRule.NONE) {
+                    Task next = dbHelper.createNextOccurrenceIfRecurring(task);
+                    if (next != null) {
+                        ReminderScheduler.scheduleReminder(appCtx, next);
+                    }
+                }
+                appCtx.sendBroadcast(new Intent(ReminderScheduler.ACTION_TASK_STATE_CHANGED)
+                        .setPackage(appCtx.getPackageName()));
+            } finally {
+                pendingResult.finish();
+            }
+        });
+    }
+
+    private void handleSnoozeAction(Context context, Intent intent, long taskId, String title, int notificationId) {
+        int snoozeMinutes = intent.getIntExtra(
+                ReminderScheduler.EXTRA_LEAD_MINUTES,
+                ReminderScheduler.DEFAULT_SNOOZE_MINUTES
+        );
+        cancelNotification(context, notificationId);
+        ReminderScheduler.scheduleSnooze(context, taskId, title, snoozeMinutes);
     }
 
     private void showNotification(Context context, long taskId, int notificationId, String title, int leadMinutes) {

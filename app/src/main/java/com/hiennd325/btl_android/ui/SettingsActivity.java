@@ -1,10 +1,13 @@
 package com.hiennd325.btl_android.ui;
 
+import android.app.TimePickerDialog;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.format.DateFormat;
 import android.view.View;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -15,6 +18,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Task;
@@ -24,8 +28,10 @@ import com.hiennd325.btl_android.util.DateUtils;
 import com.hiennd325.btl_android.util.ReminderScheduler;
 import com.hiennd325.btl_android.util.TaskBackupManager;
 
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
+import java.util.function.IntConsumer;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -55,76 +61,56 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void setupQuietHoursControls() {
-        com.google.android.material.materialswitch.MaterialSwitch switchQuiet = findViewById(R.id.switch_quiet_hours);
-        android.widget.TextView btnStart = findViewById(R.id.btn_quiet_start_time);
-        android.widget.TextView btnEnd = findViewById(R.id.btn_quiet_end_time);
+        MaterialSwitch switchQuiet = findViewById(R.id.switch_quiet_hours);
+        TextView btnStart = findViewById(R.id.btn_quiet_start_time);
+        TextView btnEnd = findViewById(R.id.btn_quiet_end_time);
         View timesLayout = findViewById(R.id.layout_quiet_hours_times);
 
-        boolean enabled = AppPreferences.isQuietHoursEnabled(this);
-        int startMins = AppPreferences.getQuietStartMinutes(this);
-        int endMins = AppPreferences.getQuietEndMinutes(this);
-
-        switchQuiet.setChecked(enabled);
-        updateQuietHoursViews(timesLayout, btnStart, btnEnd, enabled, startMins, endMins);
+        switchQuiet.setChecked(AppPreferences.isQuietHoursEnabled(this));
+        updateQuietHoursViews(timesLayout, btnStart, btnEnd);
 
         switchQuiet.setOnCheckedChangeListener((buttonView, isChecked) -> {
             AppPreferences.setQuietHoursEnabled(this, isChecked);
-            updateQuietHoursViews(timesLayout, btnStart, btnEnd, isChecked,
-                    AppPreferences.getQuietStartMinutes(this), AppPreferences.getQuietEndMinutes(this));
+            updateQuietHoursViews(timesLayout, btnStart, btnEnd);
             rescheduleAfterQuietHoursChange();
         });
 
-        btnStart.setOnClickListener(v -> showQuietTimePicker(true, AppPreferences.getQuietStartMinutes(this), pickedMinutes -> {
-            AppPreferences.setQuietStartMinutes(this, pickedMinutes);
-            updateQuietHoursViews(timesLayout, btnStart, btnEnd, AppPreferences.isQuietHoursEnabled(this),
-                    pickedMinutes, AppPreferences.getQuietEndMinutes(this));
+        btnStart.setOnClickListener(v -> showQuietTimePicker(true, AppPreferences.getQuietStartMinutes(this), picked -> {
+            AppPreferences.setQuietStartMinutes(this, picked);
+            updateQuietHoursViews(timesLayout, btnStart, btnEnd);
             rescheduleAfterQuietHoursChange();
         }));
 
-        btnEnd.setOnClickListener(v -> showQuietTimePicker(false, AppPreferences.getQuietEndMinutes(this), pickedMinutes -> {
-            AppPreferences.setQuietEndMinutes(this, pickedMinutes);
-            updateQuietHoursViews(timesLayout, btnStart, btnEnd, AppPreferences.isQuietHoursEnabled(this),
-                    AppPreferences.getQuietStartMinutes(this), pickedMinutes);
+        btnEnd.setOnClickListener(v -> showQuietTimePicker(false, AppPreferences.getQuietEndMinutes(this), picked -> {
+            AppPreferences.setQuietEndMinutes(this, picked);
+            updateQuietHoursViews(timesLayout, btnStart, btnEnd);
             rescheduleAfterQuietHoursChange();
         }));
     }
 
-    private void updateQuietHoursViews(
-            View timesLayout,
-            android.widget.TextView btnStart,
-            android.widget.TextView btnEnd,
-            boolean enabled,
-            int startMins,
-            int endMins
-    ) {
+    private void updateQuietHoursViews(View timesLayout, TextView btnStart, TextView btnEnd) {
         if (timesLayout != null) {
-            timesLayout.setAlpha(enabled ? 1.0f : 0.5f);
+            timesLayout.setAlpha(AppPreferences.isQuietHoursEnabled(this) ? 1.0f : 0.5f);
         }
         if (btnStart != null) {
-            btnStart.setText(getString(R.string.quiet_time_format, getString(R.string.quiet_start_label), formatMinutesOfDay(startMins)));
+            btnStart.setText(getString(R.string.quiet_time_format,
+                    getString(R.string.quiet_start_label), formatMinutesOfDay(AppPreferences.getQuietStartMinutes(this))));
         }
         if (btnEnd != null) {
-            btnEnd.setText(getString(R.string.quiet_time_format, getString(R.string.quiet_end_label), formatMinutesOfDay(endMins)));
+            btnEnd.setText(getString(R.string.quiet_time_format,
+                    getString(R.string.quiet_end_label), formatMinutesOfDay(AppPreferences.getQuietEndMinutes(this))));
         }
     }
 
-    private interface QuietTimePickedCallback {
-        void onPicked(int minutes);
-    }
-
-    private void showQuietTimePicker(boolean isStart, int currentMinutes, QuietTimePickedCallback callback) {
+    private void showQuietTimePicker(boolean isStart, int currentMinutes, IntConsumer onPicked) {
         int normalized = AppPreferences.normalizeQuietMinutes(currentMinutes);
-        int hour = normalized / 60;
-        int minute = normalized % 60;
-        android.app.TimePickerDialog dialog = new android.app.TimePickerDialog(
+        TimePickerDialog dialog = new TimePickerDialog(
                 this,
-                (view, hourOfDay, minuteOfHour) -> {
-                    int totalMinutes = AppPreferences.normalizeQuietMinutes(hourOfDay * 60 + minuteOfHour);
-                    callback.onPicked(totalMinutes);
-                },
-                hour,
-                minute,
-                android.text.format.DateFormat.is24HourFormat(this)
+                (view, hourOfDay, minuteOfHour) ->
+                        onPicked.accept(AppPreferences.normalizeQuietMinutes(hourOfDay * 60 + minuteOfHour)),
+                normalized / 60,
+                normalized % 60,
+                DateFormat.is24HourFormat(this)
         );
         dialog.setTitle(getString(isStart ? R.string.quiet_start_label : R.string.quiet_end_label));
         dialog.show();
@@ -132,24 +118,26 @@ public class SettingsActivity extends AppCompatActivity {
 
     private String formatMinutesOfDay(int minutesOfDay) {
         int normalized = AppPreferences.normalizeQuietMinutes(minutesOfDay);
-        java.util.Calendar cal = java.util.Calendar.getInstance();
-        cal.set(java.util.Calendar.HOUR_OF_DAY, normalized / 60);
-        cal.set(java.util.Calendar.MINUTE, normalized % 60);
-        return android.text.format.DateFormat.getTimeFormat(this).format(cal.getTime());
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, normalized / 60);
+        cal.set(Calendar.MINUTE, normalized % 60);
+        return DateFormat.getTimeFormat(this).format(cal.getTime());
     }
 
     private void rescheduleAfterQuietHoursChange() {
+        rescheduleAllAndToast(R.string.quiet_hours_updated);
+    }
+
+    private void rescheduleAllAndToast(int msgRes) {
         Context appCtx = getApplicationContext();
         AppExecutors.getInstance().diskIO().execute(() -> {
             ReminderScheduler.rescheduleAllReminders(appCtx);
-            toastOnMain(getString(R.string.quiet_hours_updated));
+            toastOnMain(getString(msgRes));
         });
     }
 
     private void setLoading(boolean loading) {
-        if (progressLoading != null) {
-            progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
-        }
+        if (progressLoading != null) progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
     }
 
     private void toastOnMain(String msg) {
@@ -191,11 +179,7 @@ public class SettingsActivity extends AppCompatActivity {
                     : id == R.id.chip_lead_30 ? 30 : AppPreferences.DEFAULT_REMINDER_LEAD_MINUTES;
             if (mins != AppPreferences.getReminderLeadMinutes(this)) {
                 AppPreferences.setReminderLeadMinutes(this, mins);
-                Context appCtx = getApplicationContext();
-                AppExecutors.getInstance().diskIO().execute(() -> {
-                    ReminderScheduler.rescheduleAllReminders(appCtx);
-                    toastOnMain(getString(R.string.reminder_timing_updated));
-                });
+                rescheduleAllAndToast(R.string.reminder_timing_updated);
             }
         });
     }

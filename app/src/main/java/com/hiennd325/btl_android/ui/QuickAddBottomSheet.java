@@ -1,6 +1,5 @@
 package com.hiennd325.btl_android.ui;
 
-import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
@@ -43,15 +42,10 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
     private EditText etQuickTitle;
     private ChipGroup chipGroupCategory;
     private ChipGroup chipGroupPriority;
-    private Chip chipToday;
-    private Chip chipTomorrow;
-    private Chip chipPickDate;
-    private Button btnQuickMore;
-    private Button btnQuickSave;
+    private Chip chipToday, chipTomorrow, chipPickDate;
+    private Button btnQuickMore, btnQuickSave;
 
-    private String todayDate;
-    private String tomorrowDate;
-    private String selectedDate;
+    private String todayDate, tomorrowDate, selectedDate;
     private boolean isSaving;
 
     public static QuickAddBottomSheet newInstance(@Nullable String initialDate) {
@@ -84,20 +78,15 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         btnQuickMore = view.findViewById(R.id.btn_quick_more);
         btnQuickSave = view.findViewById(R.id.btn_quick_save);
 
-        UiUtils.applyChoiceChipColors(view.findViewById(R.id.chip_quick_health),
-                R.color.cat_health_bg, R.color.cat_health_accent, R.color.cat_health_badge_text);
-        UiUtils.applyChoiceChipColors(view.findViewById(R.id.chip_quick_work),
-                R.color.cat_work_bg, R.color.cat_work_accent, R.color.cat_work_badge_text);
-        UiUtils.applyChoiceChipColors(view.findViewById(R.id.chip_quick_mental),
-                R.color.cat_mental_bg, R.color.cat_mental_accent, R.color.cat_mental_badge_text);
-        UiUtils.applyChoiceChipColors(view.findViewById(R.id.chip_quick_others),
-                R.color.cat_others_bg, R.color.cat_others_accent, R.color.cat_others_badge_text);
-        UiUtils.applyChoiceChipColors(view.findViewById(R.id.chip_quick_priority_low),
-                R.color.priority_low_bg, R.color.priority_low_text, R.color.priority_low_text);
-        UiUtils.applyChoiceChipColors(view.findViewById(R.id.chip_quick_priority_medium),
-                R.color.priority_medium_bg, R.color.priority_medium_text, R.color.priority_medium_text);
-        UiUtils.applyChoiceChipColors(view.findViewById(R.id.chip_quick_priority_high),
-                R.color.priority_high_bg, R.color.priority_high_text, R.color.priority_high_text);
+        UiUtils.applyCategoryChipColors(
+                view.findViewById(R.id.chip_quick_health),
+                view.findViewById(R.id.chip_quick_work),
+                view.findViewById(R.id.chip_quick_mental),
+                view.findViewById(R.id.chip_quick_others));
+        UiUtils.applyPriorityChipColors(
+                view.findViewById(R.id.chip_quick_priority_low),
+                view.findViewById(R.id.chip_quick_priority_medium),
+                view.findViewById(R.id.chip_quick_priority_high));
 
         initDates(savedInstanceState);
         setupListeners();
@@ -120,21 +109,11 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
                 : (getArguments() != null ? getArguments().getString(ARG_INITIAL_DATE) : null);
 
         Date parsed = DateUtils.parseDbDate(initial);
-        if (parsed == null) {
-            selectedDate = todayDate;
-            chipToday.setChecked(true);
-            return;
-        }
-
-        selectedDate = DateUtils.formatDbDate(parsed);
-        if (selectedDate.equals(todayDate)) {
-            chipToday.setChecked(true);
-        } else if (selectedDate.equals(tomorrowDate)) {
-            chipTomorrow.setChecked(true);
-        } else {
-            chipPickDate.setChecked(true);
+        selectedDate = parsed != null ? DateUtils.formatDbDate(parsed) : todayDate;
+        if (parsed != null && !selectedDate.equals(todayDate) && !selectedDate.equals(tomorrowDate)) {
             chipPickDate.setText(DateUtils.formatDisplayDate(parsed));
         }
+        syncDateChipSelection();
     }
 
     private void setupListeners() {
@@ -142,12 +121,10 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
             selectedDate = todayDate;
             chipPickDate.setText(R.string.pick_date);
         });
-
         chipTomorrow.setOnClickListener(v -> {
             selectedDate = tomorrowDate;
             chipPickDate.setText(R.string.pick_date);
         });
-
         chipPickDate.setOnClickListener(v -> showDatePicker());
 
         etQuickTitle.setOnEditorActionListener((v, actionId, event) -> {
@@ -163,16 +140,14 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         btnQuickMore.setOnClickListener(v -> {
             Context ctx = getContext();
             if (ctx != null) {
-                Intent intent = new Intent(ctx, TaskDetailActivity.class);
-                intent.putExtra(TaskDetailActivity.EXTRA_INITIAL_DATE, selectedDate);
-                String title = etQuickTitle.getText() != null
-                        ? etQuickTitle.getText().toString().trim()
-                        : "";
+                Intent intent = new Intent(ctx, TaskDetailActivity.class)
+                        .putExtra(TaskDetailActivity.EXTRA_INITIAL_DATE, selectedDate)
+                        .putExtra(TaskDetailActivity.EXTRA_INITIAL_CATEGORY, getSelectedCategory().name())
+                        .putExtra(TaskDetailActivity.EXTRA_INITIAL_PRIORITY, getSelectedPriority().getLevel());
+                String title = getTrimmedTitle();
                 if (!TextUtils.isEmpty(title)) {
                     intent.putExtra(TaskDetailActivity.EXTRA_INITIAL_TITLE, title);
                 }
-                intent.putExtra(TaskDetailActivity.EXTRA_INITIAL_CATEGORY, getSelectedCategory().name());
-                intent.putExtra(TaskDetailActivity.EXTRA_INITIAL_PRIORITY, getSelectedPriority().getLevel());
                 startActivity(intent);
             }
             dismissAllowingStateLoss();
@@ -181,32 +156,12 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
 
     private void showDatePicker() {
         Context ctx = getContext();
-        if (ctx == null) {
-            return;
-        }
-        Calendar cal = Calendar.getInstance();
-        Date current = DateUtils.parseDbDate(selectedDate);
-        if (current != null) {
-            cal.setTime(current);
-        }
-
-        DatePickerDialog dialog = new DatePickerDialog(
-                ctx,
-                (picker, year, month, dayOfMonth) -> {
-                    Calendar picked = Calendar.getInstance();
-                    picked.set(year, month, dayOfMonth, 0, 0, 0);
-                    picked.set(Calendar.MILLISECOND, 0);
-                    selectedDate = DateUtils.formatDbDate(picked.getTime());
-                    chipPickDate.setText(DateUtils.formatDisplayDate(picked.getTime()));
-                    chipPickDate.setChecked(true);
-                },
-                cal.get(Calendar.YEAR),
-                cal.get(Calendar.MONTH),
-                cal.get(Calendar.DAY_OF_MONTH)
-        );
-
-        dialog.setOnCancelListener(d -> syncDateChipSelection());
-        dialog.show();
+        if (ctx == null) return;
+        UiUtils.pickDate(ctx, selectedDate, (date, dbDate) -> {
+            selectedDate = dbDate;
+            chipPickDate.setText(DateUtils.formatDisplayDate(date));
+            chipPickDate.setChecked(true);
+        }).setOnCancelListener(d -> syncDateChipSelection());
     }
 
     private void syncDateChipSelection() {
@@ -221,13 +176,13 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         }
     }
 
+    private String getTrimmedTitle() {
+        return etQuickTitle.getText() != null ? etQuickTitle.getText().toString().trim() : "";
+    }
+
     private void saveTask() {
-        if (isSaving) {
-            return;
-        }
-        String title = etQuickTitle.getText() != null
-                ? etQuickTitle.getText().toString().trim()
-                : "";
+        if (isSaving) return;
+        String title = getTrimmedTitle();
         if (TextUtils.isEmpty(title)) {
             etQuickTitle.setError(getString(R.string.error_empty_title));
             etQuickTitle.requestFocus();
@@ -235,9 +190,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         }
 
         Context ctx = getContext();
-        if (ctx == null) {
-            return;
-        }
+        if (ctx == null) return;
         Context appCtx = ctx.getApplicationContext();
 
         Task task = new Task();
@@ -253,9 +206,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
             long insertedId = DatabaseHelper.getInstance(appCtx).insertTask(task);
             AppExecutors.getInstance().mainThread().execute(() -> {
                 isSaving = false;
-                if (!isAdded()) {
-                    return;
-                }
+                if (!isAdded()) return;
                 btnQuickSave.setEnabled(true);
                 if (insertedId <= 0) {
                     Toast.makeText(appCtx, R.string.error_save_task_failed, Toast.LENGTH_SHORT).show();
@@ -277,26 +228,18 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
     }
 
     private Category getSelectedCategory() {
-        int checkedId = chipGroupCategory.getCheckedChipId();
-        if (checkedId == R.id.chip_quick_work) {
-            return Category.WORK;
-        } else if (checkedId == R.id.chip_quick_mental) {
-            return Category.MENTAL_HEALTH;
-        } else if (checkedId == R.id.chip_quick_others) {
-            return Category.OTHERS;
-        }
+        int id = chipGroupCategory.getCheckedChipId();
+        if (id == R.id.chip_quick_work) return Category.WORK;
+        if (id == R.id.chip_quick_mental) return Category.MENTAL_HEALTH;
+        if (id == R.id.chip_quick_others) return Category.OTHERS;
         return Category.HEALTH;
     }
 
     private Priority getSelectedPriority() {
-        int checkedId = chipGroupPriority.getCheckedChipId();
-        if (checkedId == R.id.chip_quick_priority_low) {
-            return Priority.LOW;
-        } else if (checkedId == R.id.chip_quick_priority_medium) {
-            return Priority.MEDIUM;
-        } else if (checkedId == R.id.chip_quick_priority_high) {
-            return Priority.HIGH;
-        }
+        int id = chipGroupPriority.getCheckedChipId();
+        if (id == R.id.chip_quick_priority_low) return Priority.LOW;
+        if (id == R.id.chip_quick_priority_medium) return Priority.MEDIUM;
+        if (id == R.id.chip_quick_priority_high) return Priority.HIGH;
         return Priority.NONE;
     }
 }

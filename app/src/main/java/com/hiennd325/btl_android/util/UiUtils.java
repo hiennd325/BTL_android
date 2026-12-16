@@ -1,24 +1,60 @@
 package com.hiennd325.btl_android.util;
 
+import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
+import android.widget.EditText;
 
 import androidx.annotation.ColorRes;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.chip.Chip;
 import com.google.android.material.snackbar.Snackbar;
 import com.hiennd325.btl_android.R;
+import com.hiennd325.btl_android.adapter.TaskAdapter;
+import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
 import com.hiennd325.btl_android.model.Priority;
 import com.hiennd325.btl_android.model.RepeatRule;
+import com.hiennd325.btl_android.model.Task;
+
+import java.util.Calendar;
+import java.util.Date;
 
 public final class UiUtils {
 
-    private static final int[][] CHECKED_STATES = new int[][]{
+    public interface SwipeDeleteHandler {
+        void onDelete(int position, Task task);
+    }
+
+    public interface RescheduleDateConsumer {
+        void accept(String targetDate);
+    }
+
+    public interface SearchQueryConsumer {
+        void onQueryChanged(String query);
+    }
+
+    public interface DatePickedConsumer {
+        void onDatePicked(Date date, String dbDate);
+    }
+
+    private static final int[][] CHECKED_STATES = {
             new int[]{android.R.attr.state_checked},
             new int[]{}
     };
@@ -35,68 +71,50 @@ public final class UiUtils {
     }
 
     public static String formatDurationHours(Context context, int durationHours) {
-        int hours = Math.max(durationHours, 1);
-        return context.getString(R.string.duration_hours_format, hours);
+        return context.getString(R.string.duration_hours_format, Math.max(durationHours, 1));
     }
 
     public static String formatTaskTimeBadge(Context context, int startHour, int durationHours) {
-        int hours = Math.max(durationHours, 1);
-        return context.getString(R.string.task_time_badge_format, startHour, hours);
+        return context.getString(R.string.task_time_badge_format, startHour, Math.max(durationHours, 1));
     }
 
     public static String getCategoryDisplayName(Context context, Category category) {
         if (category == null) category = Category.OTHERS;
         switch (category) {
-            case HEALTH:
-                return context.getString(R.string.cat_health);
-            case WORK:
-                return context.getString(R.string.cat_work);
-            case MENTAL_HEALTH:
-                return context.getString(R.string.cat_mental);
-            default:
-                return context.getString(R.string.cat_others);
+            case HEALTH: return context.getString(R.string.cat_health);
+            case WORK: return context.getString(R.string.cat_work);
+            case MENTAL_HEALTH: return context.getString(R.string.cat_mental);
+            default: return context.getString(R.string.cat_others);
         }
     }
 
     public static String getCategoryBadgeText(Context context, Category category) {
         if (category == null) category = Category.OTHERS;
         switch (category) {
-            case HEALTH:
-                return context.getString(R.string.cat_health_badge);
-            case WORK:
-                return context.getString(R.string.cat_work_badge);
-            case MENTAL_HEALTH:
-                return context.getString(R.string.cat_mental_badge);
-            default:
-                return context.getString(R.string.cat_others_badge);
+            case HEALTH: return context.getString(R.string.cat_health_badge);
+            case WORK: return context.getString(R.string.cat_work_badge);
+            case MENTAL_HEALTH: return context.getString(R.string.cat_mental_badge);
+            default: return context.getString(R.string.cat_others_badge);
         }
     }
 
     public static String getPriorityLabel(Context context, Priority priority) {
         if (priority == null) priority = Priority.NONE;
         switch (priority) {
-            case HIGH:
-                return context.getString(R.string.priority_high);
-            case MEDIUM:
-                return context.getString(R.string.priority_medium);
-            case LOW:
-                return context.getString(R.string.priority_low);
-            default:
-                return context.getString(R.string.priority_none);
+            case HIGH: return context.getString(R.string.priority_high);
+            case MEDIUM: return context.getString(R.string.priority_medium);
+            case LOW: return context.getString(R.string.priority_low);
+            default: return context.getString(R.string.priority_none);
         }
     }
 
     public static String getRepeatLabel(Context context, RepeatRule repeatRule) {
         if (repeatRule == null) repeatRule = RepeatRule.NONE;
         switch (repeatRule) {
-            case DAILY:
-                return context.getString(R.string.repeat_daily);
-            case WEEKLY:
-                return context.getString(R.string.repeat_weekly);
-            case MONTHLY:
-                return context.getString(R.string.repeat_monthly);
-            default:
-                return context.getString(R.string.repeat_none);
+            case DAILY: return context.getString(R.string.repeat_daily);
+            case WEEKLY: return context.getString(R.string.repeat_weekly);
+            case MONTHLY: return context.getString(R.string.repeat_monthly);
+            default: return context.getString(R.string.repeat_none);
         }
     }
 
@@ -114,18 +132,31 @@ public final class UiUtils {
             @ColorRes int checkedStrokeRes,
             @ColorRes int checkedTextRes
     ) {
-        Context context = chip.getContext();
-        int checkedBg = ContextCompat.getColor(context, checkedBgRes);
-        int uncheckedBg = ContextCompat.getColor(context, R.color.background_light);
-        int checkedStroke = ContextCompat.getColor(context, checkedStrokeRes);
-        int uncheckedStroke = ContextCompat.getColor(context, R.color.input_border);
-        int checkedText = ContextCompat.getColor(context, checkedTextRes);
-        int uncheckedText = ContextCompat.getColor(context, R.color.text_gray);
+        Context ctx = chip.getContext();
+        int checkedBg = ContextCompat.getColor(ctx, checkedBgRes);
+        int uncheckedBg = ContextCompat.getColor(ctx, R.color.background_light);
+        int checkedStroke = ContextCompat.getColor(ctx, checkedStrokeRes);
+        int uncheckedStroke = ContextCompat.getColor(ctx, R.color.input_border);
+        int checkedText = ContextCompat.getColor(ctx, checkedTextRes);
+        int uncheckedText = ContextCompat.getColor(ctx, R.color.text_gray);
 
         chip.setChipBackgroundColor(new ColorStateList(CHECKED_STATES, new int[]{checkedBg, uncheckedBg}));
         chip.setChipStrokeColor(new ColorStateList(CHECKED_STATES, new int[]{checkedStroke, uncheckedStroke}));
         chip.setTextColor(new ColorStateList(CHECKED_STATES, new int[]{checkedText, uncheckedText}));
         chip.setCheckedIconTint(ColorStateList.valueOf(checkedText));
+    }
+
+    public static void applyCategoryChipColors(Chip health, Chip work, Chip mental, Chip others) {
+        applyChoiceChipColors(health, R.color.cat_health_bg, R.color.cat_health_accent, R.color.cat_health_badge_text);
+        applyChoiceChipColors(work, R.color.cat_work_bg, R.color.cat_work_accent, R.color.cat_work_badge_text);
+        applyChoiceChipColors(mental, R.color.cat_mental_bg, R.color.cat_mental_accent, R.color.cat_mental_badge_text);
+        applyChoiceChipColors(others, R.color.cat_others_bg, R.color.cat_others_accent, R.color.cat_others_badge_text);
+    }
+
+    public static void applyPriorityChipColors(Chip low, Chip medium, Chip high) {
+        applyChoiceChipColors(low, R.color.priority_low_bg, R.color.priority_low_text, R.color.priority_low_text);
+        applyChoiceChipColors(medium, R.color.priority_medium_bg, R.color.priority_medium_text, R.color.priority_medium_text);
+        applyChoiceChipColors(high, R.color.priority_high_bg, R.color.priority_high_text, R.color.priority_high_text);
     }
 
     public static Snackbar makeSnackbar(View view, @StringRes int resId, int duration) {
@@ -143,5 +174,193 @@ public final class UiUtils {
             }
         }
         return snackbar;
+    }
+
+    public static void attachSwipeToDelete(RecyclerView rv, TaskAdapter adapter, SwipeDeleteHandler onSwiped) {
+        Context ctx = rv.getContext();
+        int red = ContextCompat.getColor(ctx, R.color.delete_red);
+        float minSwipePx = dpToPx(ctx, 48);
+        float textSizePx = spToPx(ctx, 15);
+        String deleteLabel = ctx.getString(R.string.delete);
+
+        new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
+            private final Paint paint = new Paint();
+
+            @Override
+            public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder vh) {
+                return vh instanceof TaskAdapter.TaskViewHolder ? super.getSwipeDirs(recyclerView, vh) : 0;
+            }
+
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder vh,
+                                  @NonNull RecyclerView.ViewHolder target) {
+                return false;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder vh, int direction) {
+                int pos = vh.getAdapterPosition();
+                Task deleted = adapter.getTaskAt(pos);
+                if (deleted != null) onSwiped.onDelete(pos, deleted);
+            }
+
+            @Override
+            public void onChildDraw(@NonNull Canvas c, @NonNull RecyclerView recyclerView,
+                                    @NonNull RecyclerView.ViewHolder vh, float dX, float dY,
+                                    int actionState, boolean isCurrentlyActive) {
+                if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE && dX < 0) {
+                    View item = vh.itemView;
+                    paint.setColor(red);
+                    c.drawRect(new RectF(item.getRight() + dX, item.getTop(), item.getRight(), item.getBottom()), paint);
+                    if (Math.abs(dX) > minSwipePx) {
+                        paint.setColor(Color.WHITE);
+                        paint.setTextSize(textSizePx);
+                        paint.setAntiAlias(true);
+                        paint.setTypeface(Typeface.DEFAULT_BOLD);
+                        paint.setTextAlign(Paint.Align.CENTER);
+                        float textX = item.getRight() - Math.abs(dX) / 2f;
+                        float textY = item.getTop() + (item.getBottom() - item.getTop()) / 2f + textSizePx / 3f;
+                        c.drawText(deleteLabel, textX, textY, paint);
+                    }
+                }
+                super.onChildDraw(c, recyclerView, vh, dX, dY, actionState, isCurrentlyActive);
+            }
+        }).attachToRecyclerView(rv);
+    }
+
+    public static void toggleTaskCompletion(
+            Context context,
+            DatabaseHelper db,
+            Task task,
+            boolean completed,
+            @Nullable View snackbarAnchor,
+            @Nullable Runnable onCompleteMain
+    ) {
+        Context appCtx = context.getApplicationContext();
+        if (completed) ReminderScheduler.cancelReminder(appCtx, task.getId());
+        else ReminderScheduler.scheduleReminder(appCtx, task);
+
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            db.updateTaskCompleted(task.getId(), completed);
+            Task next = completed ? db.createNextOccurrenceIfRecurring(task) : null;
+            if (next != null) ReminderScheduler.scheduleReminder(appCtx, next);
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (next != null && snackbarAnchor != null && snackbarAnchor.isAttachedToWindow()) {
+                    Date parsed = DateUtils.parseDbDate(next.getDate());
+                    String label = parsed != null ? DateUtils.formatHeaderDate(parsed) : next.getDate();
+                    makeSnackbar(snackbarAnchor,
+                            snackbarAnchor.getContext().getString(R.string.recurring_next_scheduled_format, label),
+                            Snackbar.LENGTH_SHORT).show();
+                }
+                if (onCompleteMain != null) onCompleteMain.run();
+            });
+        });
+    }
+
+    public static void showRescheduleDialog(
+            Context context,
+            String defaultDate,
+            Task task,
+            RescheduleDateConsumer onDateChosen
+    ) {
+        String[] opts = {context.getString(R.string.move_to_today), context.getString(R.string.pick_date)};
+        new AlertDialog.Builder(context)
+                .setTitle(R.string.reschedule_task_title)
+                .setItems(opts, (d, which) -> {
+                    if (which == 0) {
+                        onDateChosen.accept(defaultDate);
+                    } else {
+                        String initial = task.getDate() != null ? task.getDate() : defaultDate;
+                        pickDate(context, initial, (date, dbDate) -> onDateChosen.accept(dbDate));
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    public static DatePickerDialog pickDate(
+            Context context,
+            @Nullable String currentDbDate,
+            DatePickedConsumer onPicked
+    ) {
+        Calendar cal = Calendar.getInstance();
+        Date existing = DateUtils.parseDbDate(currentDbDate);
+        if (existing != null) cal.setTime(existing);
+        DatePickerDialog dialog = new DatePickerDialog(context, (v, y, m, d) -> {
+            Calendar picked = Calendar.getInstance();
+            picked.set(y, m, d, 0, 0, 0);
+            picked.set(Calendar.MILLISECOND, 0);
+            Date date = picked.getTime();
+            onPicked.onDatePicked(date, DateUtils.formatDbDate(date));
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH));
+        dialog.show();
+        return dialog;
+    }
+
+    public static void setupSearchBar(
+            EditText etSearch,
+            View btnClear,
+            String initialQuery,
+            SearchQueryConsumer onQueryChanged
+    ) {
+        if (initialQuery != null && !initialQuery.isEmpty()) {
+            etSearch.setText(initialQuery);
+        }
+        btnClear.setVisibility(initialQuery == null || initialQuery.isEmpty() ? View.GONE : View.VISIBLE);
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override
+            public void afterTextChanged(Editable s) {
+                String q = s != null ? s.toString().trim() : "";
+                btnClear.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+                onQueryChanged.onQueryChanged(q);
+            }
+        });
+        btnClear.setOnClickListener(v -> etSearch.setText(""));
+    }
+
+    public static void toggleSubtaskCompletion(
+            DatabaseHelper db,
+            long subtaskId,
+            boolean completed,
+            Runnable onCompleteMain
+    ) {
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            db.updateSubtaskCompleted(subtaskId, completed);
+            AppExecutors.getInstance().mainThread().execute(onCompleteMain);
+        });
+    }
+
+    public static void rescheduleSingleTask(
+            Context context,
+            DatabaseHelper db,
+            Task task,
+            String targetDate,
+            boolean movedToToday,
+            View snackbarAnchor,
+            Runnable reloadMain
+    ) {
+        String originalDate = task.getDate();
+        Context appCtx = context.getApplicationContext();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            Task updated = db.rescheduleTaskToDate(task.getId(), targetDate);
+            if (updated != null) ReminderScheduler.scheduleReminder(appCtx, updated);
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                reloadMain.run();
+                if (!snackbarAnchor.isAttachedToWindow()) return;
+                Date parsed = DateUtils.parseDbDate(targetDate);
+                String msg = movedToToday
+                        ? appCtx.getString(R.string.task_rescheduled_today)
+                        : appCtx.getString(R.string.task_rescheduled_format,
+                                parsed != null ? DateUtils.formatHeaderDate(parsed) : targetDate);
+                makeSnackbar(snackbarAnchor, msg, Snackbar.LENGTH_LONG)
+                        .setAction(R.string.undo, v -> AppExecutors.getInstance().diskIO().execute(() -> {
+                            Task reverted = db.rescheduleTaskToDate(task.getId(), originalDate);
+                            if (reverted != null) ReminderScheduler.scheduleReminder(appCtx, reverted);
+                            AppExecutors.getInstance().mainThread().execute(reloadMain);
+                        })).show();
+            });
+        });
     }
 }

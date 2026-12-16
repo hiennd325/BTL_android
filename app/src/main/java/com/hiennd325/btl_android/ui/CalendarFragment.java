@@ -1,7 +1,5 @@
 package com.hiennd325.btl_android.ui;
 
-import android.app.DatePickerDialog;
-import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -17,7 +15,6 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.snackbar.Snackbar;
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.adapter.TimelineAdapter;
 import com.hiennd325.btl_android.adapter.WeekDayAdapter;
@@ -25,11 +22,9 @@ import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Task;
 import com.hiennd325.btl_android.util.AppExecutors;
 import com.hiennd325.btl_android.util.DateUtils;
-import com.hiennd325.btl_android.util.ReminderScheduler;
 import com.hiennd325.btl_android.util.UiUtils;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
@@ -102,9 +97,7 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
     @Override
     public void onResume() {
         super.onResume();
-        if (!isHidden()) {
-            loadTimeline();
-        }
+        if (!isHidden()) loadTimeline();
     }
 
     public String getSelectedDate() {
@@ -112,18 +105,11 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
     }
 
     private void showDatePicker() {
-        Calendar cal = Calendar.getInstance();
-        Date cur = DateUtils.parseDbDate(selectedDate);
-        if (cur != null) cal.setTime(cur);
-        new DatePickerDialog(requireContext(), (v, y, m, d) -> {
-            Calendar picked = Calendar.getInstance();
-            picked.set(y, m, d, 0, 0, 0);
-            picked.set(Calendar.MILLISECOND, 0);
-            Date date = picked.getTime();
+        UiUtils.pickDate(requireContext(), selectedDate, (date, dbDate) -> {
             weekDayAdapter.setAnchorDate(date);
             rvWeekDays.scrollToPosition(0);
             applySelectedDate(date);
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
+        });
     }
 
     private void applySelectedDate(Date date) {
@@ -206,23 +192,8 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
 
     @Override
     public void onTimelineTaskStatusChanged(Task task, boolean isCompleted) {
-        Context appCtx = requireContext().getApplicationContext();
-        if (isCompleted) ReminderScheduler.cancelReminder(appCtx, task.getId());
-        else ReminderScheduler.scheduleReminder(appCtx, task);
-
-        AppExecutors.getInstance().diskIO().execute(() -> {
-            dbHelper.updateTaskCompleted(task.getId(), isCompleted);
-            Task next = isCompleted ? dbHelper.createNextOccurrenceIfRecurring(task) : null;
-            if (next != null) ReminderScheduler.scheduleReminder(appCtx, next);
-            AppExecutors.getInstance().mainThread().execute(() -> {
-                if (!isAdded()) return;
-                if (next != null && getView() != null) {
-                    Date parsed = DateUtils.parseDbDate(next.getDate());
-                    String label = parsed != null ? DateUtils.formatHeaderDate(parsed) : next.getDate();
-                    UiUtils.makeSnackbar(getView(), getString(R.string.recurring_next_scheduled_format, label), Snackbar.LENGTH_SHORT).show();
-                }
-                loadTimeline();
-            });
+        UiUtils.toggleTaskCompletion(requireContext(), dbHelper, task, isCompleted, getView(), () -> {
+            if (isAdded()) loadTimeline();
         });
     }
 }
