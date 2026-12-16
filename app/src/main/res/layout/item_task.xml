@@ -19,6 +19,15 @@
         android:paddingBottom="14dp"
         android:foreground="?attr/selectableItemBackground">
 
+        <!-- Left Accent Bar -->
+        <View
+            android:id="@+id/view_task_accent"
+            android:layout_width="3dp"
+            android:layout_height="match_parent"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:layout_marginEnd="10dp" />
+
         <!-- Custom Checkbox with touch padding -->
         <FrameLayout
             android:layout_width="48dp"
@@ -136,6 +145,21 @@
                     android:textColor="@color/text_gray"
                     android:visibility="gone"
                     tools:text="DAILY" />
+
+                <TextView
+                    android:id="@+id/tv_task_tags_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_category_badge"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_gray"
+                    android:visibility="gone"
+                    tools:text="#focus · #health" />
 
                 <TextView
                     android:id="@+id/tv_task_overdue_badge"

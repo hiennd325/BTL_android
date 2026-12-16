@@ -23,7 +23,9 @@
   - 💼 **Work**: Học tập, công việc, dự án.
   - 🧘 **Mental Health**: Thư giãn, thiền, đọc sách, nhật ký.
   - 📁 **Others**: Các công việc sinh hoạt cá nhân khác.
-- **Lọc nhanh công việc & Tìm kiếm thời gian thực (Real-time Search)**: Chạm vào bất kỳ thẻ danh mục nào để lọc danh sách công việc (chạm lại để huỷ lọc), kết hợp thanh tìm kiếm theo tiêu đề không phân biệt hoa thường cùng nút xoá nhanh từ khoá.
+- **Lọc nhanh, Sắp xếp & Nhãn (Tags / Sort / Filter)**: Chạm thẻ danh mục để lọc, kết hợp thanh tìm kiếm theo tiêu đề/ghi chú/tags, tuỳ chọn sắp xếp (Ưu tiên, Giờ, Tên), lọc theo mức độ ưu tiên, ẩn việc đã xong và gắn nhãn (`Tags`) cho từng công việc.
+- **Công việc quá hạn & Lưu trữ (Overdue Reschedule & Archive)**: Tự động gom nhóm các công việc quá hạn chưa hoàn thành để dời lịch nhanh sang hôm nay (hỗ trợ hoàn tác), đồng thời hỗ trợ lưu trữ (`Archive`) / khôi phục công việc cũ.
+- **Thêm nhanh (Quick Add Bottom Sheet)**: Bấm nút `+` để mở `QuickAddBottomSheet` nhập nhanh tiêu đề, danh mục, ngày/giờ và ưu tiên, hoặc mở rộng sang màn hình chi tiết.
 - **Tự động cập nhật ngày (Auto-refresh Date)**: Tự động đồng bộ ngày hiện tại trong `onResume()` khi ứng dụng chuyển sang ngày mới.
 - **Đánh dấu hoàn thành tức thì**: Tích chọn checkbox để chuyển trạng thái công việc kèm hiệu ứng gạch ngang tiêu đề và huỷ/lập lịch lại thông báo nhắc nhở tương ứng.
 - **Tiến độ công việc con (Subtasks Progress)**: Thanh tiến trình (`ProgressBar`) cùng bộ đếm `x/y` hiển thị tỷ lệ hoàn thành các đầu việc con trực tiếp trên từng thẻ công việc.
@@ -49,12 +51,17 @@
   - Kiểm tra thay đổi chưa lưu (*Unsaved changes guard*) khi bấm nút đóng hoặc nút Back hệ thống, hiển thị hộp thoại xác nhận trước khi huỷ thay đổi.
   - Hộp thoại xác nhận (`AlertDialog`) trước khi xoá công việc.
 
-### 4. 🔔 Nhắc nhở cục bộ & Giao diện tối (Reminders & Dark Mode)
-- **Thông báo nhắc nhở cục bộ (Local Notification Reminders)**: Sử dụng `AlarmManager` và `TaskReminderReceiver` gửi thông báo trước giờ bắt đầu **15 phút** (kèm xin quyền `POST_NOTIFICATIONS` trên Android 13+); tự động huỷ thông báo khi công việc hoàn thành hoặc bị xoá.
+### 4. 📆 Sắp tới & Thống kê (Upcoming & Stats)
+- **Sắp tới & Tìm kiếm toàn cục (`UpcomingFragment`)**: Xem công việc trong 7 ngày tới, toàn bộ công việc sắp tới hoặc việc chưa hẹn giờ; hỗ trợ tìm kiếm toàn cục theo tiêu đề, ghi chú và `tags`.
+- **Thống kê tiến độ (`StatsFragment`)**: Tổng hợp số lượng công việc hoàn thành, đang chờ, quá hạn, tiến độ theo từng danh mục và biểu đồ 7 ngày gần nhất.
+
+### 5. 🔔 Nhắc nhở cục bộ, Giờ yên lặng & Giao diện tối (Reminders, Quiet Hours & Dark Mode)
+- **Thông báo nhắc nhở cục bộ & Hành động nhanh**: Sử dụng `AlarmManager` và `TaskReminderReceiver` gửi thông báo trước giờ bắt đầu (tuỳ chọn 0/5/15/30 phút, xin quyền `POST_NOTIFICATIONS` trên Android 13+), tích hợp nút **Hoàn thành (Done)** và **Báo lại (Snooze)** ngay trên thông báo; tự động huỷ khi hoàn thành hoặc bị xoá.
+- **Giờ yên lặng (Quiet Hours)**: Tuỳ chỉnh khung giờ không làm phiền trong `SettingsActivity`; các thông báo rơi vào khung giờ yên lặng được tự động dời sang thời điểm kết thúc Quiet Hours.
 - **Hỗ trợ Dark Mode (`values-night`)**: Giao diện tự động thích ứng sáng/tối theo hệ thống với `Theme.MaterialComponents.DayNight.NoActionBar` và bảng màu riêng trong `res/values-night/`.
 
-### 5. 💾 Lưu trữ dữ liệu Offline bền vững (SQLite v3 & JSON Backup)
-- Cơ sở dữ liệu cục bộ SQLite (`todo_app.db`, `DATABASE_VERSION = 3`) lưu trữ toàn bộ dữ liệu offline an toàn với khoá ngoại `ON DELETE CASCADE`, hỗ trợ các trường `priority`, `notes`, `repeat_rule`, `next_occurrence_id` và tự động bổ sung cột qua `ensureTaskColumns()`, điều phối qua `AppExecutors`.
+### 6. 💾 Lưu trữ dữ liệu Offline bền vững (SQLite v3 & JSON Backup)
+- Cơ sở dữ liệu cục bộ SQLite (`todo_app.db`, `DATABASE_VERSION = 3`) lưu trữ toàn bộ dữ liệu offline an toàn với khoá ngoại `ON DELETE CASCADE`, hỗ trợ các trường `priority`, `notes`, `repeat_rule`, `next_occurrence_id`, `tags`, `is_archived` và tự động bổ sung cột qua `ensureTaskColumns()`, điều phối qua `AppExecutors`.
 - Tự động khởi tạo 28 công việc mẫu khi lần đầu mở ứng dụng.
 
 ---
@@ -88,7 +95,7 @@
 - **Ngôn ngữ**: Java 11
 - **Nền tảng**: Android SDK (Min SDK: 24 `Android 7.0`, Target SDK: 36, Compile SDK: 36)
 - **Kiến trúc phần mềm**: MVC (Model - View - Controller / Helper pattern) kết hợp `AppExecutors` xử lý bất đồng bộ
-  - `TodoApplication.java` (khởi tạo theme lưu sẵn qua `AppPreferences`), `model` (`Task`, `Subtask`, `Category`, `Priority`, `RepeatRule`), `ui` (`MainActivity`, `TodayFragment`, `CalendarFragment`, `TaskDetailActivity`, `SettingsActivity`), `adapter` (`TaskAdapter`, `TimelineAdapter`, `WeekDayAdapter`), `database` (`DatabaseHelper` Singleton v3), `receiver` (`TaskReminderReceiver`, `BootReceiver`), và `util` (`AppExecutors`, `AppPreferences`, `DateUtils`, `ReminderScheduler`, `TaskBackupManager`, `UiUtils`).
+  - `TodoApplication.java` (khởi tạo theme lưu sẵn qua `AppPreferences`), `model` (`Task`, `Subtask`, `Category`, `Priority`, `RepeatRule`), `ui` (`MainActivity`, `TodayFragment`, `UpcomingFragment`, `CalendarFragment`, `StatsFragment`, `QuickAddBottomSheet`, `TaskDetailActivity`, `SettingsActivity`), `adapter` (`TaskAdapter`, `TimelineAdapter`, `WeekDayAdapter`), `database` (`DatabaseHelper` Singleton v3), `receiver` (`TaskReminderReceiver`, `BootReceiver`), và `util` (`AppExecutors`, `AppPreferences`, `DateUtils`, `ReminderScheduler`, `TaskBackupManager`, `UiUtils`).
   - Hỗ trợ xuất/nhập bản sao lưu JSON (hỗ trợ gộp hoặc ghi đè) qua `TaskBackupManager` trong `SettingsActivity` và khôi phục lịch nhắc sau khởi động lại qua `BootReceiver`.
 - **Thư viện UI & Hỗ trợ**:
   - `androidx.appcompat:appcompat:1.8.0`
@@ -123,11 +130,14 @@ BTL_android/
 │   │   │   │   │   ├── BootReceiver.java         # Khôi phục lịch nhắc sau BOOT_COMPLETED / MY_PACKAGE_REPLACED
 │   │   │   │   │   └── TaskReminderReceiver.java # BroadcastReceiver nhận báo thức & tạo Notification
 │   │   │   │   ├── ui/
-│   │   │   │   │   ├── MainActivity.java         # Điều hướng BottomNav, khôi phục Fragment, FAB (+), EXTRA_INITIAL_DATE
-│   │   │   │   │   ├── TodayFragment.java        # Tab hôm nay: thống kê, lọc, tìm kiếm, vuốt xoá + Undo
 │   │   │   │   │   ├── CalendarFragment.java     # Tab lịch: DatePicker, 14-day strip, timeline 24h, việc chưa hẹn giờ
-│   │   │   │   │   ├── TaskDetailActivity.java   # Thêm mới/chỉnh sửa task, subtasks, nhắc nhở & cảnh báo chưa lưu
-│   │   │   │   │   └── SettingsActivity.java     # Cài đặt theme, thời gian nhắc sớm & xuất/nhập JSON
+│   │   │   │   │   ├── MainActivity.java         # Điều hướng BottomNav, khôi phục Fragment, QuickAdd FAB (+), EXTRA_INITIAL_DATE
+│   │   │   │   │   ├── QuickAddBottomSheet.java  # BottomSheet thêm nhanh công việc mới
+│   │   │   │   │   ├── SettingsActivity.java     # Cài đặt theme, nhắc sớm, Quiet Hours & xuất/nhập JSON
+│   │   │   │   │   ├── StatsFragment.java        # Tab thống kê tổng quan, danh mục & biểu đồ 7 ngày
+│   │   │   │   │   ├── TaskDetailActivity.java   # Thêm mới/chỉnh sửa task, subtasks, tags, archive & cảnh báo chưa lưu
+│   │   │   │   │   ├── TodayFragment.java        # Tab hôm nay: thống kê, lọc/sắp xếp, overdue, archive, vuốt xoá + Undo
+│   │   │   │   │   └── UpcomingFragment.java     # Tab sắp tới: lọc 7 ngày/tất cả/chưa hẹn giờ & tìm kiếm toàn cục
 │   │   │   │   └── util/
 │   │   │   │       ├── AppExecutors.java         # Điều phối SingleThreadExecutor (diskIO) & MainThread Handler
 │   │   │   │       ├── AppPreferences.java       # Lưu trữ tuỳ chọn theme, lead time & trạng thái seed
@@ -146,9 +156,10 @@ BTL_android/
 │   │   ├── test/java/com/hiennd325/btl_android/
 │   │   │   ├── DateUtilsUnitTest.java            # 7 JVM unit tests cho DateUtils
 │   │   │   ├── ExampleUnitTest.java              # 3 JVM unit tests cho Task, Subtask, Category
-│   │   │   └── FunctionalityUnitTest.java        # 7 JVM unit tests cho logic 24h timeline & ReminderScheduler
+│   │   │   ├── FunctionalityUnitTest.java        # 7 JVM unit tests cho logic 24h timeline & ReminderScheduler
+│   │   │   └── OfflineFeaturesTest.java          # 14 JVM unit tests cho Priority, RepeatRule, Tags, Quiet Hours & DateUtils
 │   │   └── androidTest/java/com/hiennd325/btl_android/
-│   │       ├── DatabaseHelperInstrumentedTest.java # 8 instrumented tests CRUD/Search/Cascade/Seed SQLite
+│   │       ├── DatabaseHelperInstrumentedTest.java # 21 instrumented tests CRUD/Search/Archive/Upcoming/Stats/Backup/Boot
 │   │       └── ExampleInstrumentedTest.java      # Kiểm tra package context trên Android Runtime
 │   └── build.gradle.kts
 ├── gradle/
@@ -180,6 +191,8 @@ erDiagram
         TEXT notes "Ghi chú chi tiết"
         TEXT repeat_rule "NONE | DAILY | WEEKLY | MONTHLY"
         INTEGER next_occurrence_id "ID bản ghi lặp kế tiếp (0 nếu chưa có)"
+        TEXT tags "Danh sách nhãn (phân tách bằng dấu phẩy)"
+        INTEGER is_archived "0: Hoạt động, 1: Đã lưu trữ"
     }
     SUBTASKS {
         INTEGER id PK "AUTOINCREMENT"
@@ -194,13 +207,13 @@ erDiagram
 ## 🧪 Kiểm thử tự động
 
 Dự án bao gồm bộ kiểm thử đơn vị JVM và kiểm thử thiết bị Android:
-- **JVM Unit Tests (27 ca kiểm thử)**:
+- **JVM Unit Tests (31 ca kiểm thử)**:
   - `ExampleUnitTest` (3 test): Kiểm tra `Task`, `Subtask`, `Category.fromString()` và metadata màu sắc/icon.
   - `FunctionalityUnitTest` (7 test): Kiểm tra giá trị mặc định, chuẩn hoá `durationHours`, edge cases `hasSubtasks()`, trạng thái subtask, nhóm sự kiện timeline 24h (`0..23`), guard clauses của `ReminderScheduler`, và định dạng ngày.
   - `DateUtilsUnitTest` (7 test): Kiểm tra `formatDbDate`, `parseDbDate` (kể cả chuỗi rỗng/lỗi), `formatHeaderDate`, `formatDisplayDate`, `formatDayName`, `formatDayNumber`.
-  - `OfflineFeaturesTest` (10 test): Kiểm tra `Priority.fromLevel`/`fromString`, `RepeatRule.fromString` (kể cả `Locale.ROOT`), `DateUtils.getNextRepeatDate`, `AppPreferences.normalizeLeadMinutes`, `ReminderScheduler` null guards và `DateUtils.parseDbDate` biên/không hợp lệ.
-- **Android Instrumented Tests (9 ca kiểm thử)**:
-  - `DatabaseHelperInstrumentedTest` (8 test): Kiểm tra `insertTask`, `updateTask` (thay thế subtasks), `deleteTask` (`ON DELETE CASCADE`), `getTasks` (lọc theo ngày, danh mục và tìm kiếm không phân biệt hoa thường), `getScheduledTasksForDate`, `getCategoryCounts`, toggle trạng thái hoàn thành, và `seedSampleDataIfEmpty` (28 bản ghi, idempotent).
+  - `OfflineFeaturesTest` (14 test): Kiểm tra `Priority.fromLevel`/`fromString`, `RepeatRule.fromString` (kể cả `Locale.ROOT`), `DateUtils.getNextRepeatDate`, `DatabaseHelper.parseTags`/`serializeTags`, `AppPreferences.normalizeLeadMinutes`/`normalizeQuietMinutes`, `ReminderScheduler` null guards (`rescheduleAllReminders`, `cancelReminders`, `adjustForQuietHours`) và `DateUtils.parseDbDate` biên/không hợp lệ.
+- **Android Instrumented Tests (22 ca kiểm thử)**:
+  - `DatabaseHelperInstrumentedTest` (21 test): Kiểm tra CRUD, `ON DELETE CASCADE`, `getTasks` (lọc ngày, danh mục, ưu tiên, tìm kiếm Unicode/wildcard), `getScheduledTasksForDate`, `getCategoryCounts`, toggle trạng thái, `seedSampleDataIfEmpty`, `createNextOccurrenceIfRecurring`, `getOverdueTasks` & reschedule, `setTaskArchived`/`getArchivedTasks`, `getUpcomingOrSearchTasks`, `getStatsSummary`, `TaskBackupManager` (round-trip & sanitize JSON), `AppPreferences` và `BootReceiver`.
   - `ExampleInstrumentedTest` (1 test): Kiểm tra `targetContext.getPackageName()`.
 
 Chạy kiểm thử qua dòng lệnh:

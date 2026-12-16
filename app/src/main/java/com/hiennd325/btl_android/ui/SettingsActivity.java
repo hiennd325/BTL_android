@@ -101,10 +101,10 @@ public class SettingsActivity extends AppCompatActivity {
             timesLayout.setAlpha(enabled ? 1.0f : 0.5f);
         }
         if (btnStart != null) {
-            btnStart.setText(getString(R.string.quiet_start_label) + ": " + formatMinutesOfDay(startMins));
+            btnStart.setText(getString(R.string.quiet_time_format, getString(R.string.quiet_start_label), formatMinutesOfDay(startMins)));
         }
         if (btnEnd != null) {
-            btnEnd.setText(getString(R.string.quiet_end_label) + ": " + formatMinutesOfDay(endMins));
+            btnEnd.setText(getString(R.string.quiet_time_format, getString(R.string.quiet_end_label), formatMinutesOfDay(endMins)));
         }
     }
 

@@ -1,28 +1,49 @@
 package com.hiennd325.btl_android.ui;
 
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Bundle;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.hiennd325.btl_android.R;
 
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements QuickAddBottomSheet.OnTaskSavedListener {
 
     private static final String TAG_TODAY = "TODAY";
+    private static final String TAG_UPCOMING = "UPCOMING";
     private static final String TAG_CALENDAR = "CALENDAR";
+    private static final String TAG_STATS = "STATS";
     private static final String KEY_ACTIVE_TAG = "ACTIVE_TAG";
+    private static final String ACTION_TASK_STATE_CHANGED = "com.hiennd325.btl_android.action.TASK_STATE_CHANGED";
 
     private BottomNavigationView bottomNavigation;
     private View fabAddTask;
 
     private TodayFragment todayFragment;
+    private UpcomingFragment upcomingFragment;
     private CalendarFragment calendarFragment;
+    private StatsFragment statsFragment;
     private Fragment activeFragment;
+    private boolean taskStateReceiverRegistered;
+
+    private final BroadcastReceiver taskStateReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent != null && ACTION_TASK_STATE_CHANGED.equals(intent.getAction()) && activeFragment != null) {
+                refreshFragment(activeFragment);
+            }
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,88 +53,136 @@ public class MainActivity extends AppCompatActivity {
         bottomNavigation = findViewById(R.id.bottom_navigation);
         fabAddTask = findViewById(R.id.fab_add_task);
 
+        FragmentManager fm = getSupportFragmentManager();
         String activeTag = TAG_TODAY;
         if (savedInstanceState != null) {
             activeTag = savedInstanceState.getString(KEY_ACTIVE_TAG, TAG_TODAY);
-            todayFragment = (TodayFragment) getSupportFragmentManager().findFragmentByTag(TAG_TODAY);
-            calendarFragment = (CalendarFragment) getSupportFragmentManager().findFragmentByTag(TAG_CALENDAR);
+            todayFragment = (TodayFragment) fm.findFragmentByTag(TAG_TODAY);
+            upcomingFragment = (UpcomingFragment) fm.findFragmentByTag(TAG_UPCOMING);
+            calendarFragment = (CalendarFragment) fm.findFragmentByTag(TAG_CALENDAR);
+            statsFragment = (StatsFragment) fm.findFragmentByTag(TAG_STATS);
         }
 
-        if (todayFragment == null && calendarFragment == null) {
+        FragmentTransaction tx = fm.beginTransaction();
+        if (todayFragment == null) {
             todayFragment = new TodayFragment();
-            calendarFragment = new CalendarFragment();
-            activeFragment = todayFragment;
-
-            // Add both fragments and hide calendar initially
-            getSupportFragmentManager().beginTransaction()
-                    .add(R.id.fragment_container, calendarFragment, TAG_CALENDAR)
-                    .hide(calendarFragment)
-                    .add(R.id.fragment_container, todayFragment, TAG_TODAY)
-                    .commit();
-        } else {
-            if (todayFragment == null) {
-                todayFragment = new TodayFragment();
-                getSupportFragmentManager().beginTransaction()
-                        .add(R.id.fragment_container, todayFragment, TAG_TODAY)
-                        .commit();
-            }
-            if (calendarFragment == null) {
-                calendarFragment = new CalendarFragment();
-                getSupportFragmentManager().beginTransaction()
-                        .add(R.id.fragment_container, calendarFragment, TAG_CALENDAR)
-                        .commit();
-            }
-            activeFragment = TAG_CALENDAR.equals(activeTag) ? calendarFragment : todayFragment;
-            Fragment inactiveFragment = (activeFragment == calendarFragment) ? todayFragment : calendarFragment;
-            getSupportFragmentManager().beginTransaction()
-                    .hide(inactiveFragment)
-                    .show(activeFragment)
-                    .commit();
-            bottomNavigation.setSelectedItemId(activeFragment == calendarFragment ? R.id.nav_calendar : R.id.nav_today);
+            tx.add(R.id.fragment_container, todayFragment, TAG_TODAY);
         }
+        if (upcomingFragment == null) {
+            upcomingFragment = new UpcomingFragment();
+            tx.add(R.id.fragment_container, upcomingFragment, TAG_UPCOMING);
+        }
+        if (calendarFragment == null) {
+            calendarFragment = new CalendarFragment();
+            tx.add(R.id.fragment_container, calendarFragment, TAG_CALENDAR);
+        }
+        if (statsFragment == null) {
+            statsFragment = new StatsFragment();
+            tx.add(R.id.fragment_container, statsFragment, TAG_STATS);
+        }
+
+        activeFragment = resolveFragmentByTag(activeTag);
+        for (Fragment f : new Fragment[]{todayFragment, upcomingFragment, calendarFragment, statsFragment}) {
+            if (f == activeFragment) tx.show(f);
+            else tx.hide(f);
+        }
+        tx.commit();
+
+        bottomNavigation.setSelectedItemId(resolveNavId(activeFragment));
+        updateFabVisibility();
 
         bottomNavigation.setOnItemSelectedListener(item -> {
             int itemId = item.getItemId();
-            if (itemId == R.id.nav_today) {
-                if (activeFragment != todayFragment) {
-                    getSupportFragmentManager().beginTransaction()
-                            .hide(activeFragment)
-                            .show(todayFragment)
-                            .commit();
-                    activeFragment = todayFragment;
-                    todayFragment.loadData();
-                }
-                return true;
-            } else if (itemId == R.id.nav_calendar) {
-                if (activeFragment != calendarFragment) {
-                    getSupportFragmentManager().beginTransaction()
-                            .hide(activeFragment)
-                            .show(calendarFragment)
-                            .commit();
-                    activeFragment = calendarFragment;
-                    calendarFragment.loadTimeline();
-                }
-                return true;
+            Fragment target = null;
+            if (itemId == R.id.nav_today) target = todayFragment;
+            else if (itemId == R.id.nav_upcoming) target = upcomingFragment;
+            else if (itemId == R.id.nav_calendar) target = calendarFragment;
+            else if (itemId == R.id.nav_stats) target = statsFragment;
+
+            if (target == null) return false;
+            if (activeFragment != target) {
+                fm.beginTransaction()
+                        .hide(activeFragment)
+                        .show(target)
+                        .commit();
+                activeFragment = target;
+                refreshFragment(target);
+                updateFabVisibility();
             }
-            return false;
+            return true;
         });
 
-        // FAB (+) opens Add Task
         fabAddTask.setOnClickListener(v -> {
-            Intent intent = new Intent(MainActivity.this, TaskDetailActivity.class);
-            if (activeFragment == calendarFragment && calendarFragment != null) {
-                String selectedDate = calendarFragment.getSelectedDate();
-                if (selectedDate != null) {
-                    intent.putExtra(TaskDetailActivity.EXTRA_INITIAL_DATE, selectedDate);
-                }
-            }
-            startActivity(intent);
+            String initialDate = (activeFragment == calendarFragment && calendarFragment != null)
+                    ? calendarFragment.getSelectedDate()
+                    : null;
+            QuickAddBottomSheet.newInstance(initialDate)
+                    .show(getSupportFragmentManager(), "QuickAddBottomSheet");
         });
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (!taskStateReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                    this,
+                    taskStateReceiver,
+                    new IntentFilter(ACTION_TASK_STATE_CHANGED),
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+            );
+            taskStateReceiverRegistered = true;
+        }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (taskStateReceiverRegistered) {
+            unregisterReceiver(taskStateReceiver);
+            taskStateReceiverRegistered = false;
+        }
+    }
+
+    private Fragment resolveFragmentByTag(String tag) {
+        if (TAG_UPCOMING.equals(tag)) return upcomingFragment;
+        if (TAG_CALENDAR.equals(tag)) return calendarFragment;
+        if (TAG_STATS.equals(tag)) return statsFragment;
+        return todayFragment;
+    }
+
+    private int resolveNavId(Fragment f) {
+        if (f == upcomingFragment) return R.id.nav_upcoming;
+        if (f == calendarFragment) return R.id.nav_calendar;
+        if (f == statsFragment) return R.id.nav_stats;
+        return R.id.nav_today;
+    }
+
+    private void refreshFragment(Fragment target) {
+        if (target == todayFragment) todayFragment.loadData();
+        else if (target == upcomingFragment) upcomingFragment.loadData();
+        else if (target == calendarFragment) calendarFragment.loadTimeline();
+        else if (target == statsFragment) statsFragment.loadStats();
+    }
+
+    private void updateFabVisibility() {
+        fabAddTask.setVisibility(activeFragment == statsFragment ? View.GONE : View.VISIBLE);
+    }
+
+    @Override
+    public void onTaskSaved() {
+        if (activeFragment != null) {
+            refreshFragment(activeFragment);
+        }
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString(KEY_ACTIVE_TAG, activeFragment == calendarFragment ? TAG_CALENDAR : TAG_TODAY);
+        String tag = TAG_TODAY;
+        if (activeFragment == upcomingFragment) tag = TAG_UPCOMING;
+        else if (activeFragment == calendarFragment) tag = TAG_CALENDAR;
+        else if (activeFragment == statsFragment) tag = TAG_STATS;
+        outState.putString(KEY_ACTIVE_TAG, tag);
     }
 }

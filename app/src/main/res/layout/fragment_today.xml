@@ -94,7 +94,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:layout_marginBottom="12dp">
+        android:layout_marginBottom="8dp">
 
         <!-- Row 1: Health & Work -->
         <LinearLayout
@@ -102,14 +102,14 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:baselineAligned="false"
-            android:layout_marginBottom="10dp">
+            android:layout_marginBottom="8dp">
 
             <!-- Card 1: Health -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/card_health"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="88dp"
+                android:minHeight="64dp"
                 android:layout_weight="1"
                 android:layout_marginEnd="5dp"
                 app:cardCornerRadius="16dp"
@@ -124,7 +124,7 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical"
                     android:gravity="center_vertical"
-                    android:padding="14dp"
+                    android:padding="10dp"
                     tools:ignore="UseCompoundDrawables">
 
                     <ImageView
@@ -138,7 +138,7 @@
                         android:id="@+id/tv_cat_health_count"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="6dp"
                         tools:text="6 Health"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -151,7 +151,7 @@
                 android:id="@+id/card_work"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="88dp"
+                android:minHeight="64dp"
                 android:layout_weight="1"
                 android:layout_marginStart="5dp"
                 app:cardCornerRadius="16dp"
@@ -166,7 +166,7 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical"
                     android:gravity="center_vertical"
-                    android:padding="14dp"
+                    android:padding="10dp"
                     tools:ignore="UseCompoundDrawables">
 
                     <ImageView
@@ -180,7 +180,7 @@
                         android:id="@+id/tv_cat_work_count"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="6dp"
                         tools:text="5 Work"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -201,7 +201,7 @@
                 android:id="@+id/card_mental"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="88dp"
+                android:minHeight="64dp"
                 android:layout_weight="1"
                 android:layout_marginEnd="5dp"
                 app:cardCornerRadius="16dp"
@@ -216,7 +216,7 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical"
                     android:gravity="center_vertical"
-                    android:padding="14dp"
+                    android:padding="10dp"
                     tools:ignore="UseCompoundDrawables">
 
                     <ImageView
@@ -230,7 +230,7 @@
                         android:id="@+id/tv_cat_mental_count"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="6dp"
                         tools:text="4 Mental Health"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -243,7 +243,7 @@
                 android:id="@+id/card_others"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="88dp"
+                android:minHeight="64dp"
                 android:layout_weight="1"
                 android:layout_marginStart="5dp"
                 app:cardCornerRadius="16dp"
@@ -258,7 +258,7 @@
                     android:layout_height="match_parent"
                     android:orientation="vertical"
                     android:gravity="center_vertical"
-                    android:padding="14dp"
+                    android:padding="10dp"
                     tools:ignore="UseCompoundDrawables">
 
                     <ImageView
@@ -272,7 +272,7 @@
                         android:id="@+id/tv_cat_others_count"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="6dp"
                         tools:text="13 Others"
                         android:textSize="15sp"
                         android:textStyle="bold"
@@ -441,6 +441,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="24dp"
+            android:drawablePadding="8dp"
+            app:drawableTopCompat="@drawable/ic_today"
+            app:drawableTint="@color/text_light_gray"
             android:text="@string/no_tasks_found"
             android:textColor="@color/text_gray"
             android:textSize="15sp"

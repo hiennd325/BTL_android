@@ -17,7 +17,6 @@
     <color name="snackbar_action_text">#8AB4FF</color>
     <color name="chip_neutral_checked_bg">#1A2C2A29</color>
     <color name="white">#FFFFFFFF</color>
-    <color name="black">#FF000000</color>
 
     <!-- Category: Health -->
     <color name="cat_health_bg">#EAF2FF</color>

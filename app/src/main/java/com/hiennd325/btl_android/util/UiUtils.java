@@ -12,6 +12,9 @@ import androidx.core.content.ContextCompat;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.snackbar.Snackbar;
 import com.hiennd325.btl_android.R;
+import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.Priority;
+import com.hiennd325.btl_android.model.RepeatRule;
 
 public final class UiUtils {
 
@@ -39,6 +42,62 @@ public final class UiUtils {
     public static String formatTaskTimeBadge(Context context, int startHour, int durationHours) {
         int hours = Math.max(durationHours, 1);
         return context.getString(R.string.task_time_badge_format, startHour, hours);
+    }
+
+    public static String getCategoryDisplayName(Context context, Category category) {
+        if (category == null) category = Category.OTHERS;
+        switch (category) {
+            case HEALTH:
+                return context.getString(R.string.cat_health);
+            case WORK:
+                return context.getString(R.string.cat_work);
+            case MENTAL_HEALTH:
+                return context.getString(R.string.cat_mental);
+            default:
+                return context.getString(R.string.cat_others);
+        }
+    }
+
+    public static String getCategoryBadgeText(Context context, Category category) {
+        if (category == null) category = Category.OTHERS;
+        switch (category) {
+            case HEALTH:
+                return context.getString(R.string.cat_health_badge);
+            case WORK:
+                return context.getString(R.string.cat_work_badge);
+            case MENTAL_HEALTH:
+                return context.getString(R.string.cat_mental_badge);
+            default:
+                return context.getString(R.string.cat_others_badge);
+        }
+    }
+
+    public static String getPriorityLabel(Context context, Priority priority) {
+        if (priority == null) priority = Priority.NONE;
+        switch (priority) {
+            case HIGH:
+                return context.getString(R.string.priority_high);
+            case MEDIUM:
+                return context.getString(R.string.priority_medium);
+            case LOW:
+                return context.getString(R.string.priority_low);
+            default:
+                return context.getString(R.string.priority_none);
+        }
+    }
+
+    public static String getRepeatLabel(Context context, RepeatRule repeatRule) {
+        if (repeatRule == null) repeatRule = RepeatRule.NONE;
+        switch (repeatRule) {
+            case DAILY:
+                return context.getString(R.string.repeat_daily);
+            case WEEKLY:
+                return context.getString(R.string.repeat_weekly);
+            case MONTHLY:
+                return context.getString(R.string.repeat_monthly);
+            default:
+                return context.getString(R.string.repeat_none);
+        }
     }
 
     public static void applyBadgePillBackground(View view, int bgColor) {

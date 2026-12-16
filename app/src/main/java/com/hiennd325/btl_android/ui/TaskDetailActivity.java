@@ -52,6 +52,9 @@ public class TaskDetailActivity extends AppCompatActivity {
 
     public static final String EXTRA_TASK_ID = "TASK_ID";
     public static final String EXTRA_INITIAL_DATE = "INITIAL_DATE";
+    public static final String EXTRA_INITIAL_TITLE = "INITIAL_TITLE";
+    public static final String EXTRA_INITIAL_CATEGORY = "INITIAL_CATEGORY";
+    public static final String EXTRA_INITIAL_PRIORITY = "INITIAL_PRIORITY";
 
     private static final String STATE_SELECTED_DATE = "state_selected_date";
     private static final String STATE_INITIAL_FINGERPRINT = "state_initial_fingerprint";
@@ -60,6 +63,8 @@ public class TaskDetailActivity extends AppCompatActivity {
     private static final String STATE_SUBTASK_COMPLETED = "state_subtask_completed";
     private static final String STATE_SUBTASK_IDS = "state_subtask_ids";
     private static final String STATE_TASK_COMPLETED = "state_task_completed";
+    private static final String STATE_TASK_ARCHIVED = "state_task_archived";
+    private static final String STATE_TASK_LOADED = "state_task_loaded";
 
     private static final int[] HOUR_VALUES = {
             -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
@@ -110,7 +115,16 @@ public class TaskDetailActivity extends AppCompatActivity {
             loadExistingTask(taskId);
         } else {
             btnDeleteTask.setVisibility(View.GONE);
-            chipHealth.setChecked(true);
+            String initialTitle = getIntent().getStringExtra(EXTRA_INITIAL_TITLE);
+            if (!TextUtils.isEmpty(initialTitle)) {
+                etTaskTitle.setText(initialTitle);
+                etTaskTitle.setSelection(initialTitle.length());
+            }
+            String initialCategory = getIntent().getStringExtra(EXTRA_INITIAL_CATEGORY);
+            selectCategoryChip(initialCategory != null ? Category.fromString(initialCategory) : Category.HEALTH);
+            Priority initialPriority = Priority.fromLevel(
+                    getIntent().getIntExtra(EXTRA_INITIAL_PRIORITY, Priority.NONE.getLevel()));
+            selectPriorityChip(initialPriority);
             initialFingerprint = formFingerprint();
         }
     }
@@ -121,8 +135,10 @@ public class TaskDetailActivity extends AppCompatActivity {
         outState.putString(STATE_SELECTED_DATE, selectedDate);
         outState.putString(STATE_INITIAL_FINGERPRINT, initialFingerprint);
         outState.putBoolean(STATE_PERMISSION_PROMPT_SHOWN, permissionPromptShown);
+        outState.putBoolean(STATE_TASK_LOADED, currentTask != null);
         if (currentTask != null) {
             outState.putBoolean(STATE_TASK_COMPLETED, currentTask.isCompleted());
+            outState.putBoolean(STATE_TASK_ARCHIVED, currentTask.isArchived());
         }
         int count = currentSubtasks.size();
         ArrayList<String> titles = new ArrayList<>(count);
@@ -148,12 +164,19 @@ public class TaskDetailActivity extends AppCompatActivity {
         initialFingerprint = state.getString(STATE_INITIAL_FINGERPRINT);
         permissionPromptShown = state.getBoolean(STATE_PERMISSION_PROMPT_SHOWN, false);
         if (taskId != -1) {
+            if (!state.getBoolean(STATE_TASK_LOADED, false)) {
+                loadExistingTask(taskId);
+                return;
+            }
             btnDeleteTask.setVisibility(View.VISIBLE);
             currentTask = new Task(taskId, "", Category.OTHERS, selectedDate, -1, 1,
                     state.getBoolean(STATE_TASK_COMPLETED, false));
+            currentTask.setArchived(state.getBoolean(STATE_TASK_ARCHIVED, false));
+            updateArchiveButton(currentTask.isArchived());
         } else {
             btnDeleteTask.setVisibility(View.GONE);
         }
+        updateDurationState(getSelectedStartHour() >= 0);
         currentSubtasks.clear();
         ArrayList<String> titles = state.getStringArrayList(STATE_SUBTASK_TITLES);
         boolean[] completed = state.getBooleanArray(STATE_SUBTASK_COMPLETED);
@@ -224,7 +247,8 @@ public class TaskDetailActivity extends AppCompatActivity {
         if (d != null) cal.setTime(d);
         new DatePickerDialog(this, (v, y, m, day) -> {
             Calendar sel = Calendar.getInstance();
-            sel.set(y, m, day);
+            sel.set(y, m, day, 0, 0, 0);
+            sel.set(Calendar.MILLISECOND, 0);
             selectedDate = DateUtils.formatDbDate(sel.getTime());
             updateDateDisplay();
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show();
@@ -303,13 +327,8 @@ public class TaskDetailActivity extends AppCompatActivity {
                     updateDateDisplay();
                 }
 
-                (currentTask.getCategory() == Category.HEALTH ? chipHealth
-                        : currentTask.getCategory() == Category.WORK ? chipWork
-                        : currentTask.getCategory() == Category.MENTAL_HEALTH ? chipMental : chipOthers).setChecked(true);
-
-                (currentTask.getPriority() == Priority.LOW ? chipPriorityLow
-                        : currentTask.getPriority() == Priority.MEDIUM ? chipPriorityMedium
-                        : currentTask.getPriority() == Priority.HIGH ? chipPriorityHigh : chipPriorityNone).setChecked(true);
+                selectCategoryChip(currentTask.getCategory());
+                selectPriorityChip(currentTask.getPriority());
 
                 (currentTask.getRepeatRule() == RepeatRule.DAILY ? chipRepeatDaily
                         : currentTask.getRepeatRule() == RepeatRule.WEEKLY ? chipRepeatWeekly
@@ -477,12 +496,24 @@ public class TaskDetailActivity extends AppCompatActivity {
         });
     }
 
+    private void selectCategoryChip(Category category) {
+        (category == Category.HEALTH ? chipHealth
+                : category == Category.WORK ? chipWork
+                : category == Category.MENTAL_HEALTH ? chipMental : chipOthers).setChecked(true);
+    }
+
+    private void selectPriorityChip(Priority priority) {
+        (priority == Priority.LOW ? chipPriorityLow
+                : priority == Priority.MEDIUM ? chipPriorityMedium
+                : priority == Priority.HIGH ? chipPriorityHigh : chipPriorityNone).setChecked(true);
+    }
+
     private Category getSelectedCategory() {
         int id = chipGroupCategory.getCheckedChipId();
-        if (id == R.id.chip_health) return Category.HEALTH;
         if (id == R.id.chip_work) return Category.WORK;
         if (id == R.id.chip_mental) return Category.MENTAL_HEALTH;
-        return Category.OTHERS;
+        if (id == R.id.chip_others) return Category.OTHERS;
+        return Category.HEALTH;
     }
 
     private Priority getSelectedPriority() {

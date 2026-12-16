@@ -100,6 +100,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/cat_health"
+                    android:checked="true"
                     android:textColor="@color/chip_neutral_text"
                     app:chipBackgroundColor="@color/chip_neutral_bg"
                     app:chipStrokeColor="@color/chip_neutral_stroke"

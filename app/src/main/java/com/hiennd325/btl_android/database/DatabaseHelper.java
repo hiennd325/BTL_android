@@ -15,7 +15,9 @@ import com.hiennd325.btl_android.util.DateUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -414,9 +416,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public List<Task> getScheduledTasksForDate(String date) {
+        if (date == null || date.trim().isEmpty()) return new ArrayList<>();
         return queryTasks("SELECT * FROM " + TABLE_TASKS + " WHERE " + COL_TASK_ARCHIVED + " = 0 AND " + COL_TASK_DATE
                 + " = ? AND " + COL_TASK_START_HOUR + " >= 0 ORDER BY " + COL_TASK_START_HOUR + " ASC",
-                new String[]{date}, null, false);
+                new String[]{date.trim()}, null, false);
     }
 
     public List<Task> getUnfinishedScheduledTasks(String fromDate) {
@@ -429,6 +432,118 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
         sql.append(" ORDER BY " + COL_TASK_DATE + " ASC, " + COL_TASK_START_HOUR + " ASC");
         return queryTasks(sql.toString(), args.toArray(new String[0]), null, false);
+    }
+
+    public List<Task> getUpcomingOrSearchTasks(String todayDate, String maxDateOrNull,
+                                               boolean unscheduledOnly, String searchQuery) {
+        String normalizedSearch = normalizeSearch(searchQuery);
+        StringBuilder sql = new StringBuilder("SELECT * FROM " + TABLE_TASKS
+                + " WHERE " + COL_TASK_ARCHIVED + " = 0");
+        List<String> args = new ArrayList<>();
+
+        if (normalizedSearch == null) {
+            if (todayDate != null && !todayDate.trim().isEmpty()) {
+                sql.append(" AND " + COL_TASK_DATE + " IS NOT NULL AND " + COL_TASK_DATE + " != '' AND " + COL_TASK_DATE + " >= ?");
+                args.add(todayDate.trim());
+            }
+            if (maxDateOrNull != null && !maxDateOrNull.trim().isEmpty()) {
+                sql.append(" AND " + COL_TASK_DATE + " <= ?");
+                args.add(maxDateOrNull.trim());
+            }
+        }
+        if (unscheduledOnly) {
+            sql.append(" AND " + COL_TASK_START_HOUR + " < 0");
+        }
+        sql.append(" ORDER BY " + COL_TASK_DATE + " ASC, " + COL_TASK_START_HOUR + " ASC, "
+                + COL_TASK_PRIORITY + " DESC, " + COL_TASK_ID + " DESC");
+        return queryTasks(sql.toString(), args.toArray(new String[0]), normalizedSearch, true);
+    }
+
+    public static class StatsSummary {
+        public final int total;
+        public final int completed;
+        public final int pending;
+        public final int overdue;
+        public final int[] categoryTotal;
+        public final int[] categoryDone;
+        public final String[] dayLabels;
+        public final int[] dayTotal;
+        public final int[] dayDone;
+
+        public StatsSummary(int total, int completed, int pending, int overdue,
+                            int[] categoryTotal, int[] categoryDone,
+                            String[] dayLabels, int[] dayTotal, int[] dayDone) {
+            this.total = total;
+            this.completed = completed;
+            this.pending = pending;
+            this.overdue = overdue;
+            this.categoryTotal = categoryTotal;
+            this.categoryDone = categoryDone;
+            this.dayLabels = dayLabels;
+            this.dayTotal = dayTotal;
+            this.dayDone = dayDone;
+        }
+    }
+
+    public StatsSummary getStatsSummary(String todayDate) {
+        int catCount = Category.values().length;
+        int[] categoryTotal = new int[catCount];
+        int[] categoryDone = new int[catCount];
+        String[] dayLabels = new String[7];
+        int[] dayTotal = new int[7];
+        int[] dayDone = new int[7];
+
+        Date anchor = DateUtils.parseDbDate(todayDate);
+        if (anchor == null) anchor = new Date();
+        String normalizedToday = DateUtils.formatDbDate(anchor);
+
+        Calendar cal = Calendar.getInstance();
+        cal.setTime(anchor);
+        cal.add(Calendar.DAY_OF_MONTH, -6);
+        Map<String, Integer> dayIndexMap = new HashMap<>();
+        for (int i = 0; i < 7; i++) {
+            Date d = cal.getTime();
+            dayIndexMap.put(DateUtils.formatDbDate(d), i);
+            dayLabels[i] = DateUtils.formatDayName(d);
+            cal.add(Calendar.DAY_OF_MONTH, 1);
+        }
+
+        int total = 0;
+        int completed = 0;
+        int overdue = 0;
+
+        String sql = "SELECT " + COL_TASK_CATEGORY + ", " + COL_TASK_DATE + ", " + COL_TASK_COMPLETED
+                + " FROM " + TABLE_TASKS + " WHERE " + COL_TASK_ARCHIVED + " = 0";
+        try (Cursor c = getReadableDatabase().rawQuery(sql, null)) {
+            while (c.moveToNext()) {
+                String catStr = c.getString(0);
+                String dateStr = c.getString(1);
+                boolean isDone = c.getInt(2) == 1;
+
+                total++;
+                if (isDone) {
+                    completed++;
+                } else if (dateStr != null && !dateStr.isEmpty() && dateStr.compareTo(normalizedToday) < 0) {
+                    overdue++;
+                }
+
+                Category cat = Category.fromString(catStr);
+                int idx = cat.ordinal();
+                categoryTotal[idx]++;
+                if (isDone) categoryDone[idx]++;
+
+                if (dateStr != null) {
+                    Integer dayIdx = dayIndexMap.get(dateStr);
+                    if (dayIdx != null) {
+                        dayTotal[dayIdx]++;
+                        if (isDone) dayDone[dayIdx]++;
+                    }
+                }
+            }
+        }
+        int pending = total - completed;
+        return new StatsSummary(total, completed, pending, overdue,
+                categoryTotal, categoryDone, dayLabels, dayTotal, dayDone);
     }
 
     public List<Task> getAllTasks() {
@@ -471,9 +586,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public Map<Category, Integer> getCategoryCounts(String date) {
         Map<Category, Integer> counts = new HashMap<>();
         for (Category c : Category.values()) counts.put(c, 0);
+        if (date == null || date.trim().isEmpty()) return counts;
         String sql = "SELECT " + COL_TASK_CATEGORY + ", COUNT(*) FROM " + TABLE_TASKS
                 + " WHERE " + COL_TASK_ARCHIVED + " = 0 AND " + COL_TASK_DATE + " = ? GROUP BY " + COL_TASK_CATEGORY;
-        try (Cursor c = getReadableDatabase().rawQuery(sql, new String[]{date})) {
+        try (Cursor c = getReadableDatabase().rawQuery(sql, new String[]{date.trim()})) {
             while (c.moveToNext()) counts.put(Category.fromString(c.getString(0)), c.getInt(1));
         }
         return counts;
@@ -530,6 +646,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             next.setPriority(completedTask.getPriority());
             next.setNotes(completedTask.getNotes());
             next.setRepeatRule(completedTask.getRepeatRule());
+            next.setTags(completedTask.getTags());
 
             List<Subtask> srcSubs = completedTask.getSubtasks();
             if ((srcSubs == null || srcSubs.isEmpty()) && srcId > 0) {

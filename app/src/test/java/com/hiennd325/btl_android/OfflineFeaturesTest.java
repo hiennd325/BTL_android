@@ -1,5 +1,6 @@
 package com.hiennd325.btl_android;
 
+import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
 import com.hiennd325.btl_android.model.Priority;
 import com.hiennd325.btl_android.model.RepeatRule;
@@ -10,11 +11,16 @@ import com.hiennd325.btl_android.util.ReminderScheduler;
 
 import org.junit.Test;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public class OfflineFeaturesTest {
 
@@ -74,6 +80,9 @@ public class OfflineFeaturesTest {
         assertEquals(Priority.NONE, task.getPriority());
         assertEquals(RepeatRule.NONE, task.getRepeatRule());
         assertEquals("", task.getNotes());
+        assertFalse(task.isArchived());
+        task.setArchived(true);
+        assertTrue(task.isArchived());
     }
 
     @Test
@@ -90,6 +99,9 @@ public class OfflineFeaturesTest {
     public void reminderScheduler_rescheduleAndCancelNullGuards() {
         ReminderScheduler.rescheduleAllReminders(null);
         ReminderScheduler.cancelReminders(null, null);
+        ReminderScheduler.scheduleReminder(null, null);
+        Task task = new Task(1L, "Test", Category.WORK, "2026-12-03", 9, 1, false);
+        ReminderScheduler.scheduleReminder(null, task);
     }
 
     @Test
@@ -109,4 +121,46 @@ public class OfflineFeaturesTest {
         assertEquals(Category.MENTAL_HEALTH, Category.fromString(" Mental Health "));
         assertEquals(Category.OTHERS, Category.fromString(null));
     }
+
+    @Test
+    public void databaseHelper_parseTags_handlesNullEmptyWhitespaceAndCaseInsensitiveDedup() {
+        assertTrue(DatabaseHelper.parseTags(null).isEmpty());
+        assertTrue(DatabaseHelper.parseTags("   ").isEmpty());
+        assertTrue(DatabaseHelper.parseTags(", , ").isEmpty());
+
+        List<String> parsed = DatabaseHelper.parseTags(" work , , Study , WORK , study , urgent ");
+        assertEquals(Arrays.asList("work", "Study", "urgent"), parsed);
+    }
+
+    @Test
+    public void databaseHelper_serializeTags_handlesNullEmptyWhitespaceAndCaseInsensitiveDedup() {
+        assertEquals("", DatabaseHelper.serializeTags(null));
+        assertEquals("", DatabaseHelper.serializeTags(Collections.emptyList()));
+        assertEquals("", DatabaseHelper.serializeTags(Arrays.asList(null, "", "   ")));
+
+        String serialized = DatabaseHelper.serializeTags(
+                Arrays.asList(null, "  ", " Work ", "work", "Urgent", "URGENT", "home"));
+        assertEquals("Work,Urgent,home", serialized);
+    }
+
+    @Test
+    public void appPreferences_normalizeQuietMinutes_clampsToValidDayBounds() {
+        assertEquals(0, AppPreferences.normalizeQuietMinutes(-1));
+        assertEquals(0, AppPreferences.normalizeQuietMinutes(-500));
+        assertEquals(0, AppPreferences.normalizeQuietMinutes(0));
+        assertEquals(420, AppPreferences.normalizeQuietMinutes(420));
+        assertEquals(1439, AppPreferences.normalizeQuietMinutes(1439));
+        assertEquals(1439, AppPreferences.normalizeQuietMinutes(1440));
+        assertEquals(1439, AppPreferences.normalizeQuietMinutes(5000));
+    }
+
+    @Test
+    public void reminderScheduler_adjustForQuietHours_nullContextReturnsOriginalTimestamp() {
+        long ts = 1764756000000L;
+        assertEquals(ts, ReminderScheduler.adjustForQuietHours(null, ts));
+    }
+
+    // Note: TaskBackupManager.serializeTasksToJson/parseTasksFromJson is tested in
+    // DatabaseHelperInstrumentedTest because org.json is stubbed on the JVM without
+    // Robolectric or an org.json dependency in app/build.gradle.kts.
 }

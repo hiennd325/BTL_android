@@ -95,7 +95,7 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
             boolean hasPri = pri != Priority.NONE;
             tvPri.setVisibility(hasPri ? View.VISIBLE : View.GONE);
             if (hasPri) {
-                tvPri.setText(pri.getLabel());
+                tvPri.setText(UiUtils.getPriorityLabel(context, pri));
                 int textRes = pri == Priority.HIGH ? R.color.priority_high_text : pri == Priority.MEDIUM ? R.color.priority_medium_text : R.color.priority_low_text;
                 int bgRes = pri == Priority.HIGH ? R.color.priority_high_bg : pri == Priority.MEDIUM ? R.color.priority_medium_bg : R.color.priority_low_bg;
                 tvPri.setTextColor(ContextCompat.getColor(context, textRes));
@@ -106,7 +106,7 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
             boolean hasRep = rep != RepeatRule.NONE;
             tvRep.setVisibility(hasRep ? View.VISIBLE : View.GONE);
             if (hasRep) {
-                tvRep.setText(rep.getLabel());
+                tvRep.setText(UiUtils.getRepeatLabel(context, rep));
                 tvRep.setTextColor(ContextCompat.getColor(context, R.color.text_gray));
                 UiUtils.applyBadgePillBackground(tvRep, ContextCompat.getColor(context, R.color.divider_color));
             }

@@ -32,6 +32,7 @@ import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -259,6 +260,7 @@ public class DatabaseHelperInstrumentedTest {
         recurring.setPriority(Priority.HIGH);
         recurring.setNotes("Sync blockers");
         recurring.setRepeatRule(RepeatRule.DAILY);
+        recurring.setTags(Arrays.asList("work", "standup"));
         recurring.setSubtasks(Arrays.asList(
                 new Subtask(-1, -1, "Check board", true),
                 new Subtask(-1, -1, "Share update", false)
@@ -271,6 +273,7 @@ public class DatabaseHelperInstrumentedTest {
         assertNotNull(next);
         assertEquals("2026-12-04", next.getDate());
         assertEquals(Priority.HIGH, next.getPriority());
+        assertEquals(Arrays.asList("work", "standup"), next.getTags());
         assertEquals(2, next.getSubtasks().size());
         assertFalse(next.getSubtasks().get(0).isCompleted());
 
@@ -411,6 +414,8 @@ public class DatabaseHelperInstrumentedTest {
         t1.setPriority(Priority.HIGH);
         t1.setNotes("Remember breathing exercise");
         t1.setRepeatRule(RepeatRule.WEEKLY);
+        t1.setTags(Arrays.asList("wellness", "daily"));
+        t1.setArchived(true);
         t1.setSubtasks(Arrays.asList(
                 new Subtask(-1, -1, "Find quiet place", true),
                 new Subtask(-1, -1, "Set timer", false)
@@ -430,6 +435,8 @@ public class DatabaseHelperInstrumentedTest {
         assertEquals(Priority.HIGH, restored.getPriority());
         assertEquals("Remember breathing exercise", restored.getNotes());
         assertEquals(RepeatRule.WEEKLY, restored.getRepeatRule());
+        assertEquals(Arrays.asList("wellness", "daily"), restored.getTags());
+        assertTrue(restored.isArchived());
         assertEquals(2, restored.getSubtasks().size());
         assertTrue(restored.getSubtasks().get(0).isCompleted());
         assertFalse(restored.getSubtasks().get(1).isCompleted());
@@ -643,6 +650,200 @@ public class DatabaseHelperInstrumentedTest {
             ReminderScheduler.cancelReminder(context, futureId);
             ReminderScheduler.cancelReminder(context, completedId);
             ReminderScheduler.cancelReminder(context, pastId);
+        }
+    }
+
+    @Test
+    public void setTaskArchived_andGetArchivedTasks_excludesFromActiveAndStatsUntilRestored() {
+        String date = "2026-12-07";
+        Task active = new Task(-1, "Active Task", Category.WORK, date, 9, 1, false);
+        Task toArchive = new Task(-1, "Archive Me", Category.HEALTH, date, 11, 1, false);
+        toArchive.setTags(Arrays.asList("routine", "health"));
+
+        dbHelper.insertTask(active);
+        long archivedId = dbHelper.insertTask(toArchive);
+
+        dbHelper.setTaskArchived(archivedId, true);
+        Task loadedArchived = dbHelper.getTaskById(archivedId);
+        assertNotNull(loadedArchived);
+        assertTrue(loadedArchived.isArchived());
+
+        // Excluded from active queries and stats
+        assertEquals(1, dbHelper.getTasks(date, null, null).size());
+        assertEquals(1, dbHelper.getStatsSummary(date).total);
+
+        // Included in getArchivedTasks
+        List<Task> archivedList = dbHelper.getArchivedTasks();
+        assertEquals(1, archivedList.size());
+        assertEquals(archivedId, archivedList.get(0).getId());
+        assertTrue(archivedList.get(0).isArchived());
+
+        // Restored when unarchived
+        dbHelper.setTaskArchived(archivedId, false);
+        assertTrue(dbHelper.getArchivedTasks().isEmpty());
+        assertEquals(2, dbHelper.getTasks(date, null, null).size());
+        assertEquals(2, dbHelper.getStatsSummary(date).total);
+    }
+
+    @Test
+    public void getUpcomingOrSearchTasks_filtersByDateRangeUnscheduledAndSearchAcrossTitleNotesTags() {
+        Task pastTask = new Task(-1, "Past Errand", Category.OTHERS, "2026-12-01", -1, 1, false);
+        pastTask.setTags(Collections.singletonList("errand"));
+
+        Task todayScheduled = new Task(-1, "Team Sync", Category.WORK, "2026-12-03", 9, 1, false);
+        todayScheduled.setNotes("discuss roadmap");
+        todayScheduled.setTags(Arrays.asList("work", "meeting"));
+
+        Task soonUnscheduled = new Task(-1, "Read Book", Category.MENTAL_HEALTH, "2026-12-05", -1, 1, false);
+        soonUnscheduled.setNotes("chapter 3");
+        soonUnscheduled.setTags(Arrays.asList("growth", "quiet"));
+
+        Task laterTask = new Task(-1, "Dentist", Category.HEALTH, "2026-12-15", 14, 1, false);
+        laterTask.setNotes("annual checkup");
+        laterTask.setTags(Collections.singletonList("health"));
+
+        Task archivedUpcoming = new Task(-1, "Archived Future", Category.WORK, "2026-12-04", -1, 1, false);
+        archivedUpcoming.setTags(Collections.singletonList("work"));
+        archivedUpcoming.setArchived(true);
+
+        dbHelper.insertTask(pastTask);
+        dbHelper.insertTask(todayScheduled);
+        dbHelper.insertTask(soonUnscheduled);
+        dbHelper.insertTask(laterTask);
+        dbHelper.insertTask(archivedUpcoming);
+
+        // Date range [2026-12-03, 2026-12-09] excludes past, later, and archived
+        List<Task> inRange = dbHelper.getUpcomingOrSearchTasks("2026-12-03", "2026-12-09", false, null);
+        assertEquals(2, inRange.size());
+        assertEquals("Team Sync", inRange.get(0).getTitle());
+        assertEquals("Read Book", inRange.get(1).getTitle());
+
+        // Unscheduled only within range
+        List<Task> unscheduledInRange = dbHelper.getUpcomingOrSearchTasks("2026-12-03", "2026-12-09", true, null);
+        assertEquals(1, unscheduledInRange.size());
+        assertEquals("Read Book", unscheduledInRange.get(0).getTitle());
+
+        // Search by title across all non-archived dates
+        List<Task> byTitle = dbHelper.getUpcomingOrSearchTasks("2026-12-03", "2026-12-09", false, "Dentist");
+        assertEquals(1, byTitle.size());
+        assertEquals("Dentist", byTitle.get(0).getTitle());
+
+        // Search by notes
+        List<Task> byNotes = dbHelper.getUpcomingOrSearchTasks("2026-12-03", "2026-12-09", false, "ROADMAP");
+        assertEquals(1, byNotes.size());
+        assertEquals("Team Sync", byNotes.get(0).getTitle());
+
+        // Search by tags (excludes archived)
+        List<Task> byQuietTag = dbHelper.getUpcomingOrSearchTasks("2026-12-03", "2026-12-09", false, "quiet");
+        assertEquals(1, byQuietTag.size());
+        assertEquals("Read Book", byQuietTag.get(0).getTitle());
+
+        List<Task> byWorkTag = dbHelper.getUpcomingOrSearchTasks("2026-12-03", "2026-12-09", false, "work");
+        assertEquals(1, byWorkTag.size());
+        assertEquals("Team Sync", byWorkTag.get(0).getTitle());
+
+        // Search + unscheduledOnly
+        List<Task> byTagUnscheduled = dbHelper.getUpcomingOrSearchTasks("2026-12-03", "2026-12-09", true, "errand");
+        assertEquals(1, byTagUnscheduled.size());
+        assertEquals("Past Errand", byTagUnscheduled.get(0).getTitle());
+    }
+
+    @Test
+    public void getStatsSummary_computesTotalsOverdueCategoryAndSevenDayArrays() {
+        String today = "2026-12-07";
+        // Window: 2026-12-01 (idx 0) .. 2026-12-07 (idx 6); 2026-12-05 is idx 4
+        dbHelper.insertTask(new Task(-1, "Overdue Work", Category.WORK, "2026-12-05", 9, 1, false));
+        dbHelper.insertTask(new Task(-1, "Done Work", Category.WORK, "2026-12-05", 10, 1, true));
+        dbHelper.insertTask(new Task(-1, "Today Health", Category.HEALTH, today, 8, 1, false));
+        dbHelper.insertTask(new Task(-1, "Today Mental Done", Category.MENTAL_HEALTH, today, 20, 1, true));
+        dbHelper.insertTask(new Task(-1, "Future Others", Category.OTHERS, "2026-12-10", -1, 1, false));
+
+        Task archived = new Task(-1, "Archived Work", Category.WORK, "2026-12-05", -1, 1, false);
+        archived.setArchived(true);
+        dbHelper.insertTask(archived);
+
+        DatabaseHelper.StatsSummary summary = dbHelper.getStatsSummary(today);
+        assertEquals(5, summary.total);
+        assertEquals(2, summary.completed);
+        assertEquals(3, summary.pending);
+        assertEquals(1, summary.overdue);
+
+        assertEquals(Category.values().length, summary.categoryTotal.length);
+        assertEquals(Category.values().length, summary.categoryDone.length);
+        assertEquals(2, summary.categoryTotal[Category.WORK.ordinal()]);
+        assertEquals(1, summary.categoryDone[Category.WORK.ordinal()]);
+        assertEquals(1, summary.categoryTotal[Category.HEALTH.ordinal()]);
+        assertEquals(0, summary.categoryDone[Category.HEALTH.ordinal()]);
+        assertEquals(1, summary.categoryTotal[Category.MENTAL_HEALTH.ordinal()]);
+        assertEquals(1, summary.categoryDone[Category.MENTAL_HEALTH.ordinal()]);
+        assertEquals(1, summary.categoryTotal[Category.OTHERS.ordinal()]);
+        assertEquals(0, summary.categoryDone[Category.OTHERS.ordinal()]);
+
+        assertEquals(7, summary.dayLabels.length);
+        assertEquals(7, summary.dayTotal.length);
+        assertEquals(7, summary.dayDone.length);
+        assertEquals(0, summary.dayTotal[0]); // 2026-12-01
+        assertEquals(2, summary.dayTotal[4]); // 2026-12-05
+        assertEquals(1, summary.dayDone[4]);
+        assertEquals(2, summary.dayTotal[6]); // 2026-12-07
+        assertEquals(1, summary.dayDone[6]);
+    }
+
+    @Test
+    public void getScheduledTasksForDate_andGetCategoryCounts_handleNullAndBlankDateSafely() {
+        dbHelper.insertTask(new Task(-1, "Sample", Category.WORK, "2026-12-07", 9, 1, false));
+
+        assertTrue(dbHelper.getScheduledTasksForDate(null).isEmpty());
+        assertTrue(dbHelper.getScheduledTasksForDate("   ").isEmpty());
+
+        Map<Category, Integer> nullCounts = dbHelper.getCategoryCounts(null);
+        assertEquals(Category.values().length, nullCounts.size());
+        for (Category c : Category.values()) {
+            assertEquals(Integer.valueOf(0), nullCounts.get(c));
+        }
+
+        Map<Category, Integer> blankCounts = dbHelper.getCategoryCounts(" ");
+        for (Category c : Category.values()) {
+            assertEquals(Integer.valueOf(0), blankCounts.get(c));
+        }
+    }
+
+    @Test
+    public void reminderScheduler_adjustForQuietHours_defersInsideWindowAndPreservesOutside() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        boolean prevEnabled = AppPreferences.isQuietHoursEnabled(context);
+        int prevStart = AppPreferences.getQuietStartMinutes(context);
+        int prevEnd = AppPreferences.getQuietEndMinutes(context);
+        try {
+            // Overnight quiet hours: 22:00 (1320) -> 07:00 (420)
+            AppPreferences.setQuietHoursEnabled(context, true);
+            AppPreferences.setQuietStartMinutes(context, 22 * 60);
+            AppPreferences.setQuietEndMinutes(context, 7 * 60);
+
+            Calendar lateNight = Calendar.getInstance();
+            lateNight.set(2026, Calendar.DECEMBER, 7, 23, 30, 0);
+            lateNight.set(Calendar.MILLISECOND, 0);
+
+            Calendar expectedNextMorning = Calendar.getInstance();
+            expectedNextMorning.set(2026, Calendar.DECEMBER, 8, 7, 0, 0);
+            expectedNextMorning.set(Calendar.MILLISECOND, 0);
+
+            assertEquals(
+                    expectedNextMorning.getTimeInMillis(),
+                    ReminderScheduler.adjustForQuietHours(context, lateNight.getTimeInMillis())
+            );
+
+            Calendar daytime = Calendar.getInstance();
+            daytime.set(2026, Calendar.DECEMBER, 7, 14, 15, 0);
+            daytime.set(Calendar.MILLISECOND, 0);
+            assertEquals(
+                    daytime.getTimeInMillis(),
+                    ReminderScheduler.adjustForQuietHours(context, daytime.getTimeInMillis())
+            );
+        } finally {
+            AppPreferences.setQuietHoursEnabled(context, prevEnabled);
+            AppPreferences.setQuietStartMinutes(context, prevStart);
+            AppPreferences.setQuietEndMinutes(context, prevEnd);
         }
     }
 }

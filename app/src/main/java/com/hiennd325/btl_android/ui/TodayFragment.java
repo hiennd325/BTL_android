@@ -123,7 +123,11 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 dbHelper.seedSampleDataIfEmpty(seedDate);
                 AppPreferences.markInitialSeedCompleted(appContext);
             }
-            loadData();
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (isAdded() && !isHidden()) {
+                    loadData();
+                }
+            });
         });
 
         rvTasks.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -174,8 +178,10 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     @Override
     public void onResume() {
         super.onResume();
-        refreshTodayDate();
-        loadData();
+        if (!isHidden()) {
+            refreshTodayDate();
+            loadData();
+        }
     }
 
     private void refreshTodayDate() {
@@ -256,16 +262,20 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
             chipPriorityFilter.setChipStrokeColorResource(R.color.input_border);
             chipPriorityFilter.setChipBackgroundColorResource(R.color.background_light);
         } else {
-            chipPriorityFilter.setText(getString(R.string.filter_priority_format, selectedPriorityFilter.getLabel()));
+            chipPriorityFilter.setText(getString(R.string.filter_priority_format,
+                    UiUtils.getPriorityLabel(requireContext(), selectedPriorityFilter)));
             chipPriorityFilter.setChipStrokeColorResource(R.color.primary_dark);
             chipPriorityFilter.setChipBackgroundColorResource(R.color.chip_neutral_checked_bg);
         }
     }
 
     public void loadData() {
-        if (Looper.myLooper() == Looper.getMainLooper() && progressLoading != null
-                && (taskAdapter == null || taskAdapter.getItemCount() == 0)) {
-            progressLoading.setVisibility(View.VISIBLE);
+        if (dbHelper == null || !isAdded()) return;
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            refreshTodayDate();
+            if (progressLoading != null && (taskAdapter == null || taskAdapter.getItemCount() == 0)) {
+                progressLoading.setVisibility(View.VISIBLE);
+            }
         }
         final String date = currentDate;
         final Category catFilter = selectedCategoryFilter;
@@ -304,7 +314,8 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
 
                 tvFilterStatus.setVisibility(selectedCategoryFilter != null ? View.VISIBLE : View.GONE);
                 if (selectedCategoryFilter != null) {
-                    tvFilterStatus.setText(getString(R.string.filter_status_format, selectedCategoryFilter.getDisplayName()));
+                    tvFilterStatus.setText(getString(R.string.filter_status_format,
+                            UiUtils.getCategoryDisplayName(requireContext(), selectedCategoryFilter)));
                 }
                 tvFilterStatus.setOnClickListener(v -> {
                     if (selectedCategoryFilter != null) {
@@ -395,13 +406,17 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 ReminderScheduler.cancelReminder(appCtx, deleted.getId());
                 AppExecutors.getInstance().diskIO().execute(() -> {
                     dbHelper.deleteTask(deleted.getId());
-                    loadData();
+                    AppExecutors.getInstance().mainThread().execute(() -> {
+                        if (isAdded()) loadData();
+                    });
                 });
                 UiUtils.makeSnackbar(rvTasks, R.string.task_deleted, Snackbar.LENGTH_LONG)
                         .setAction(R.string.undo, v -> AppExecutors.getInstance().diskIO().execute(() -> {
                             dbHelper.insertTask(deleted);
                             ReminderScheduler.scheduleReminder(appCtx, deleted);
-                            loadData();
+                            AppExecutors.getInstance().mainThread().execute(() -> {
+                                if (isAdded()) loadData();
+                            });
                         })).show();
             }
 
@@ -460,7 +475,9 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     public void onSubtaskStatusChanged(Subtask subtask, boolean isCompleted) {
         AppExecutors.getInstance().diskIO().execute(() -> {
             dbHelper.updateSubtaskCompleted(subtask.getId(), isCompleted);
-            loadData();
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (isAdded()) loadData();
+            });
         });
     }
 
@@ -506,7 +523,9 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                         .setAction(R.string.undo, v -> AppExecutors.getInstance().diskIO().execute(() -> {
                             Task reverted = dbHelper.rescheduleTaskToDate(task.getId(), originalDate);
                             if (reverted != null) ReminderScheduler.scheduleReminder(appCtx, reverted);
-                            loadData();
+                            AppExecutors.getInstance().mainThread().execute(() -> {
+                                if (isAdded()) loadData();
+                            });
                         })).show();
             });
         });
@@ -537,7 +556,9 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                                 for (Task t : dbHelper.rescheduleTasksToDates(originalDates)) {
                                     ReminderScheduler.scheduleReminder(appCtx, t);
                                 }
-                                loadData();
+                                AppExecutors.getInstance().mainThread().execute(() -> {
+                                    if (isAdded()) loadData();
+                                });
                             })).show();
                 }
             });

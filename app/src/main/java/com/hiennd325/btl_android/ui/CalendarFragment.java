@@ -102,7 +102,9 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
     @Override
     public void onResume() {
         super.onResume();
-        loadTimeline();
+        if (!isHidden()) {
+            loadTimeline();
+        }
     }
 
     public String getSelectedDate() {
@@ -133,7 +135,9 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
 
     public void loadTimeline() {
         if (selectedDate == null) return;
-        if (progressLoading != null) progressLoading.setVisibility(View.VISIBLE);
+        if (progressLoading != null && (timelineAdapter == null || timelineAdapter.getItemCount() == 0)) {
+            progressLoading.setVisibility(View.VISIBLE);
+        }
         String dateToLoad = selectedDate;
         AppExecutors.getInstance().diskIO().execute(() -> {
             List<Task> scheduled = new ArrayList<>(), unscheduled = new ArrayList<>();

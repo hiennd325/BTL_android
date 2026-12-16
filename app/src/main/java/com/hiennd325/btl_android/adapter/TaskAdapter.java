@@ -98,6 +98,11 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         if (position >= 0 && position < items.size() && items.get(position).viewType == TYPE_TASK) {
             items.remove(position);
             notifyItemRemoved(position);
+            if (position - 1 >= 0 && items.get(position - 1).viewType == TYPE_HEADER
+                    && (position == items.size() || items.get(position).viewType == TYPE_HEADER)) {
+                items.remove(position - 1);
+                notifyItemRemoved(position - 1);
+            }
         }
     }
 
@@ -150,16 +155,17 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     public class TaskViewHolder extends RecyclerView.ViewHolder {
-        private final View layoutContent, layoutSubtaskProgress;
+        private final View layoutContent, viewTaskAccent, layoutSubtaskProgress;
         private final CheckBox cbTask;
         private final TextView tvTitle, tvCategoryBadge, tvTimeBadge, tvNotesPreview;
-        private final TextView tvPriorityBadge, tvRepeatBadge, tvOverdueBadge, tvReschedule, tvSubtaskProgress;
+        private final TextView tvPriorityBadge, tvRepeatBadge, tvTagsBadge, tvOverdueBadge, tvReschedule, tvSubtaskProgress;
         private final ProgressBar pbSubtaskProgress;
         private final LinearLayout layoutSubtasksContainer;
 
         public TaskViewHolder(@NonNull View itemView) {
             super(itemView);
             layoutContent = itemView.findViewById(R.id.layout_task_content);
+            viewTaskAccent = itemView.findViewById(R.id.view_task_accent);
             cbTask = itemView.findViewById(R.id.cb_task);
             tvTitle = itemView.findViewById(R.id.tv_task_title);
             tvCategoryBadge = itemView.findViewById(R.id.tv_task_category_badge);
@@ -167,6 +173,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             tvNotesPreview = itemView.findViewById(R.id.tv_task_notes_preview);
             tvPriorityBadge = itemView.findViewById(R.id.tv_task_priority_badge);
             tvRepeatBadge = itemView.findViewById(R.id.tv_task_repeat_badge);
+            tvTagsBadge = itemView.findViewById(R.id.tv_task_tags_badge);
             tvOverdueBadge = itemView.findViewById(R.id.tv_task_overdue_badge);
             tvReschedule = itemView.findViewById(R.id.tv_task_reschedule);
             layoutSubtaskProgress = itemView.findViewById(R.id.layout_subtask_progress);
@@ -180,14 +187,16 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             cbTask.setOnCheckedChangeListener(null);
             cbTask.setChecked(task.isCompleted());
             updateTextStyle(tvTitle, task.isCompleted());
+            updateAccentColor(task, isOverdue);
             cbTask.setOnCheckedChangeListener((bv, checked) -> {
                 task.setCompleted(checked);
                 updateTextStyle(tvTitle, checked);
+                updateAccentColor(task, isOverdue);
                 if (listener != null) listener.onTaskStatusChanged(task, checked);
             });
 
             Category cat = task.getCategory();
-            tvCategoryBadge.setText(cat.getBadgeText());
+            tvCategoryBadge.setText(UiUtils.getCategoryBadgeText(context, cat));
             tvCategoryBadge.setTextColor(ContextCompat.getColor(context, cat.getBadgeTextColorRes()));
             UiUtils.applyBadgePillBackground(tvCategoryBadge, ContextCompat.getColor(context, cat.getBadgeBgRes()));
 
@@ -206,7 +215,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             Priority pri = task.getPriority();
             tvPriorityBadge.setVisibility(pri != Priority.NONE ? View.VISIBLE : View.GONE);
             if (pri != Priority.NONE) {
-                tvPriorityBadge.setText(pri.getLabel());
+                tvPriorityBadge.setText(UiUtils.getPriorityLabel(context, pri));
                 int textRes = pri == Priority.HIGH ? R.color.priority_high_text : pri == Priority.MEDIUM ? R.color.priority_medium_text : R.color.priority_low_text;
                 int bgRes = pri == Priority.HIGH ? R.color.priority_high_bg : pri == Priority.MEDIUM ? R.color.priority_medium_bg : R.color.priority_low_bg;
                 tvPriorityBadge.setTextColor(ContextCompat.getColor(context, textRes));
@@ -216,8 +225,16 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             RepeatRule rep = task.getRepeatRule();
             tvRepeatBadge.setVisibility(rep != RepeatRule.NONE ? View.VISIBLE : View.GONE);
             if (rep != RepeatRule.NONE) {
-                tvRepeatBadge.setText(rep.getLabel());
+                tvRepeatBadge.setText(UiUtils.getRepeatLabel(context, rep));
                 UiUtils.applyBadgePillBackground(tvRepeatBadge, ContextCompat.getColor(context, R.color.divider_color));
+            }
+
+            String formattedTags = formatTagsBadge(task.getTags());
+            tvTagsBadge.setVisibility(formattedTags != null ? View.VISIBLE : View.GONE);
+            if (formattedTags != null) {
+                tvTagsBadge.setText(formattedTags);
+                tvTagsBadge.setTextColor(ContextCompat.getColor(context, R.color.text_gray));
+                UiUtils.applyBadgePillBackground(tvTagsBadge, ContextCompat.getColor(context, R.color.divider_color));
             }
 
             tvOverdueBadge.setVisibility(isOverdue ? View.VISIBLE : View.GONE);
@@ -272,6 +289,31 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             pbSubtaskProgress.setMax(total);
             pbSubtaskProgress.setProgress(done);
             tvSubtaskProgress.setText(context.getString(R.string.subtask_progress_format, done, total));
+        }
+
+        private void updateAccentColor(Task task, boolean isOverdue) {
+            int colorRes;
+            if (!task.isCompleted() && (isOverdue || task.getPriority() == Priority.HIGH)) {
+                colorRes = R.color.delete_red;
+            } else if (task.isCompleted()) {
+                colorRes = R.color.divider_color;
+            } else {
+                colorRes = task.getCategory().getAccentColorRes();
+            }
+            viewTaskAccent.setBackgroundColor(ContextCompat.getColor(context, colorRes));
+        }
+
+        private String formatTagsBadge(List<String> tags) {
+            if (tags == null || tags.isEmpty()) return null;
+            StringBuilder sb = new StringBuilder();
+            for (String tag : tags) {
+                if (tag == null) continue;
+                String trimmed = tag.trim();
+                if (trimmed.isEmpty()) continue;
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append('#').append(trimmed);
+            }
+            return sb.length() > 0 ? sb.toString() : null;
         }
 
         private void updateTextStyle(TextView tv, boolean completed) {
