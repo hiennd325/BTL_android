@@ -12,9 +12,11 @@ import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.CategoryItem;
 import com.hiennd325.btl_android.model.Priority;
 import com.hiennd325.btl_android.model.RepeatRule;
 import com.hiennd325.btl_android.model.Subtask;
+import com.hiennd325.btl_android.model.TagItem;
 import com.hiennd325.btl_android.model.Task;
 import com.hiennd325.btl_android.receiver.BootReceiver;
 import com.hiennd325.btl_android.receiver.TaskReminderReceiver;
@@ -66,8 +68,11 @@ public class DatabaseHelperInstrumentedTest {
 
     private void clearDatabase() {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.delete(DatabaseHelper.TABLE_TASK_TAGS, null, null);
         db.delete(DatabaseHelper.TABLE_SUBTASKS, null, null);
         db.delete(DatabaseHelper.TABLE_TASKS, null, null);
+        db.delete(DatabaseHelper.TABLE_TAGS, null, null);
+        db.delete(DatabaseHelper.TABLE_CATEGORIES, DatabaseHelper.COL_CAT_IS_DEFAULT + " = 0", null);
     }
 
     @Test
@@ -886,5 +891,376 @@ public class DatabaseHelperInstrumentedTest {
 
         List<Task> all = dbHelper.getAllTasks();
         assertEquals(2, all.size());
+    }
+
+    @Test
+    public void defaultCategories_areSeededOnDatabaseCreation() {
+        List<CategoryItem> categories = dbHelper.getAllCategories();
+        assertEquals(4, categories.size());
+
+        assertEquals(Category.HEALTH.name(), categories.get(0).getCode());
+        assertEquals(CategoryItem.DEFAULT_COLOR_HEALTH, categories.get(0).getColorHex());
+        assertEquals(CategoryItem.ICON_HEART, categories.get(0).getIconKey());
+        assertTrue(categories.get(0).isDefault());
+
+        assertEquals(Category.WORK.name(), categories.get(1).getCode());
+        assertEquals(CategoryItem.DEFAULT_COLOR_WORK, categories.get(1).getColorHex());
+        assertEquals(CategoryItem.ICON_WORK, categories.get(1).getIconKey());
+        assertTrue(categories.get(1).isDefault());
+
+        assertEquals(Category.MENTAL_HEALTH.name(), categories.get(2).getCode());
+        assertEquals(CategoryItem.DEFAULT_COLOR_MENTAL, categories.get(2).getColorHex());
+        assertEquals(CategoryItem.ICON_MENTAL, categories.get(2).getIconKey());
+        assertTrue(categories.get(2).isDefault());
+
+        assertEquals(Category.OTHERS.name(), categories.get(3).getCode());
+        assertEquals(CategoryItem.DEFAULT_COLOR_OTHERS, categories.get(3).getColorHex());
+        assertEquals(CategoryItem.ICON_FOLDER, categories.get(3).getIconKey());
+        assertTrue(categories.get(3).isDefault());
+    }
+
+    @Test
+    public void categoryCrud_insertUpdateDelete_reassignsTasksAndProtectsDefaults() {
+        CategoryItem custom = new CategoryItem(0, "CUSTOM_STUDY", "Học tập", "#FF9800", CategoryItem.ICON_FOLDER, false, 0);
+        long customId = dbHelper.insertCategory(custom);
+        assertTrue(customId > 0);
+        assertEquals(5, dbHelper.getAllCategories().size());
+
+        CategoryItem loaded = dbHelper.getCategoryById(customId);
+        assertNotNull(loaded);
+        assertEquals("CUSTOM_STUDY", loaded.getCode());
+        assertEquals("Học tập", loaded.getName());
+        assertEquals("#FF9800", loaded.getColorHex());
+        assertFalse(loaded.isDefault());
+
+        // Update custom category
+        loaded.setName("Tự học");
+        loaded.setColorHex("#E91E63");
+        loaded.setIconKey(CategoryItem.ICON_WORK);
+        assertEquals(1, dbHelper.updateCategory(loaded));
+
+        CategoryItem updated = dbHelper.getCategoryByCode("CUSTOM_STUDY");
+        assertNotNull(updated);
+        assertEquals("Tự học", updated.getName());
+        assertEquals("#E91E63", updated.getColorHex());
+        assertEquals(CategoryItem.ICON_WORK, updated.getIconKey());
+
+        // Assign a task to the custom category
+        Task task = new Task(-1, "Đọc tài liệu Android", Category.OTHERS, "2026-12-20", 10, 1, false);
+        task.applyCategoryItem(updated);
+        long taskId = dbHelper.insertTask(task);
+
+        Task loadedTask = dbHelper.getTaskById(taskId);
+        assertNotNull(loadedTask);
+        assertEquals(customId, loadedTask.getCategoryId());
+        assertEquals("CUSTOM_STUDY", loadedTask.getCategoryCode());
+        assertEquals("Tự học", loadedTask.getCategoryName());
+        assertEquals("#E91E63", loadedTask.getCategoryColorHex());
+
+        // Deleting default categories must be rejected
+        for (Category c : Category.values()) {
+            CategoryItem defCat = dbHelper.getCategoryByCode(c.name());
+            assertNotNull(defCat);
+            assertFalse("Default category " + c.name() + " must not be deletable",
+                    dbHelper.deleteCategory(defCat.getId()));
+        }
+
+        // Deleting custom category removes it and reassigns its tasks to OTHERS
+        assertTrue(dbHelper.deleteCategory(customId));
+        assertNull(dbHelper.getCategoryById(customId));
+        assertEquals(4, dbHelper.getAllCategories().size());
+
+        CategoryItem others = dbHelper.getCategoryByCode(Category.OTHERS.name());
+        assertNotNull(others);
+        Task reassigned = dbHelper.getTaskById(taskId);
+        assertNotNull(reassigned);
+        assertEquals(Category.OTHERS.name(), reassigned.getCategoryCode());
+        assertEquals(others.getId(), reassigned.getCategoryId());
+        assertEquals(Category.OTHERS, reassigned.getCategory());
+    }
+
+    @Test
+    public void relationalTagsCrud_insertUpdateRenameMergeAndCascadeDelete() {
+        Task t1 = new Task(-1, "Task One", Category.WORK, "2026-12-20", 9, 1, false);
+        t1.setTags(Arrays.asList("work", "urgent"));
+        long t1Id = dbHelper.insertTask(t1);
+
+        Task t2 = new Task(-1, "Task Two", Category.HEALTH, "2026-12-20", 11, 1, false);
+        t2.setTags(Arrays.asList("WORK", "home"));
+        long t2Id = dbHelper.insertTask(t2);
+
+        Map<String, TagItem> tagMap = toTagMap(dbHelper.getAllTags());
+        assertEquals(3, tagMap.size());
+        assertEquals(2, tagMap.get("work").getTaskCount());
+        assertEquals(1, tagMap.get("urgent").getTaskCount());
+        assertEquals(1, tagMap.get("home").getTaskCount());
+
+        // Update t1 tags: remove "urgent", add "study"
+        t1.setTags(Arrays.asList("work", "study"));
+        assertEquals(1, dbHelper.updateTask(t1));
+
+        tagMap = toTagMap(dbHelper.getAllTags());
+        assertEquals(4, tagMap.size());
+        assertEquals(2, tagMap.get("work").getTaskCount());
+        assertEquals(0, tagMap.get("urgent").getTaskCount());
+        assertEquals(1, tagMap.get("study").getTaskCount());
+        assertEquals(Arrays.asList("study", "work"), dbHelper.getTaskById(t1Id).getTags());
+
+        // Rename "study" -> "research" updates across tasks
+        long studyId = tagMap.get("study").getId();
+        assertTrue(dbHelper.renameTag(studyId, "research"));
+        tagMap = toTagMap(dbHelper.getAllTags());
+        assertNull(tagMap.get("study"));
+        assertNotNull(tagMap.get("research"));
+        assertEquals(1, tagMap.get("research").getTaskCount());
+        assertEquals(Arrays.asList("research", "work"), dbHelper.getTaskById(t1Id).getTags());
+
+        // Rename "home" -> "work" merges cleanly into existing "work" tag without duplicates
+        long homeId = tagMap.get("home").getId();
+        assertTrue(dbHelper.renameTag(homeId, "work"));
+        tagMap = toTagMap(dbHelper.getAllTags());
+        assertNull(tagMap.get("home"));
+        assertEquals(2, tagMap.get("work").getTaskCount());
+        assertEquals(Collections.singletonList("work"), dbHelper.getTaskById(t2Id).getTags());
+
+        // Delete "work" cascades removal from task_tags and refreshes tasks
+        long workId = tagMap.get("work").getId();
+        assertTrue(dbHelper.deleteTag(workId));
+        tagMap = toTagMap(dbHelper.getAllTags());
+        assertNull(tagMap.get("work"));
+        assertEquals(Collections.singletonList("research"), dbHelper.getTaskById(t1Id).getTags());
+        assertTrue(dbHelper.getTaskById(t2Id).getTags().isEmpty());
+    }
+
+    @Test
+    public void getTasks_andGetOverdueTasks_filterByCustomCategoryCodeAndTagCaseInsensitively() {
+        String today = "2026-12-20";
+        CategoryItem finance = new CategoryItem(0, "CUSTOM_FINANCE", "Tài chính", "#009688", CategoryItem.ICON_FOLDER, false, 0);
+        dbHelper.insertCategory(finance);
+
+        Task todayFinanceBudget = new Task(-1, "Review Budget", Category.OTHERS, today, 9, 1, false);
+        todayFinanceBudget.applyCategoryItem(finance);
+        todayFinanceBudget.setTags(Arrays.asList("Budget", "monthly"));
+        dbHelper.insertTask(todayFinanceBudget);
+
+        Task todayFinanceOther = new Task(-1, "Pay Rent", Category.OTHERS, today, 10, 1, false);
+        todayFinanceOther.applyCategoryItem(finance);
+        todayFinanceOther.setTags(Collections.singletonList("bills"));
+        dbHelper.insertTask(todayFinanceOther);
+
+        Task todayWorkBudget = new Task(-1, "Team Budget", Category.WORK, today, 11, 1, false);
+        todayWorkBudget.setTags(Collections.singletonList("budget"));
+        dbHelper.insertTask(todayWorkBudget);
+
+        Task overdueFinanceTax = new Task(-1, "File Tax", Category.OTHERS, "2026-12-18", -1, 1, false);
+        overdueFinanceTax.applyCategoryItem(finance);
+        overdueFinanceTax.setTags(Collections.singletonList("Tax"));
+        dbHelper.insertTask(overdueFinanceTax);
+
+        Task overdueWorkTax = new Task(-1, "Audit Tax Docs", Category.WORK, "2026-12-19", -1, 1, false);
+        overdueWorkTax.setTags(Collections.singletonList("tax"));
+        dbHelper.insertTask(overdueWorkTax);
+
+        // getTasks by custom categoryCode
+        List<Task> todayByCat = dbHelper.getTasks(today, "CUSTOM_FINANCE", null, null, null, false, DatabaseHelper.SortOrder.PRIORITY);
+        assertEquals(2, todayByCat.size());
+
+        // getTasks by tagFilter (case-insensitive, supports optional #)
+        List<Task> todayByTag = dbHelper.getTasks(today, null, null, null, "#bUdGeT", false, DatabaseHelper.SortOrder.PRIORITY);
+        assertEquals(2, todayByTag.size());
+
+        // getTasks combining custom categoryCode + tagFilter
+        List<Task> todayByBoth = dbHelper.getTasks(today, "CUSTOM_FINANCE", null, null, "BUDGET", false, DatabaseHelper.SortOrder.PRIORITY);
+        assertEquals(1, todayByBoth.size());
+        assertEquals("Review Budget", todayByBoth.get(0).getTitle());
+
+        // getOverdueTasks by custom categoryCode
+        List<Task> overdueByCat = dbHelper.getOverdueTasks(today, "CUSTOM_FINANCE", null, null, null);
+        assertEquals(1, overdueByCat.size());
+        assertEquals("File Tax", overdueByCat.get(0).getTitle());
+
+        // getOverdueTasks by tagFilter (case-insensitive)
+        List<Task> overdueByTag = dbHelper.getOverdueTasks(today, null, null, null, "TAX");
+        assertEquals(2, overdueByTag.size());
+
+        // getOverdueTasks combining custom categoryCode + tagFilter
+        List<Task> overdueByBoth = dbHelper.getOverdueTasks(today, "CUSTOM_FINANCE", null, null, "tax");
+        assertEquals(1, overdueByBoth.size());
+        assertEquals("File Tax", overdueByBoth.get(0).getTitle());
+    }
+
+    @Test
+    public void getStatsSummary_includesCustomCategoriesWithAccurateDoneAndTotalCounts() {
+        String today = "2026-12-20";
+        CategoryItem study = new CategoryItem(0, "CUSTOM_STUDY", "Học tập", "#3F51B5", CategoryItem.ICON_FOLDER, false, 0);
+        dbHelper.insertCategory(study);
+
+        Task studyDone = new Task(-1, "Finish Chapter 1", Category.OTHERS, today, 9, 1, true);
+        studyDone.applyCategoryItem(study);
+        dbHelper.insertTask(studyDone);
+
+        Task studyPending = new Task(-1, "Finish Chapter 2", Category.OTHERS, today, 10, 1, false);
+        studyPending.applyCategoryItem(study);
+        dbHelper.insertTask(studyPending);
+
+        Task studyArchived = new Task(-1, "Archived Notes", Category.OTHERS, today, -1, 1, true);
+        studyArchived.applyCategoryItem(study);
+        studyArchived.setArchived(true);
+        dbHelper.insertTask(studyArchived);
+
+        dbHelper.insertTask(new Task(-1, "Work Done", Category.WORK, today, 14, 1, true));
+
+        DatabaseHelper.StatsSummary summary = dbHelper.getStatsSummary(today);
+        assertEquals(3, summary.total);
+        assertEquals(2, summary.completed);
+        assertEquals(5, summary.categoryStats.size());
+
+        Map<String, DatabaseHelper.CategoryStat> statByCode = new HashMap<>();
+        for (DatabaseHelper.CategoryStat cs : summary.categoryStats) {
+            statByCode.put(cs.code, cs);
+        }
+
+        DatabaseHelper.CategoryStat studyStat = statByCode.get("CUSTOM_STUDY");
+        assertNotNull(studyStat);
+        assertEquals("Học tập", studyStat.name);
+        assertEquals("#3F51B5", studyStat.colorHex);
+        assertEquals(1, studyStat.done);
+        assertEquals(2, studyStat.total);
+
+        DatabaseHelper.CategoryStat workStat = statByCode.get(Category.WORK.name());
+        assertNotNull(workStat);
+        assertEquals(1, workStat.done);
+        assertEquals(1, workStat.total);
+    }
+
+    @Test
+    public void backupManagerV2_roundTripAndV1BackwardCompatibility() throws JSONException {
+        CategoryItem customCat = new CategoryItem(
+                10L, "CUSTOM_TRAVEL", "Du lịch", "#00BCD4", CategoryItem.ICON_FOLDER, false, 4);
+        TagItem customTag = new TagItem(5L, "flight", "#FF5722", 1);
+
+        Task task = new Task(-1, "Book Tickets", Category.OTHERS, "2026-12-25", 10, 2, false);
+        task.applyCategoryItem(customCat);
+        task.setPriority(Priority.HIGH);
+        task.setNotes("Check baggage allowance");
+        task.setRepeatRule(RepeatRule.NONE);
+        task.setTags(Arrays.asList("flight", "holiday"));
+        task.setSubtasks(Collections.singletonList(new Subtask(-1, -1, "Compare prices", true)));
+
+        String json = TaskBackupManager.serializeBackupToJson(
+                Collections.singletonList(customCat),
+                Collections.singletonList(customTag),
+                Collections.singletonList(task));
+
+        TaskBackupManager.BackupPayload payload = TaskBackupManager.parseBackupFromJson(json);
+        assertEquals(1, payload.categories.size());
+        assertEquals("CUSTOM_TRAVEL", payload.categories.get(0).getCode());
+        assertEquals("Du lịch", payload.categories.get(0).getName());
+        assertEquals("#00BCD4", payload.categories.get(0).getColorHex());
+
+        assertEquals(1, payload.tags.size());
+        assertEquals("flight", payload.tags.get(0).getName());
+        assertEquals("#FF5722", payload.tags.get(0).getColorHex());
+
+        assertEquals(1, payload.tasks.size());
+        Task parsedTask = payload.tasks.get(0);
+        assertEquals("Book Tickets", parsedTask.getTitle());
+        assertEquals("CUSTOM_TRAVEL", parsedTask.getCategoryCode());
+        assertEquals(Priority.HIGH, parsedTask.getPriority());
+        assertEquals(Arrays.asList("flight", "holiday"), parsedTask.getTags());
+        assertEquals(1, parsedTask.getSubtasks().size());
+        assertTrue(parsedTask.getSubtasks().get(0).isCompleted());
+
+        // Backward compatibility: v1 JSON without categories/tags arrays
+        String v1Json = "{\"version\":1,\"exportedAt\":\"2026-12-01\",\"tasks\":["
+                + "{\"title\":\"Legacy Task\",\"category\":\"WORK\",\"date\":\"2026-12-20\","
+                + "\"startHour\":9,\"durationHours\":1,\"isCompleted\":false,"
+                + "\"priority\":2,\"notes\":\"v1 note\",\"repeatRule\":\"DAILY\","
+                + "\"tags\":[\"legacy\"],\"isArchived\":false,\"subtasks\":[]}"
+                + "]}";
+        TaskBackupManager.BackupPayload v1Payload = TaskBackupManager.parseBackupFromJson(v1Json);
+        assertTrue(v1Payload.categories.isEmpty());
+        assertTrue(v1Payload.tags.isEmpty());
+        assertEquals(1, v1Payload.tasks.size());
+        assertEquals("Legacy Task", v1Payload.tasks.get(0).getTitle());
+        assertEquals("WORK", v1Payload.tasks.get(0).getCategoryCode());
+        assertEquals(Category.WORK, v1Payload.tasks.get(0).getCategory());
+        assertEquals(Collections.singletonList("legacy"), v1Payload.tasks.get(0).getTags());
+    }
+
+    @Test
+    public void importBackupData_importsCustomCategoriesTagsAndTasksInMergeAndReplaceModes() {
+        // Seed existing data before import
+        CategoryItem existingCat = new CategoryItem(0, "CUSTOM_EXISTING", "Cũ", "#607D8B", CategoryItem.ICON_FOLDER, false, 0);
+        dbHelper.insertCategory(existingCat);
+        Task existingTask = new Task(-1, "Existing Task", Category.OTHERS, "2026-12-20", 8, 1, false);
+        existingTask.applyCategoryItem(existingCat);
+        existingTask.setTags(Collections.singletonList("existingTag"));
+        dbHelper.insertTask(existingTask);
+
+        // Prepare incoming backup data
+        CategoryItem incomingCat = new CategoryItem(0, "CUSTOM_TRAVEL", "Du lịch", "#00BCD4", CategoryItem.ICON_FOLDER, false, 5);
+        TagItem incomingTag = new TagItem(0, "flight", "#FF5722");
+        Task incomingTask = new Task(-1, "Book Flight", Category.OTHERS, "2026-12-25", 10, 2, false);
+        incomingTask.setCategoryCode("CUSTOM_TRAVEL");
+        incomingTask.setTags(Arrays.asList("flight", "holiday"));
+
+        // Merge mode: keeps existing + imports new custom category, tag, and task
+        int merged = dbHelper.importBackupData(
+                Collections.singletonList(incomingCat),
+                Collections.singletonList(incomingTag),
+                Collections.singletonList(incomingTask),
+                false);
+        assertEquals(1, merged);
+        assertNotNull(dbHelper.getCategoryByCode("CUSTOM_EXISTING"));
+        assertNotNull(dbHelper.getCategoryByCode("CUSTOM_TRAVEL"));
+        assertEquals(2, dbHelper.getAllTasks().size());
+
+        Map<String, TagItem> mergedTags = toTagMap(dbHelper.getAllTags());
+        assertNotNull(mergedTags.get("existingtag"));
+        assertNotNull(mergedTags.get("flight"));
+        assertEquals("#FF5722", mergedTags.get("flight").getColorHex());
+        assertEquals(1, mergedTags.get("flight").getTaskCount());
+
+        // Re-importing in merge mode skips duplicate task
+        int duplicateMerge = dbHelper.importBackupData(
+                Collections.singletonList(incomingCat),
+                Collections.singletonList(incomingTag),
+                Collections.singletonList(incomingTask),
+                false);
+        assertEquals(0, duplicateMerge);
+        assertEquals(2, dbHelper.getAllTasks().size());
+
+        // Replace mode: wipes old custom category, old tags, and old tasks; preserves 4 defaults + imported data
+        int replaced = dbHelper.importBackupData(
+                Collections.singletonList(incomingCat),
+                Collections.singletonList(incomingTag),
+                Collections.singletonList(incomingTask),
+                true);
+        assertEquals(1, replaced);
+        assertNull(dbHelper.getCategoryByCode("CUSTOM_EXISTING"));
+        CategoryItem travelCat = dbHelper.getCategoryByCode("CUSTOM_TRAVEL");
+        assertNotNull(travelCat);
+        assertEquals(5, dbHelper.getAllCategories().size());
+
+        List<Task> afterReplace = dbHelper.getAllTasks();
+        assertEquals(1, afterReplace.size());
+        assertEquals("Book Flight", afterReplace.get(0).getTitle());
+        assertEquals("CUSTOM_TRAVEL", afterReplace.get(0).getCategoryCode());
+        assertEquals(travelCat.getId(), afterReplace.get(0).getCategoryId());
+        assertEquals("Du lịch", afterReplace.get(0).getCategoryName());
+
+        Map<String, TagItem> replacedTags = toTagMap(dbHelper.getAllTags());
+        assertNull(replacedTags.get("existingtag"));
+        assertNotNull(replacedTags.get("flight"));
+        assertNotNull(replacedTags.get("holiday"));
+    }
+
+    private static Map<String, TagItem> toTagMap(List<TagItem> tags) {
+        Map<String, TagItem> map = new HashMap<>();
+        for (TagItem t : tags) {
+            map.put(t.getName().toLowerCase(java.util.Locale.ROOT), t);
+        }
+        return map;
     }
 }

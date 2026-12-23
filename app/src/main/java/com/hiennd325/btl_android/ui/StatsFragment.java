@@ -3,6 +3,7 @@ package com.hiennd325.btl_android.ui;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -24,11 +25,13 @@ import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.CategoryItem;
 import com.hiennd325.btl_android.util.AppExecutors;
 import com.hiennd325.btl_android.util.DateUtils;
 import com.hiennd325.btl_android.util.UiUtils;
 
 import java.util.Date;
+import java.util.List;
 
 public class StatsFragment extends Fragment implements MainActivity.ScrollableTab {
 
@@ -142,18 +145,36 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         }
 
         llCategories.removeAllViews();
-        Category[] categories = Category.values();
-        for (int i = 0; i < categories.length; i++) {
-            Category cat = categories[i];
-            int idx = cat.ordinal();
-            int tint = ContextCompat.getColor(ctx, cat.getAccentColorRes());
-            addProgressRow(llCategories, UiUtils.getCategoryDisplayName(ctx, cat), summary.categoryDone[idx],
-                    summary.categoryTotal[idx], tint, 0.36f, i < categories.length - 1, v -> {
+        List<DatabaseHelper.CategoryStat> catStats = summary.categoryStats;
+        for (int i = 0; i < catStats.size(); i++) {
+            DatabaseHelper.CategoryStat stat = catStats.get(i);
+            int tint = resolveCategoryStatColor(ctx, stat);
+            addProgressRow(llCategories, stat.name, stat.done, stat.total,
+                    tint, 0.36f, i < catStats.size() - 1, v -> {
                         if (getActivity() instanceof MainActivity) {
-                            ((MainActivity) getActivity()).openTodayWithCategory(cat);
+                            ((MainActivity) getActivity()).openTodayWithCategoryCode(stat.code);
                         }
                     });
         }
+    }
+
+    private int resolveCategoryStatColor(Context ctx, DatabaseHelper.CategoryStat stat) {
+        if (stat != null && stat.code != null) {
+            for (Category c : Category.values()) {
+                if (c.name().equalsIgnoreCase(stat.code.trim())) {
+                    if (stat.colorHex == null || stat.colorHex.trim().isEmpty()
+                            || CategoryItem.defaultColorFor(c).equalsIgnoreCase(CategoryItem.normalizeColorHex(stat.colorHex))) {
+                        return ContextCompat.getColor(ctx, c.getAccentColorRes());
+                    }
+                    break;
+                }
+            }
+            try {
+                return Color.parseColor(CategoryItem.normalizeColorHex(stat.colorHex));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return ContextCompat.getColor(ctx, R.color.cat_others_accent);
     }
 
     private void addProgressRow(LinearLayout container, String label, int done, int total,

@@ -2,13 +2,18 @@ package com.hiennd325.btl_android.ui;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Looper;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -17,6 +22,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.cardview.widget.CardView;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -27,8 +33,10 @@ import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.adapter.TaskAdapter;
 import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.CategoryItem;
 import com.hiennd325.btl_android.model.Priority;
 import com.hiennd325.btl_android.model.Subtask;
+import com.hiennd325.btl_android.model.TagItem;
 import com.hiennd325.btl_android.model.Task;
 import com.hiennd325.btl_android.util.AppExecutors;
 import com.hiennd325.btl_android.util.AppPreferences;
@@ -46,26 +54,27 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
 
     private static final String KEY_CATEGORY_FILTER = "KEY_CATEGORY_FILTER";
     private static final String KEY_PRIORITY_FILTER = "KEY_PRIORITY_FILTER";
+    private static final String KEY_TAG_FILTER = "KEY_TAG_FILTER";
     private static final String KEY_HIDE_COMPLETED = "KEY_HIDE_COMPLETED";
     private static final String KEY_SORT_ORDER = "KEY_SORT_ORDER";
     private static final String KEY_SEARCH_QUERY = "KEY_SEARCH_QUERY";
 
     private TextView tvHeaderDate, tvDailyProgress, tvFilterStatus, tvEmptyTasks;
-    private TextView tvCatHealthCount, tvCatWorkCount, tvCatMentalCount, tvCatOthersCount;
+    private LinearLayout layoutCategoryCards;
     private View layoutEmptyTasks, btnClearFilters;
     private ProgressBar pbDailyProgress, progressLoading;
-    private CardView cardHealth, cardWork, cardMental, cardOthers;
     private EditText etSearch;
     private ImageView btnClearSearch;
-    private Chip chipSort, chipPriorityFilter, chipHideCompleted, chipArchived;
+    private Chip chipSort, chipPriorityFilter, chipTagFilter, chipHideCompleted, chipArchived;
     private RecyclerView rvTasks;
 
     private TaskAdapter taskAdapter;
     private DatabaseHelper dbHelper;
 
     private String currentDate;
-    private Category selectedCategoryFilter;
+    private String selectedCategoryCode;
     private Priority selectedPriorityFilter;
+    private String selectedTagFilter;
     private boolean hideCompleted;
     private boolean showingArchived;
     private boolean initialSeedDone;
@@ -73,6 +82,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private DatabaseHelper.SortOrder currentSortOrder = DatabaseHelper.SortOrder.PRIORITY;
     private String currentSearchQuery = "";
     private final List<Task> currentOverdueTasks = new ArrayList<>();
+    private final List<CategoryItem> availableCategories = new ArrayList<>();
 
     @Nullable
     @Override
@@ -90,22 +100,16 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         pbDailyProgress = view.findViewById(R.id.pb_daily_progress);
         progressLoading = view.findViewById(R.id.progress_loading);
         tvDailyProgress = view.findViewById(R.id.tv_daily_progress);
-        tvCatHealthCount = view.findViewById(R.id.tv_cat_health_count);
-        tvCatWorkCount = view.findViewById(R.id.tv_cat_work_count);
-        tvCatMentalCount = view.findViewById(R.id.tv_cat_mental_count);
-        tvCatOthersCount = view.findViewById(R.id.tv_cat_others_count);
+        layoutCategoryCards = view.findViewById(R.id.layout_category_cards);
         tvFilterStatus = view.findViewById(R.id.tv_filter_status);
         layoutEmptyTasks = view.findViewById(R.id.layout_empty_tasks);
         tvEmptyTasks = view.findViewById(R.id.tv_empty_tasks);
         btnClearFilters = view.findViewById(R.id.btn_clear_filters);
-        cardHealth = view.findViewById(R.id.card_health);
-        cardWork = view.findViewById(R.id.card_work);
-        cardMental = view.findViewById(R.id.card_mental);
-        cardOthers = view.findViewById(R.id.card_others);
         etSearch = view.findViewById(R.id.et_search);
         btnClearSearch = view.findViewById(R.id.btn_clear_search);
         chipSort = view.findViewById(R.id.chip_sort);
         chipPriorityFilter = view.findViewById(R.id.chip_priority_filter);
+        chipTagFilter = view.findViewById(R.id.chip_tag_filter);
         chipHideCompleted = view.findViewById(R.id.chip_hide_completed);
         chipArchived = view.findViewById(R.id.chip_archived);
         rvTasks = view.findViewById(R.id.rv_tasks);
@@ -131,11 +135,6 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         view.findViewById(R.id.btn_settings).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SettingsActivity.class)));
 
-        cardHealth.setOnClickListener(v -> toggleCategoryFilter(Category.HEALTH));
-        cardWork.setOnClickListener(v -> toggleCategoryFilter(Category.WORK));
-        cardMental.setOnClickListener(v -> toggleCategoryFilter(Category.MENTAL_HEALTH));
-        cardOthers.setOnClickListener(v -> toggleCategoryFilter(Category.OTHERS));
-
         setupSearch();
         setupFilterSortControls();
         if (btnClearFilters != null) {
@@ -149,14 +148,20 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         if (rvTasks != null) rvTasks.smoothScrollToPosition(0);
     }
 
-    public void applyExternalCategoryFilter(@Nullable Category category) {
-        selectedCategoryFilter = category;
+    public void applyExternalCategoryCodeFilter(@Nullable String code) {
+        selectedCategoryCode = (code != null && !code.trim().isEmpty())
+                ? CategoryItem.normalizeCode(code) : null;
         if (isAdded()) loadData();
     }
 
+    public void applyExternalCategoryFilter(@Nullable Category category) {
+        applyExternalCategoryCodeFilter(category != null ? category.name() : null);
+    }
+
     private void clearAllFilters() {
-        selectedCategoryFilter = null;
+        selectedCategoryCode = null;
         selectedPriorityFilter = null;
+        selectedTagFilter = null;
         hideCompleted = false;
         currentSearchQuery = "";
         if (chipHideCompleted != null) chipHideCompleted.setChecked(false);
@@ -170,9 +175,11 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private void restoreState(@Nullable Bundle state) {
         if (state == null) return;
         String cat = state.getString(KEY_CATEGORY_FILTER);
-        if (cat != null) selectedCategoryFilter = Category.fromString(cat);
+        if (cat != null && !cat.trim().isEmpty()) selectedCategoryCode = CategoryItem.normalizeCode(cat);
         int pri = state.getInt(KEY_PRIORITY_FILTER, -1);
         if (pri >= 0) selectedPriorityFilter = Priority.fromLevel(pri);
+        String tag = state.getString(KEY_TAG_FILTER);
+        if (tag != null && !tag.trim().isEmpty()) selectedTagFilter = tag.trim();
         hideCompleted = state.getBoolean(KEY_HIDE_COMPLETED, false);
         String sort = state.getString(KEY_SORT_ORDER);
         if (sort != null) {
@@ -188,8 +195,9 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        if (selectedCategoryFilter != null) outState.putString(KEY_CATEGORY_FILTER, selectedCategoryFilter.name());
+        if (selectedCategoryCode != null) outState.putString(KEY_CATEGORY_FILTER, selectedCategoryCode);
         outState.putInt(KEY_PRIORITY_FILTER, selectedPriorityFilter != null ? selectedPriorityFilter.getLevel() : -1);
+        if (selectedTagFilter != null) outState.putString(KEY_TAG_FILTER, selectedTagFilter);
         outState.putBoolean(KEY_HIDE_COMPLETED, hideCompleted);
         outState.putString(KEY_SORT_ORDER, currentSortOrder.name());
         outState.putString(KEY_SEARCH_QUERY, currentSearchQuery);
@@ -255,6 +263,10 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                     .show();
         });
 
+        if (chipTagFilter != null) {
+            chipTagFilter.setOnClickListener(v -> showTagFilterDialog());
+        }
+
         chipHideCompleted.setChecked(hideCompleted);
         chipHideCompleted.setOnCheckedChangeListener((buttonView, isChecked) -> {
             hideCompleted = isChecked;
@@ -264,6 +276,39 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         if (chipArchived != null) {
             chipArchived.setOnClickListener(v -> showArchivedTasksDialog());
         }
+    }
+
+    private void showTagFilterDialog() {
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            List<TagItem> tags = dbHelper.getAllTags();
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (!isAdded()) return;
+                if (tags.isEmpty() && selectedTagFilter == null) {
+                    Toast.makeText(requireContext(), R.string.no_tags_available, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String[] opts = new String[tags.size() + 1];
+                opts[0] = getString(R.string.filter_all);
+                int checked = 0;
+                for (int i = 0; i < tags.size(); i++) {
+                    TagItem tag = tags.get(i);
+                    opts[i + 1] = getString(R.string.tag_item_count_format, tag.getName(), tag.getTaskCount());
+                    if (selectedTagFilter != null && selectedTagFilter.equalsIgnoreCase(tag.getName())) {
+                        checked = i + 1;
+                    }
+                }
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.filter_tag_dialog_title)
+                        .setSingleChoiceItems(opts, checked, (d, which) -> {
+                            selectedTagFilter = which == 0 ? null : tags.get(which - 1).getName();
+                            updateSortAndFilterLabels();
+                            loadData();
+                            d.dismiss();
+                        })
+                        .setNegativeButton(R.string.cancel, null)
+                        .show();
+            });
+        });
     }
 
     private void updateSortAndFilterLabels() {
@@ -280,6 +325,18 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
             chipPriorityFilter.setChipStrokeColorResource(R.color.primary_dark);
             chipPriorityFilter.setChipBackgroundColorResource(R.color.chip_neutral_checked_bg);
         }
+
+        if (chipTagFilter != null) {
+            if (selectedTagFilter == null || selectedTagFilter.isEmpty()) {
+                chipTagFilter.setText(R.string.filter_tag_all);
+                chipTagFilter.setChipStrokeColorResource(R.color.input_border);
+                chipTagFilter.setChipBackgroundColorResource(R.color.background_light);
+            } else {
+                chipTagFilter.setText(getString(R.string.filter_tag_format, selectedTagFilter));
+                chipTagFilter.setChipStrokeColorResource(R.color.primary_dark);
+                chipTagFilter.setChipBackgroundColorResource(R.color.chip_neutral_checked_bg);
+            }
+        }
     }
 
     public void loadData() {
@@ -291,35 +348,28 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
             }
         }
         final String date = currentDate;
-        final Category catFilter = selectedCategoryFilter;
+        final String catCodeFilter = selectedCategoryCode;
         final Priority priFilter = selectedPriorityFilter;
+        final String tagFilter = selectedTagFilter;
         final boolean hideDone = hideCompleted;
         final DatabaseHelper.SortOrder sortOrder = currentSortOrder;
         final String query = currentSearchQuery;
 
         final int requestGen = ++loadGeneration;
         AppExecutors.getInstance().diskIO().execute(() -> {
-            Map<Category, Integer> counts = dbHelper.getCategoryCounts(date);
+            List<CategoryItem> categories = dbHelper.getAllCategories();
+            Map<String, Integer> counts = dbHelper.getCategoryCountsByCode(date);
             int[] progress = dbHelper.getDailyProgress(date);
-            List<Task> overdueTasks = dbHelper.getOverdueTasks(date, catFilter, query, priFilter);
-            List<Task> todayTasks = dbHelper.getTasks(date, catFilter, query, priFilter, hideDone, sortOrder);
+            List<Task> overdueTasks = dbHelper.getOverdueTasks(date, catCodeFilter, query, priFilter, tagFilter);
+            List<Task> todayTasks = dbHelper.getTasks(date, catCodeFilter, query, priFilter, tagFilter, hideDone, sortOrder);
 
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isAdded() || requestGen != loadGeneration) return;
                 if (progressLoading != null) progressLoading.setVisibility(View.GONE);
-                int cHealth = counts.getOrDefault(Category.HEALTH, 0);
-                int cWork = counts.getOrDefault(Category.WORK, 0);
-                int cMental = counts.getOrDefault(Category.MENTAL_HEALTH, 0);
-                int cOthers = counts.getOrDefault(Category.OTHERS, 0);
-                tvCatHealthCount.setText(String.valueOf(cHealth));
-                tvCatWorkCount.setText(String.valueOf(cWork));
-                tvCatMentalCount.setText(String.valueOf(cMental));
-                tvCatOthersCount.setText(String.valueOf(cOthers));
 
-                cardHealth.setContentDescription(getString(R.string.cd_category_filter_format, getString(R.string.cat_health), cHealth));
-                cardWork.setContentDescription(getString(R.string.cd_category_filter_format, getString(R.string.cat_work), cWork));
-                cardMental.setContentDescription(getString(R.string.cd_category_filter_format, getString(R.string.cat_mental), cMental));
-                cardOthers.setContentDescription(getString(R.string.cd_category_filter_format, getString(R.string.cat_others), cOthers));
+                availableCategories.clear();
+                availableCategories.addAll(categories);
+                renderCategoryCards(categories, counts);
 
                 pbDailyProgress.setMax(Math.max(progress[1], 1));
                 pbDailyProgress.setProgress(progress[0]);
@@ -330,8 +380,9 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 taskAdapter.setSections(overdueTasks, todayTasks);
 
                 boolean isEmpty = overdueTasks.isEmpty() && todayTasks.isEmpty();
-                boolean hasFilters = selectedCategoryFilter != null
+                boolean hasFilters = selectedCategoryCode != null
                         || selectedPriorityFilter != null
+                        || (selectedTagFilter != null && !selectedTagFilter.isEmpty())
                         || (currentSearchQuery != null && !currentSearchQuery.isEmpty());
                 if (layoutEmptyTasks != null) {
                     layoutEmptyTasks.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
@@ -349,11 +400,6 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                     }
                 }
 
-                highlightCard(cardHealth, selectedCategoryFilter == Category.HEALTH);
-                highlightCard(cardWork, selectedCategoryFilter == Category.WORK);
-                highlightCard(cardMental, selectedCategoryFilter == Category.MENTAL_HEALTH);
-                highlightCard(cardOthers, selectedCategoryFilter == Category.OTHERS);
-
                 String activeSummary = buildActiveFilterSummary();
                 tvFilterStatus.setVisibility(activeSummary != null ? View.VISIBLE : View.GONE);
                 if (activeSummary != null) {
@@ -364,14 +410,111 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         });
     }
 
+    private void renderCategoryCards(List<CategoryItem> categories, Map<String, Integer> counts) {
+        if (layoutCategoryCards == null) return;
+        layoutCategoryCards.removeAllViews();
+        Context ctx = requireContext();
+        int cardHeight = getResources().getDimensionPixelSize(R.dimen.category_card_height);
+        float cornerRadius = getResources().getDimension(R.dimen.corner_radius_md);
+        int marginEnd = Math.round(UiUtils.dpToPx(ctx, 6));
+        int minCardWidth = Math.round(UiUtils.dpToPx(ctx, 82));
+        int iconSize = Math.round(UiUtils.dpToPx(ctx, 14));
+        int padH = Math.round(UiUtils.dpToPx(ctx, 8));
+        int padV = Math.round(UiUtils.dpToPx(ctx, 4));
+        boolean fillRow = categories.size() <= 4;
+
+        TypedValue rippleAttr = new TypedValue();
+        ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, rippleAttr, true);
+
+        for (int i = 0; i < categories.size(); i++) {
+            CategoryItem item = categories.get(i);
+            int count = counts.getOrDefault(item.getCode(), 0);
+            boolean isSelected = selectedCategoryCode != null && selectedCategoryCode.equalsIgnoreCase(item.getCode());
+
+            CardView card = new CardView(ctx);
+            LinearLayout.LayoutParams cardLp = fillRow
+                    ? new LinearLayout.LayoutParams(0, cardHeight, 1f)
+                    : new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, cardHeight);
+            if (i < categories.size() - 1) cardLp.setMarginEnd(marginEnd);
+            card.setLayoutParams(cardLp);
+            if (!fillRow) card.setMinimumWidth(minCardWidth);
+            card.setRadius(cornerRadius);
+            card.setCardElevation(isSelected ? UiUtils.dpToPx(ctx, 6) : 0f);
+            card.setCardBackgroundColor(UiUtils.resolveCategoryItemSoftBgColor(ctx, item));
+            card.setAlpha(isSelected || selectedCategoryCode == null ? 1.0f : 0.5f);
+            card.setForeground(ContextCompat.getDrawable(ctx, rippleAttr.resourceId));
+            card.setClickable(true);
+            card.setFocusable(true);
+            card.setContentDescription(getString(R.string.cd_category_filter_format, item.getName(), count));
+            card.setOnClickListener(v -> toggleCategoryCodeFilter(item.getCode()));
+
+            LinearLayout inner = new LinearLayout(ctx);
+            inner.setLayoutParams(new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            inner.setOrientation(LinearLayout.VERTICAL);
+            inner.setGravity(Gravity.CENTER);
+            inner.setPadding(padH, padV, padH, padV);
+
+            LinearLayout topRow = new LinearLayout(ctx);
+            topRow.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            topRow.setOrientation(LinearLayout.HORIZONTAL);
+            topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+            ImageView iv = new ImageView(ctx);
+            iv.setLayoutParams(new LinearLayout.LayoutParams(iconSize, iconSize));
+            iv.setImageResource(item.getIconRes());
+            iv.setColorFilter(UiUtils.resolveCategoryItemAccentColor(ctx, item));
+            topRow.addView(iv);
+
+            TextView tvCount = new TextView(ctx);
+            LinearLayout.LayoutParams countLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            countLp.setMarginStart(Math.round(UiUtils.dpToPx(ctx, 4)));
+            tvCount.setLayoutParams(countLp);
+            tvCount.setText(String.valueOf(count));
+            tvCount.setTextSize(13f);
+            tvCount.setTypeface(Typeface.DEFAULT_BOLD);
+            tvCount.setTextColor(ContextCompat.getColor(ctx, R.color.text_black));
+            topRow.addView(tvCount);
+
+            TextView tvName = new TextView(ctx);
+            tvName.setLayoutParams(new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            tvName.setText(item.getName());
+            tvName.setTextSize(10f);
+            tvName.setMaxLines(1);
+            tvName.setEllipsize(TextUtils.TruncateAt.END);
+            tvName.setTextColor(ContextCompat.getColor(ctx, R.color.text_gray));
+
+            inner.addView(topRow);
+            inner.addView(tvName);
+            card.addView(inner);
+            layoutCategoryCards.addView(card);
+        }
+    }
+
     @Nullable
     private String buildActiveFilterSummary() {
         List<String> parts = new ArrayList<>();
-        if (selectedCategoryFilter != null) {
-            parts.add(UiUtils.getCategoryDisplayName(requireContext(), selectedCategoryFilter));
+        if (selectedCategoryCode != null) {
+            String catName = null;
+            for (CategoryItem item : availableCategories) {
+                if (item.getCode().equalsIgnoreCase(selectedCategoryCode)) {
+                    catName = item.getName();
+                    break;
+                }
+            }
+            if (catName == null || catName.trim().isEmpty()) {
+                catName = UiUtils.getCategoryDisplayName(requireContext(), Category.fromString(selectedCategoryCode));
+            }
+            parts.add(catName);
         }
         if (selectedPriorityFilter != null) {
             parts.add(UiUtils.getPriorityLabel(requireContext(), selectedPriorityFilter));
+        }
+        if (selectedTagFilter != null && !selectedTagFilter.isEmpty()) {
+            parts.add("#" + selectedTagFilter);
         }
         if (hideCompleted) {
             parts.add(getString(R.string.hide_completed));
@@ -383,11 +526,6 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
             sb.append(parts.get(i));
         }
         return sb.toString();
-    }
-
-    private void highlightCard(CardView card, boolean isSelected) {
-        card.setCardElevation(isSelected ? UiUtils.dpToPx(requireContext(), 6) : 0f);
-        card.setAlpha(isSelected || selectedCategoryFilter == null ? 1.0f : 0.5f);
     }
 
     private void showArchivedTasksDialog() {
@@ -446,8 +584,9 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         });
     }
 
-    private void toggleCategoryFilter(Category category) {
-        selectedCategoryFilter = (selectedCategoryFilter == category) ? null : category;
+    private void toggleCategoryCodeFilter(String code) {
+        String norm = CategoryItem.normalizeCode(code);
+        selectedCategoryCode = (selectedCategoryCode != null && selectedCategoryCode.equalsIgnoreCase(norm)) ? null : norm;
         loadData();
     }
 

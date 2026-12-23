@@ -27,6 +27,7 @@ import com.google.android.material.chip.ChipGroup;
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.CategoryItem;
 import com.hiennd325.btl_android.model.Priority;
 import com.hiennd325.btl_android.model.Task;
 import com.hiennd325.btl_android.util.AppExecutors;
@@ -34,8 +35,10 @@ import com.hiennd325.btl_android.util.DateUtils;
 import com.hiennd325.btl_android.util.ReminderScheduler;
 import com.hiennd325.btl_android.util.UiUtils;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 
 public class QuickAddBottomSheet extends BottomSheetDialogFragment {
 
@@ -46,6 +49,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
     private static final String ARG_INITIAL_DATE = "arg_initial_date";
     private static final String STATE_SELECTED_DATE = "state_selected_date";
     private static final String STATE_SELECTED_HOUR = "state_selected_hour";
+    private static final String STATE_SELECTED_CATEGORY_CODE = "state_selected_category_code";
 
     private EditText etQuickTitle;
     private ChipGroup chipGroupCategory;
@@ -54,6 +58,8 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
     private Button btnQuickMore, btnQuickSave;
 
     private String todayDate, tomorrowDate, selectedDate;
+    private String selectedCategoryCode = Category.HEALTH.name();
+    private final List<CategoryItem> availableCategories = new ArrayList<>();
     private int selectedStartHour = -1;
     private boolean isSaving;
 
@@ -94,11 +100,6 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
             return insets;
         });
 
-        UiUtils.applyCategoryChipColors(
-                view.findViewById(R.id.chip_quick_health),
-                view.findViewById(R.id.chip_quick_work),
-                view.findViewById(R.id.chip_quick_mental),
-                view.findViewById(R.id.chip_quick_others));
         UiUtils.applyPriorityChipColors(
                 view.findViewById(R.id.chip_quick_priority_low),
                 view.findViewById(R.id.chip_quick_priority_medium),
@@ -106,11 +107,64 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
 
         if (savedInstanceState != null) {
             selectedStartHour = savedInstanceState.getInt(STATE_SELECTED_HOUR, -1);
+            String savedCat = savedInstanceState.getString(STATE_SELECTED_CATEGORY_CODE);
+            if (!TextUtils.isEmpty(savedCat)) {
+                selectedCategoryCode = CategoryItem.normalizeCode(savedCat);
+            }
         }
         initDates(savedInstanceState);
         updateTimeChipLabel();
+        loadCategories();
         setupListeners();
         UiUtils.showKeyboard(etQuickTitle);
+    }
+
+    private void loadCategories() {
+        Context ctx = getContext();
+        if (ctx == null) return;
+        Context appCtx = ctx.getApplicationContext();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            List<CategoryItem> categories = DatabaseHelper.getInstance(appCtx).getAllCategories();
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (!isAdded() || chipGroupCategory == null) return;
+                availableCategories.clear();
+                availableCategories.addAll(categories);
+                chipGroupCategory.setOnCheckedStateChangeListener(null);
+                chipGroupCategory.removeAllViews();
+
+                Chip matched = null;
+                Chip first = null;
+                for (CategoryItem item : availableCategories) {
+                    Chip chip = new Chip(requireContext());
+                    chip.setId(View.generateViewId());
+                    chip.setText(item.getName());
+                    chip.setTag(item.getCode());
+                    chip.setCheckable(true);
+                    chip.setCheckedIconVisible(true);
+                    chip.setChipStrokeWidth(UiUtils.dpToPx(requireContext(), 1.5f));
+                    UiUtils.applyDynamicCategoryChipColors(chip, item);
+                    chipGroupCategory.addView(chip);
+                    if (first == null) first = chip;
+                    if (selectedCategoryCode != null && selectedCategoryCode.equalsIgnoreCase(item.getCode())) {
+                        matched = chip;
+                    }
+                }
+                Chip toCheck = matched != null ? matched : first;
+                if (toCheck != null) {
+                    toCheck.setChecked(true);
+                    if (toCheck.getTag() instanceof String) {
+                        selectedCategoryCode = (String) toCheck.getTag();
+                    }
+                }
+                chipGroupCategory.setOnCheckedStateChangeListener((group, checkedIds) -> {
+                    if (checkedIds.isEmpty()) return;
+                    View v = group.findViewById(checkedIds.get(0));
+                    if (v != null && v.getTag() instanceof String) {
+                        selectedCategoryCode = (String) v.getTag();
+                    }
+                });
+            });
+        });
     }
 
     @Override
@@ -128,6 +182,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         super.onSaveInstanceState(outState);
         outState.putString(STATE_SELECTED_DATE, selectedDate);
         outState.putInt(STATE_SELECTED_HOUR, selectedStartHour);
+        outState.putString(STATE_SELECTED_CATEGORY_CODE, selectedCategoryCode);
     }
 
     private void initDates(@Nullable Bundle savedInstanceState) {
@@ -175,7 +230,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
             if (ctx != null) {
                 Intent intent = new Intent(ctx, TaskDetailActivity.class)
                         .putExtra(TaskDetailActivity.EXTRA_INITIAL_DATE, selectedDate)
-                        .putExtra(TaskDetailActivity.EXTRA_INITIAL_CATEGORY, getSelectedCategory().name())
+                        .putExtra(TaskDetailActivity.EXTRA_INITIAL_CATEGORY, getSelectedCategoryCode())
                         .putExtra(TaskDetailActivity.EXTRA_INITIAL_PRIORITY, getSelectedPriority().getLevel())
                         .putExtra(TaskDetailActivity.EXTRA_INITIAL_START_HOUR, selectedStartHour);
                 String title = getTrimmedTitle();
@@ -258,7 +313,14 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
 
         Task task = new Task();
         task.setTitle(title);
-        task.setCategory(getSelectedCategory());
+        String catCode = getSelectedCategoryCode();
+        task.setCategoryCode(catCode);
+        for (CategoryItem item : availableCategories) {
+            if (item.getCode().equalsIgnoreCase(catCode)) {
+                task.applyCategoryItem(item);
+                break;
+            }
+        }
         task.setDate(selectedDate);
         task.setStartHour(selectedStartHour);
         task.setDurationHours(1);
@@ -296,12 +358,8 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         }
     }
 
-    private Category getSelectedCategory() {
-        int id = chipGroupCategory.getCheckedChipId();
-        if (id == R.id.chip_quick_work) return Category.WORK;
-        if (id == R.id.chip_quick_mental) return Category.MENTAL_HEALTH;
-        if (id == R.id.chip_quick_others) return Category.OTHERS;
-        return Category.HEALTH;
+    private String getSelectedCategoryCode() {
+        return !TextUtils.isEmpty(selectedCategoryCode) ? selectedCategoryCode : Category.HEALTH.name();
     }
 
     private Priority getSelectedPriority() {

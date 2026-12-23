@@ -154,13 +154,17 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
-    public void openTodayWithCategory(@Nullable Category category) {
+    public void openTodayWithCategoryCode(@Nullable String categoryCode) {
         if (bottomNavigation != null) {
             bottomNavigation.setSelectedItemId(R.id.nav_today);
         }
         if (todayFragment != null) {
-            todayFragment.applyExternalCategoryFilter(category);
+            todayFragment.applyExternalCategoryCodeFilter(categoryCode);
         }
+    }
+
+    public void openTodayWithCategory(@Nullable Category category) {
+        openTodayWithCategoryCode(category != null ? category.name() : null);
     }
 
     @Override

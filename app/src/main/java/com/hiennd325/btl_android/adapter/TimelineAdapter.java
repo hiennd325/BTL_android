@@ -100,11 +100,10 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
             tvDuration.setText(UiUtils.formatDurationHours(context, duration));
             ev.findViewById(R.id.layout_event_content).setMinimumHeight((int) UiUtils.dpToPx(context, 44 * Math.min(duration, 4)));
 
-            Category cat = task.getCategory();
-            card.setCardBackgroundColor(ContextCompat.getColor(context, cat.getCardBgColorRes()));
+            card.setCardBackgroundColor(UiUtils.resolveTaskCategorySoftBgColor(context, task));
             GradientDrawable dot = new GradientDrawable();
             dot.setShape(GradientDrawable.OVAL);
-            dot.setColor(ContextCompat.getColor(context, cat.getAccentColorRes()));
+            dot.setColor(UiUtils.resolveTaskCategoryAccentColor(context, task));
             ev.findViewById(R.id.view_event_dot).setBackground(dot);
 
             Priority pri = task.getPriority();

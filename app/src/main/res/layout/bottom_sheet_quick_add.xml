@@ -66,37 +66,7 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="14dp"
             app:singleSelection="true"
-            app:selectionRequired="true">
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip_quick_health"
-                style="@style/AppChip.Choice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/cat_health"
-                android:checked="true" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip_quick_work"
-                style="@style/AppChip.Choice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/cat_work" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip_quick_mental"
-                style="@style/AppChip.Choice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/cat_mental" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chip_quick_others"
-                style="@style/AppChip.Choice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/cat_others" />
-        </com.google.android.material.chip.ChipGroup>
+            app:selectionRequired="true" />
 
         <TextView
             android:layout_width="wrap_content"

@@ -8,6 +8,10 @@ public class Task implements Serializable {
     private long id;
     private String title;
     private Category category;
+    private long categoryId;
+    private String categoryCode;
+    private String categoryName;
+    private String categoryColorHex;
     private String date; // Format: "yyyy-MM-dd"
     private int startHour; // -1 if not scheduled, or 6 to 18
     private int durationHours; // e.g., 1, 2, 4
@@ -21,6 +25,10 @@ public class Task implements Serializable {
 
     public Task() {
         this.category = Category.OTHERS;
+        this.categoryId = 0;
+        this.categoryCode = Category.OTHERS.name();
+        this.categoryName = null;
+        this.categoryColorHex = null;
         this.startHour = -1;
         this.durationHours = 1;
         this.isCompleted = false;
@@ -36,6 +44,10 @@ public class Task implements Serializable {
         this.id = id;
         this.title = title;
         this.category = category != null ? category : Category.OTHERS;
+        this.categoryId = 0;
+        this.categoryCode = this.category.name();
+        this.categoryName = null;
+        this.categoryColorHex = null;
         this.date = date;
         this.startHour = startHour;
         this.durationHours = durationHours > 0 ? durationHours : 1;
@@ -55,7 +67,49 @@ public class Task implements Serializable {
     public void setTitle(String title) { this.title = title; }
 
     public Category getCategory() { return category != null ? category : Category.OTHERS; }
-    public void setCategory(Category category) { this.category = category != null ? category : Category.OTHERS; }
+    public void setCategory(Category category) {
+        this.category = category != null ? category : Category.OTHERS;
+        this.categoryCode = this.category.name();
+        this.categoryId = 0;
+        this.categoryName = null;
+        this.categoryColorHex = null;
+    }
+
+    public long getCategoryId() { return categoryId; }
+    public void setCategoryId(long categoryId) { this.categoryId = categoryId; }
+
+    public String getCategoryCode() {
+        if (categoryCode != null && !categoryCode.trim().isEmpty()) return categoryCode;
+        return getCategory().name();
+    }
+
+    public void setCategoryCode(String categoryCode) {
+        if (categoryCode == null || categoryCode.trim().isEmpty()) {
+            this.categoryCode = Category.OTHERS.name();
+            this.category = Category.OTHERS;
+        } else {
+            this.categoryCode = CategoryItem.normalizeCode(categoryCode);
+            this.category = Category.fromString(this.categoryCode);
+        }
+    }
+
+    public String getCategoryName() { return categoryName; }
+    public void setCategoryName(String categoryName) { this.categoryName = categoryName; }
+
+    public String getCategoryColorHex() { return categoryColorHex; }
+    public void setCategoryColorHex(String categoryColorHex) { this.categoryColorHex = categoryColorHex; }
+
+    public void applyCategoryItem(CategoryItem item) {
+        if (item == null) {
+            setCategory(Category.OTHERS);
+            return;
+        }
+        this.categoryId = item.getId();
+        this.categoryCode = item.getCode();
+        this.categoryName = item.getName();
+        this.categoryColorHex = item.getColorHex();
+        this.category = Category.fromString(item.getCode());
+    }
 
     public String getDate() { return date; }
     public void setDate(String date) { this.date = date; }

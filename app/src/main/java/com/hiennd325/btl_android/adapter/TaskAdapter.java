@@ -127,6 +127,9 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                         && a.getStartHour() == b.getStartHour()
                         && a.getDurationHours() == b.getDurationHours()
                         && a.getCategory() == b.getCategory()
+                        && Objects.equals(a.getCategoryCode(), b.getCategoryCode())
+                        && Objects.equals(a.getCategoryName(), b.getCategoryName())
+                        && Objects.equals(a.getCategoryColorHex(), b.getCategoryColorHex())
                         && a.getPriority() == b.getPriority()
                         && a.getRepeatRule() == b.getRepeatRule()
                         && Objects.equals(a.getTitle(), b.getTitle())
@@ -265,10 +268,9 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             });
             flTaskCheckbox.setOnClickListener(v -> cbTask.performClick());
 
-            Category cat = task.getCategory();
-            tvCategoryBadge.setText(UiUtils.getCategoryBadgeText(context, cat));
-            tvCategoryBadge.setTextColor(ContextCompat.getColor(context, cat.getBadgeTextColorRes()));
-            UiUtils.applyBadgePillBackground(tvCategoryBadge, ContextCompat.getColor(context, cat.getBadgeBgRes()));
+            tvCategoryBadge.setText(UiUtils.resolveTaskCategoryBadgeText(context, task));
+            tvCategoryBadge.setTextColor(UiUtils.resolveTaskCategoryBadgeTextColor(context, task));
+            UiUtils.applyBadgePillBackground(tvCategoryBadge, UiUtils.resolveTaskCategoryBadgeBgColor(context, task));
 
             boolean shouldShowDate = showDateBadge && !isOverdue && task.getDate() != null && !task.getDate().isEmpty();
             tvDateBadge.setVisibility(shouldShowDate ? View.VISIBLE : View.GONE);
@@ -376,15 +378,15 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
 
         private void updateAccentColor(Task task, boolean isOverdue) {
-            int colorRes;
+            int color;
             if (!task.isCompleted() && (isOverdue || task.getPriority() == Priority.HIGH)) {
-                colorRes = R.color.delete_red;
+                color = ContextCompat.getColor(context, R.color.delete_red);
             } else if (task.isCompleted()) {
-                colorRes = R.color.divider_color;
+                color = ContextCompat.getColor(context, R.color.divider_color);
             } else {
-                colorRes = task.getCategory().getAccentColorRes();
+                color = UiUtils.resolveTaskCategoryAccentColor(context, task);
             }
-            viewTaskAccent.setBackgroundColor(ContextCompat.getColor(context, colorRes));
+            viewTaskAccent.setBackgroundColor(color);
         }
 
         private String formatTagsBadge(List<String> tags) {

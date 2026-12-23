@@ -5,8 +5,10 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -31,12 +33,15 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.CategoryItem;
 import com.hiennd325.btl_android.model.Priority;
 import com.hiennd325.btl_android.model.RepeatRule;
 import com.hiennd325.btl_android.model.Subtask;
+import com.hiennd325.btl_android.model.TagItem;
 import com.hiennd325.btl_android.model.Task;
 import com.hiennd325.btl_android.util.AppExecutors;
 import com.hiennd325.btl_android.util.DateUtils;
@@ -57,6 +62,7 @@ public class TaskDetailActivity extends AppCompatActivity {
     public static final String EXTRA_INITIAL_START_HOUR = "INITIAL_START_HOUR";
 
     private static final String STATE_SELECTED_DATE = "state_selected_date";
+    private static final String STATE_SELECTED_CATEGORY_CODE = "state_selected_category_code";
     private static final String STATE_INITIAL_FINGERPRINT = "state_initial_fingerprint";
     private static final String STATE_PERMISSION_PROMPT_SHOWN = "state_permission_prompt_shown";
     private static final String STATE_SUBTASK_TITLES = "state_subtask_titles";
@@ -70,14 +76,14 @@ public class TaskDetailActivity extends AppCompatActivity {
             -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23
     };
     private static final int[] DURATION_VALUES = {1, 2, 3, 4};
-    private static final Category[] CATEGORIES = {Category.HEALTH, Category.WORK, Category.MENTAL_HEALTH, Category.OTHERS};
     private static final Priority[] PRIORITIES = {Priority.NONE, Priority.LOW, Priority.MEDIUM, Priority.HIGH};
     private static final RepeatRule[] REPEAT_RULES = {RepeatRule.NONE, RepeatRule.DAILY, RepeatRule.WEEKLY, RepeatRule.MONTHLY};
 
     private ImageView btnDeleteTask;
     private EditText etTaskTitle, etTaskNotes, etTaskTags;
     private Chip chipTaskCompleted;
-    private Chip[] categoryChips, priorityChips, repeatChips;
+    private ChipGroup chipGroupCategory, chipGroupExistingTags;
+    private Chip[] priorityChips, repeatChips;
     private TextView tvTaskDate;
     private Spinner spinnerStartHour, spinnerDuration;
     private View layoutDurationContainer, btnSave, btnArchiveTask;
@@ -88,9 +94,12 @@ public class TaskDetailActivity extends AppCompatActivity {
     private long taskId = -1;
     private Task currentTask;
     private final List<Subtask> currentSubtasks = new ArrayList<>();
+    private final List<CategoryItem> availableCategories = new ArrayList<>();
+    private final List<TagItem> availableTags = new ArrayList<>();
+    private String selectedCategoryCode = Category.HEALTH.name();
     private String selectedDate;
     private String initialFingerprint;
-    private boolean isSaving, permissionPromptShown;
+    private boolean isSaving, permissionPromptShown, suppressTagSync;
 
     private final ActivityResultLauncher<String> notifPermLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), g -> performSaveTask());
@@ -123,7 +132,9 @@ public class TaskDetailActivity extends AppCompatActivity {
                 etTaskTitle.setSelection(initialTitle.length());
             }
             String initialCategory = getIntent().getStringExtra(EXTRA_INITIAL_CATEGORY);
-            selectChip(initialCategory != null ? Category.fromString(initialCategory) : Category.HEALTH, CATEGORIES, categoryChips, 3);
+            selectedCategoryCode = !TextUtils.isEmpty(initialCategory)
+                    ? CategoryItem.normalizeCode(initialCategory)
+                    : Category.HEALTH.name();
             selectChip(Priority.fromLevel(getIntent().getIntExtra(EXTRA_INITIAL_PRIORITY, Priority.NONE.getLevel())),
                     PRIORITIES, priorityChips, 0);
             int initialHour = getIntent().getIntExtra(EXTRA_INITIAL_START_HOUR, -1);
@@ -132,7 +143,7 @@ public class TaskDetailActivity extends AppCompatActivity {
                 spinnerStartHour.setSelection(hourIdx);
                 updateDurationState(true);
             }
-            initialFingerprint = formFingerprint();
+            loadCategoriesAndTags(true);
         }
     }
 
@@ -140,6 +151,7 @@ public class TaskDetailActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(STATE_SELECTED_DATE, selectedDate);
+        outState.putString(STATE_SELECTED_CATEGORY_CODE, selectedCategoryCode);
         outState.putString(STATE_INITIAL_FINGERPRINT, initialFingerprint);
         outState.putBoolean(STATE_PERMISSION_PROMPT_SHOWN, permissionPromptShown);
         outState.putBoolean(STATE_TASK_LOADED, currentTask != null);
@@ -168,6 +180,10 @@ public class TaskDetailActivity extends AppCompatActivity {
             selectedDate = savedDate;
             updateDateDisplay();
         }
+        String savedCat = state.getString(STATE_SELECTED_CATEGORY_CODE);
+        if (!TextUtils.isEmpty(savedCat)) {
+            selectedCategoryCode = CategoryItem.normalizeCode(savedCat);
+        }
         initialFingerprint = state.getString(STATE_INITIAL_FINGERPRINT);
         permissionPromptShown = state.getBoolean(STATE_PERMISSION_PROMPT_SHOWN, false);
         if (taskId != -1) {
@@ -176,8 +192,9 @@ public class TaskDetailActivity extends AppCompatActivity {
                 return;
             }
             btnDeleteTask.setVisibility(View.VISIBLE);
-            currentTask = new Task(taskId, "", Category.OTHERS, selectedDate, -1, 1,
+            currentTask = new Task(taskId, "", Category.fromString(selectedCategoryCode), selectedDate, -1, 1,
                     state.getBoolean(STATE_TASK_COMPLETED, false));
+            currentTask.setCategoryCode(selectedCategoryCode);
             currentTask.setArchived(state.getBoolean(STATE_TASK_ARCHIVED, false));
             updateArchiveButton(currentTask.isArchived());
             updateCompletedChip(currentTask.isCompleted());
@@ -197,6 +214,7 @@ public class TaskDetailActivity extends AppCompatActivity {
             }
         }
         renderSubtasks();
+        loadCategoriesAndTags(false);
     }
 
     private void setLoading(boolean loading) {
@@ -209,10 +227,8 @@ public class TaskDetailActivity extends AppCompatActivity {
         etTaskTitle = findViewById(R.id.et_task_title);
         etTaskNotes = findViewById(R.id.et_task_notes);
         etTaskTags = findViewById(R.id.et_task_tags);
-        categoryChips = new Chip[]{
-                findViewById(R.id.chip_health), findViewById(R.id.chip_work),
-                findViewById(R.id.chip_mental), findViewById(R.id.chip_others)
-        };
+        chipGroupCategory = findViewById(R.id.chip_group_category);
+        chipGroupExistingTags = findViewById(R.id.chip_group_existing_tags);
         priorityChips = new Chip[]{
                 findViewById(R.id.chip_priority_none), findViewById(R.id.chip_priority_low),
                 findViewById(R.id.chip_priority_medium), findViewById(R.id.chip_priority_high)
@@ -230,7 +246,6 @@ public class TaskDetailActivity extends AppCompatActivity {
         btnArchiveTask = findViewById(R.id.btn_archive_task);
         progressLoading = findViewById(R.id.progress_loading);
 
-        UiUtils.applyCategoryChipColors(categoryChips[0], categoryChips[1], categoryChips[2], categoryChips[3]);
         UiUtils.applyPriorityChipColors(priorityChips[1], priorityChips[2], priorityChips[3]);
         if (chipTaskCompleted != null) {
             UiUtils.applyChoiceChipColors(chipTaskCompleted, R.color.cat_work_bg, R.color.cat_work_accent, R.color.cat_work_badge_text);
@@ -291,6 +306,13 @@ public class TaskDetailActivity extends AppCompatActivity {
                 }
             });
         }
+        etTaskTags.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                if (!suppressTagSync) syncExistingTagChipChecks();
+            }
+        });
 
         btnDeleteTask.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_task_title)
@@ -309,10 +331,26 @@ public class TaskDetailActivity extends AppCompatActivity {
                 .show());
     }
 
+    private void loadCategoriesAndTags(boolean captureInitialFingerprint) {
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            List<CategoryItem> categories = dbHelper.getAllCategories();
+            List<TagItem> tags = dbHelper.getAllTags();
+            showOnUi(() -> {
+                bindCategories(categories);
+                bindExistingTags(tags);
+                if (captureInitialFingerprint) {
+                    initialFingerprint = formFingerprint();
+                }
+            });
+        });
+    }
+
     private void loadExistingTask(long id) {
         setLoading(true);
         AppExecutors.getInstance().diskIO().execute(() -> {
             Task task = dbHelper.getTaskById(id);
+            List<CategoryItem> categories = dbHelper.getAllCategories();
+            List<TagItem> tags = dbHelper.getAllTags();
             showOnUi(() -> {
                 setLoading(false);
                 currentTask = task;
@@ -326,13 +364,17 @@ public class TaskDetailActivity extends AppCompatActivity {
                 updateCompletedChip(currentTask.isCompleted());
                 etTaskTitle.setText(currentTask.getTitle());
                 etTaskNotes.setText(currentTask.getNotes());
+                suppressTagSync = true;
                 etTaskTags.setText(DatabaseHelper.serializeTags(currentTask.getTags()));
+                suppressTagSync = false;
                 if (currentTask.getDate() != null) {
                     selectedDate = currentTask.getDate();
                     updateDateDisplay();
                 }
 
-                selectChip(currentTask.getCategory(), CATEGORIES, categoryChips, 3);
+                selectedCategoryCode = currentTask.getCategoryCode();
+                bindCategories(categories);
+                bindExistingTags(tags);
                 selectChip(currentTask.getPriority(), PRIORITIES, priorityChips, 0);
                 selectChip(currentTask.getRepeatRule(), REPEAT_RULES, repeatChips, 0);
 
@@ -347,6 +389,109 @@ public class TaskDetailActivity extends AppCompatActivity {
                 initialFingerprint = formFingerprint();
             });
         });
+    }
+
+    private void bindCategories(List<CategoryItem> categories) {
+        availableCategories.clear();
+        if (categories != null) availableCategories.addAll(categories);
+        if (chipGroupCategory == null) return;
+        chipGroupCategory.setOnCheckedStateChangeListener(null);
+        chipGroupCategory.removeAllViews();
+
+        Chip matchedChip = null;
+        Chip firstChip = null;
+        for (CategoryItem item : availableCategories) {
+            Chip chip = new Chip(this);
+            chip.setId(View.generateViewId());
+            chip.setText(item.getName());
+            chip.setTag(item.getCode());
+            chip.setCheckable(true);
+            chip.setCheckedIconVisible(true);
+            chip.setChipStrokeWidth(UiUtils.dpToPx(this, 1.5f));
+            UiUtils.applyDynamicCategoryChipColors(chip, item);
+            chipGroupCategory.addView(chip);
+            if (firstChip == null) firstChip = chip;
+            if (selectedCategoryCode != null && selectedCategoryCode.equalsIgnoreCase(item.getCode())) {
+                matchedChip = chip;
+            }
+        }
+        Chip toCheck = matchedChip != null ? matchedChip : firstChip;
+        if (toCheck != null) {
+            toCheck.setChecked(true);
+            Object tag = toCheck.getTag();
+            if (tag instanceof String) selectedCategoryCode = (String) tag;
+        }
+        chipGroupCategory.setOnCheckedStateChangeListener((group, checkedIds) -> {
+            if (checkedIds.isEmpty()) return;
+            View checked = group.findViewById(checkedIds.get(0));
+            if (checked != null && checked.getTag() instanceof String) {
+                selectedCategoryCode = (String) checked.getTag();
+            }
+        });
+    }
+
+    private void bindExistingTags(List<TagItem> tags) {
+        availableTags.clear();
+        if (tags != null) availableTags.addAll(tags);
+        if (chipGroupExistingTags == null) return;
+        chipGroupExistingTags.removeAllViews();
+        if (availableTags.isEmpty()) {
+            chipGroupExistingTags.setVisibility(View.GONE);
+            return;
+        }
+        chipGroupExistingTags.setVisibility(View.VISIBLE);
+        for (TagItem tagItem : availableTags) {
+            Chip chip = new Chip(this);
+            chip.setId(View.generateViewId());
+            chip.setText("#" + tagItem.getName());
+            chip.setTag(tagItem.getName());
+            chip.setCheckable(true);
+            chip.setCheckedIconVisible(true);
+            chip.setChipStrokeWidth(UiUtils.dpToPx(this, 1f));
+            UiUtils.applyChoiceChipColors(chip, R.color.chip_neutral_checked_bg, R.color.primary_dark, R.color.text_black);
+            chip.setOnClickListener(v -> toggleTagInInput(tagItem.getName(), chip.isChecked()));
+            chipGroupExistingTags.addView(chip);
+        }
+        syncExistingTagChipChecks();
+    }
+
+    private void toggleTagInInput(String tagName, boolean shouldInclude) {
+        List<String> current = DatabaseHelper.parseTags(etTaskTags.getText().toString());
+        List<String> updated = new ArrayList<>();
+        boolean exists = false;
+        for (String t : current) {
+            if (t.equalsIgnoreCase(tagName)) {
+                exists = true;
+                if (shouldInclude) updated.add(t);
+            } else {
+                updated.add(t);
+            }
+        }
+        if (shouldInclude && !exists) updated.add(tagName);
+        String serialized = DatabaseHelper.serializeTags(updated);
+        suppressTagSync = true;
+        etTaskTags.setText(serialized);
+        etTaskTags.setSelection(serialized.length());
+        suppressTagSync = false;
+        syncExistingTagChipChecks();
+    }
+
+    private void syncExistingTagChipChecks() {
+        if (chipGroupExistingTags == null || chipGroupExistingTags.getChildCount() == 0) return;
+        List<String> activeTags = DatabaseHelper.parseTags(etTaskTags.getText().toString());
+        for (int i = 0; i < chipGroupExistingTags.getChildCount(); i++) {
+            View child = chipGroupExistingTags.getChildAt(i);
+            if (!(child instanceof Chip) || !(child.getTag() instanceof String)) continue;
+            String chipTag = (String) child.getTag();
+            boolean active = false;
+            for (String t : activeTags) {
+                if (t.equalsIgnoreCase(chipTag)) {
+                    active = true;
+                    break;
+                }
+            }
+            ((Chip) child).setChecked(active);
+        }
     }
 
     private static int indexOf(int[] arr, int val) {
@@ -371,8 +516,17 @@ public class TaskDetailActivity extends AppCompatActivity {
         return values[defaultIdx];
     }
 
-    private Category getSelectedCategory() {
-        return getSelectedEnum(CATEGORIES, categoryChips, 0);
+    private String getSelectedCategoryCode() {
+        return !TextUtils.isEmpty(selectedCategoryCode) ? selectedCategoryCode : Category.OTHERS.name();
+    }
+
+    @Nullable
+    private CategoryItem findSelectedCategoryItem() {
+        String code = getSelectedCategoryCode();
+        for (CategoryItem item : availableCategories) {
+            if (item.getCode().equalsIgnoreCase(code)) return item;
+        }
+        return null;
     }
 
     private Priority getSelectedPriority() {
@@ -396,7 +550,7 @@ public class TaskDetailActivity extends AppCompatActivity {
     private String formFingerprint() {
         StringBuilder sb = new StringBuilder();
         sb.append(etTaskTitle.getText().toString().trim()).append('\0')
-                .append(getSelectedCategory()).append('\0')
+                .append(getSelectedCategoryCode()).append('\0')
                 .append(getSelectedPriority()).append('\0')
                 .append(getSelectedRepeatRule()).append('\0')
                 .append(etTaskNotes.getText().toString().trim()).append('\0')
@@ -593,10 +747,13 @@ public class TaskDetailActivity extends AppCompatActivity {
         setLoading(true);
 
         boolean isNew = currentTask == null;
-        Task task = isNew ? new Task(-1, title, getSelectedCategory(), selectedDate,
+        String catCode = getSelectedCategoryCode();
+        Task task = isNew ? new Task(-1, title, Category.fromString(catCode), selectedDate,
                 getSelectedStartHour(), getSelectedDuration(), false) : currentTask;
         task.setTitle(title);
-        task.setCategory(getSelectedCategory());
+        task.setCategoryCode(catCode);
+        CategoryItem matchedCat = findSelectedCategoryItem();
+        if (matchedCat != null) task.applyCategoryItem(matchedCat);
         task.setPriority(getSelectedPriority());
         task.setRepeatRule(getSelectedRepeatRule());
         task.setNotes(etTaskNotes.getText().toString().trim());

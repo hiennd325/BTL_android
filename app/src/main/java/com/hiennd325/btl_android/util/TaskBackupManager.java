@@ -4,11 +4,12 @@ import android.content.ContentResolver;
 import android.net.Uri;
 
 import com.hiennd325.btl_android.database.DatabaseHelper;
-
 import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.CategoryItem;
 import com.hiennd325.btl_android.model.Priority;
 import com.hiennd325.btl_android.model.RepeatRule;
 import com.hiennd325.btl_android.model.Subtask;
+import com.hiennd325.btl_android.model.TagItem;
 import com.hiennd325.btl_android.model.Task;
 
 import org.json.JSONArray;
@@ -26,15 +27,59 @@ import java.util.List;
 
 public final class TaskBackupManager {
 
-    public static final int BACKUP_VERSION = 1;
+    public static final int BACKUP_VERSION = 2;
     private static final int MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+
+    public static class BackupPayload {
+        public final List<CategoryItem> categories;
+        public final List<TagItem> tags;
+        public final List<Task> tasks;
+
+        public BackupPayload(List<CategoryItem> categories, List<TagItem> tags, List<Task> tasks) {
+            this.categories = categories != null ? categories : new ArrayList<>();
+            this.tags = tags != null ? tags : new ArrayList<>();
+            this.tasks = tasks != null ? tasks : new ArrayList<>();
+        }
+    }
 
     private TaskBackupManager() {}
 
     public static String serializeTasksToJson(List<Task> tasks) throws JSONException {
+        return serializeBackupToJson(null, null, tasks);
+    }
+
+    public static String serializeBackupToJson(List<CategoryItem> categories, List<TagItem> tags,
+                                               List<Task> tasks) throws JSONException {
         JSONObject root = new JSONObject()
                 .put("version", BACKUP_VERSION)
                 .put("exportedAt", DateUtils.formatDbDate(new Date()));
+
+        if (categories != null && !categories.isEmpty()) {
+            JSONArray catArr = new JSONArray();
+            for (CategoryItem c : categories) {
+                if (c == null || c.getName().trim().isEmpty()) continue;
+                catArr.put(new JSONObject()
+                        .put("code", c.getCode())
+                        .put("name", c.getName())
+                        .put("colorHex", c.getColorHex())
+                        .put("iconKey", c.getIconKey())
+                        .put("isDefault", c.isDefault())
+                        .put("sortOrder", c.getSortOrder()));
+            }
+            root.put("categories", catArr);
+        }
+
+        if (tags != null && !tags.isEmpty()) {
+            JSONArray tagArr = new JSONArray();
+            for (TagItem tg : tags) {
+                if (tg == null || tg.getName().trim().isEmpty()) continue;
+                tagArr.put(new JSONObject()
+                        .put("name", tg.getName())
+                        .put("colorHex", tg.getColorHex()));
+            }
+            root.put("tags", tagArr);
+        }
+
         JSONArray arr = new JSONArray();
         if (tasks != null) {
             for (Task t : tasks) {
@@ -52,7 +97,7 @@ public final class TaskBackupManager {
                         : DateUtils.formatDbDate(new Date());
                 arr.put(new JSONObject()
                         .put("title", t.getTitle().trim())
-                        .put("category", t.getCategory().name())
+                        .put("category", t.getCategoryCode())
                         .put("date", dateStr)
                         .put("startHour", t.getStartHour())
                         .put("durationHours", t.getDurationHours())
@@ -69,12 +114,47 @@ public final class TaskBackupManager {
     }
 
     public static List<Task> parseTasksFromJson(String json) throws JSONException {
+        return parseBackupFromJson(json).tasks;
+    }
+
+    public static BackupPayload parseBackupFromJson(String json) throws JSONException {
         if (json == null || json.trim().isEmpty()) throw new JSONException("Backup content is empty");
         JSONObject root = new JSONObject(json);
-        int version = root.optInt("version", BACKUP_VERSION);
+        int version = root.optInt("version", 1);
         if (version < 1 || version > BACKUP_VERSION) throw new JSONException("Unsupported backup version: " + version);
         Object rawTasks = root.opt("tasks");
         if (!(rawTasks instanceof JSONArray)) throw new JSONException("Missing tasks array in backup");
+
+        List<CategoryItem> categories = new ArrayList<>();
+        JSONArray catArr = root.optJSONArray("categories");
+        if (catArr != null) {
+            for (int i = 0; i < catArr.length(); i++) {
+                JSONObject co = catArr.optJSONObject(i);
+                if (co == null) continue;
+                String name = optStr(co, "name", "").trim();
+                String code = optStr(co, "code", "").trim();
+                if (name.isEmpty() || code.isEmpty()) continue;
+                categories.add(new CategoryItem(
+                        -1, code, name,
+                        optStr(co, "colorHex", CategoryItem.DEFAULT_COLOR_OTHERS),
+                        optStr(co, "iconKey", CategoryItem.ICON_FOLDER),
+                        co.optBoolean("isDefault", false),
+                        co.optInt("sortOrder", i)
+                ));
+            }
+        }
+
+        List<TagItem> tags = new ArrayList<>();
+        JSONArray tagArr = root.optJSONArray("tags");
+        if (tagArr != null) {
+            for (int i = 0; i < tagArr.length(); i++) {
+                JSONObject to = tagArr.optJSONObject(i);
+                if (to == null) continue;
+                String name = optStr(to, "name", "").trim();
+                if (name.isEmpty()) continue;
+                tags.add(new TagItem(-1, name, optStr(to, "colorHex", TagItem.DEFAULT_COLOR_HEX)));
+            }
+        }
 
         JSONArray arr = (JSONArray) rawTasks;
         String fallbackDate = DateUtils.formatDbDate(new Date());
@@ -96,8 +176,10 @@ public final class TaskBackupManager {
             Priority pri = rawPri instanceof Number ? Priority.fromLevel(((Number) rawPri).intValue())
                     : rawPri instanceof String ? Priority.fromString((String) rawPri) : Priority.NONE;
 
-            Task task = new Task(-1, title, Category.fromString(optStr(o, "category", Category.OTHERS.name())),
+            String catCode = optStr(o, "category", Category.OTHERS.name());
+            Task task = new Task(-1, title, Category.fromString(catCode),
                     dateStr, startHour, duration, o.optBoolean("isCompleted", false));
+            task.setCategoryCode(catCode);
             task.setPriority(pri);
             task.setNotes(optStr(o, "notes", ""));
             task.setRepeatRule(RepeatRule.fromString(optStr(o, "repeatRule", RepeatRule.NONE.name())));
@@ -116,7 +198,7 @@ public final class TaskBackupManager {
             task.setSubtasks(subs);
             result.add(task);
         }
-        return result;
+        return new BackupPayload(categories, tags, result);
     }
 
     private static List<String> parseBackupTags(Object rawTags) {

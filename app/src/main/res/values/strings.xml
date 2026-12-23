@@ -141,8 +141,44 @@
     <string name="filter_priority_all">Ưu tiên: Tất cả</string>
     <string name="filter_priority_format">Ưu tiên: %1$s</string>
     <string name="filter_priority_dialog_title">Lọc theo độ ưu tiên</string>
+    <string name="filter_tag_all">Nhãn: Tất cả</string>
+    <string name="filter_tag_format">Nhãn: #%1$s</string>
+    <string name="filter_tag_dialog_title">Lọc theo nhãn</string>
+    <string name="no_tags_available">Chưa có nhãn nào</string>
+    <string name="tag_item_count_format">#%1$s (%2$d)</string>
     <string name="filter_all">Tất cả</string>
     <string name="hide_completed">Ẩn đã xong</string>
+
+    <!-- Category & Tag Management -->
+    <string name="label_manage_taxonomy">Quản lý danh mục &amp; nhãn</string>
+    <string name="manage_categories">Quản lý danh mục</string>
+    <string name="manage_tags">Quản lý nhãn (Tags)</string>
+    <string name="add_category">+ Thêm danh mục</string>
+    <string name="create_category_title">Thêm danh mục mới</string>
+    <string name="edit_category_title">Sửa danh mục</string>
+    <string name="category_name_hint">Tên danh mục</string>
+    <string name="category_color_label">Màu sắc</string>
+    <string name="category_icon_label">Biểu tượng</string>
+    <string name="category_list_item_format">%1$s (%2$d)</string>
+    <string name="category_list_item_default_format">%1$s (%2$d) · Mặc định</string>
+    <string name="error_category_name_empty">Vui lòng nhập tên danh mục</string>
+    <string name="category_created">Đã thêm danh mục</string>
+    <string name="category_updated">Đã cập nhật danh mục</string>
+    <string name="category_deleted">Đã xóa danh mục</string>
+    <string name="delete_category_title">Xóa danh mục?</string>
+    <string name="delete_category_message">Các công việc thuộc \"%1$s\" sẽ được chuyển sang danh mục Khác.</string>
+    <string name="add_tag">+ Thêm nhãn</string>
+    <string name="create_tag_title">Thêm nhãn mới</string>
+    <string name="rename_tag_title">Đổi tên nhãn</string>
+    <string name="tag_name_hint">Tên nhãn (không cần #)</string>
+    <string name="error_tag_name_empty">Vui lòng nhập tên nhãn</string>
+    <string name="tag_created">Đã thêm nhãn</string>
+    <string name="tag_renamed">Đã đổi tên nhãn</string>
+    <string name="tag_deleted">Đã xóa nhãn</string>
+    <string name="rename">Đổi tên</string>
+    <string name="delete_tag_title">Xóa nhãn?</string>
+    <string name="delete_tag_message">Nhãn \"#%1$s\" sẽ bị gỡ khỏi tất cả công việc.</string>
+    <string name="tag_options_title">Nhãn #%1$s</string>
 
     <!-- Settings & Backup -->
     <string name="settings">Cài đặt</string>

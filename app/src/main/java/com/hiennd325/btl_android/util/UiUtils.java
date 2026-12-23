@@ -4,6 +4,7 @@ import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
@@ -32,12 +33,14 @@ import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.adapter.TaskAdapter;
 import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
+import com.hiennd325.btl_android.model.CategoryItem;
 import com.hiennd325.btl_android.model.Priority;
 import com.hiennd325.btl_android.model.RepeatRule;
 import com.hiennd325.btl_android.model.Task;
 
 import java.util.Calendar;
 import java.util.Date;
+import java.util.Locale;
 
 public final class UiUtils {
 
@@ -99,6 +102,123 @@ public final class UiUtils {
             case MENTAL_HEALTH: return context.getString(R.string.cat_mental_badge);
             default: return context.getString(R.string.cat_others_badge);
         }
+    }
+
+    @Nullable
+    private static Category resolveBuiltInForCode(@Nullable String code) {
+        if (code == null || code.trim().isEmpty()) return null;
+        String trimmed = code.trim();
+        for (Category c : Category.values()) {
+            if (c.name().equalsIgnoreCase(trimmed)) return c;
+        }
+        return null;
+    }
+
+    private static boolean isBuiltInDefaultColor(@Nullable Category builtIn, @Nullable String colorHex) {
+        if (builtIn == null) return false;
+        if (colorHex == null || colorHex.trim().isEmpty()) return true;
+        return CategoryItem.defaultColorFor(builtIn)
+                .equalsIgnoreCase(CategoryItem.normalizeColorHex(colorHex));
+    }
+
+    public static String resolveTaskCategoryDisplayName(Context ctx, @Nullable Task task) {
+        if (task != null && task.getCategoryName() != null && !task.getCategoryName().trim().isEmpty()) {
+            return task.getCategoryName().trim();
+        }
+        return getCategoryDisplayName(ctx, task != null ? task.getCategory() : Category.OTHERS);
+    }
+
+    public static String resolveTaskCategoryBadgeText(Context ctx, @Nullable Task task) {
+        if (task != null && task.getCategoryName() != null && !task.getCategoryName().trim().isEmpty()) {
+            return task.getCategoryName().trim().toUpperCase(Locale.getDefault());
+        }
+        return getCategoryBadgeText(ctx, task != null ? task.getCategory() : Category.OTHERS);
+    }
+
+    public static int resolveTaskCategoryAccentColor(Context ctx, @Nullable Task task) {
+        Category builtIn = task != null ? resolveBuiltInForCode(task.getCategoryCode()) : Category.OTHERS;
+        String colorHex = task != null ? task.getCategoryColorHex() : null;
+        if (isBuiltInDefaultColor(builtIn, colorHex)) {
+            return ContextCompat.getColor(ctx, builtIn.getAccentColorRes());
+        }
+        if (colorHex != null && !colorHex.trim().isEmpty()) {
+            try {
+                return Color.parseColor(CategoryItem.normalizeColorHex(colorHex));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        Category fallback = task != null ? task.getCategory() : Category.OTHERS;
+        return ContextCompat.getColor(ctx, fallback.getAccentColorRes());
+    }
+
+    public static int resolveTaskCategorySoftBgColor(Context ctx, @Nullable Task task) {
+        Category builtIn = task != null ? resolveBuiltInForCode(task.getCategoryCode()) : Category.OTHERS;
+        String colorHex = task != null ? task.getCategoryColorHex() : null;
+        if (isBuiltInDefaultColor(builtIn, colorHex)) {
+            return ContextCompat.getColor(ctx, builtIn.getCardBgColorRes());
+        }
+        int accent = resolveTaskCategoryAccentColor(ctx, task);
+        return Color.argb(36, Color.red(accent), Color.green(accent), Color.blue(accent));
+    }
+
+    public static int resolveTaskCategoryBadgeBgColor(Context ctx, @Nullable Task task) {
+        Category builtIn = task != null ? resolveBuiltInForCode(task.getCategoryCode()) : Category.OTHERS;
+        String colorHex = task != null ? task.getCategoryColorHex() : null;
+        if (isBuiltInDefaultColor(builtIn, colorHex)) {
+            return ContextCompat.getColor(ctx, builtIn.getBadgeBgRes());
+        }
+        int accent = resolveTaskCategoryAccentColor(ctx, task);
+        return Color.argb(36, Color.red(accent), Color.green(accent), Color.blue(accent));
+    }
+
+    public static int resolveTaskCategoryBadgeTextColor(Context ctx, @Nullable Task task) {
+        Category builtIn = task != null ? resolveBuiltInForCode(task.getCategoryCode()) : Category.OTHERS;
+        String colorHex = task != null ? task.getCategoryColorHex() : null;
+        if (isBuiltInDefaultColor(builtIn, colorHex)) {
+            return ContextCompat.getColor(ctx, builtIn.getBadgeTextColorRes());
+        }
+        return resolveTaskCategoryAccentColor(ctx, task);
+    }
+
+    public static int resolveCategoryItemAccentColor(Context ctx, @Nullable CategoryItem item) {
+        if (item == null) return ContextCompat.getColor(ctx, R.color.cat_others_accent);
+        Category builtIn = item.toBuiltInCategoryOrNull();
+        if (isBuiltInDefaultColor(builtIn, item.getColorHex())) {
+            return ContextCompat.getColor(ctx, builtIn.getAccentColorRes());
+        }
+        return item.parseAccentColor(ContextCompat.getColor(ctx, R.color.cat_others_accent));
+    }
+
+    public static int resolveCategoryItemSoftBgColor(Context ctx, @Nullable CategoryItem item) {
+        if (item == null) return ContextCompat.getColor(ctx, R.color.cat_others_bg);
+        Category builtIn = item.toBuiltInCategoryOrNull();
+        if (isBuiltInDefaultColor(builtIn, item.getColorHex())) {
+            return ContextCompat.getColor(ctx, builtIn.getCardBgColorRes());
+        }
+        int fallback = ContextCompat.getColor(ctx, R.color.cat_others_accent);
+        return item.parseSoftBgColor(fallback, 36);
+    }
+
+    public static void applyDynamicCategoryChipColors(Chip chip, @Nullable CategoryItem item) {
+        Context ctx = chip.getContext();
+        Category builtIn = item != null ? item.toBuiltInCategoryOrNull() : null;
+        if (builtIn != null && isBuiltInDefaultColor(builtIn, item.getColorHex())) {
+            applyChoiceChipColors(chip, builtIn.getCardBgColorRes(), builtIn.getAccentColorRes(), builtIn.getBadgeTextColorRes());
+            return;
+        }
+        int fallback = ContextCompat.getColor(ctx, R.color.cat_others_accent);
+        int checkedAccent = item != null ? item.parseAccentColor(fallback) : fallback;
+        int checkedBg = item != null
+                ? item.parseSoftBgColor(fallback, 36)
+                : Color.argb(36, Color.red(fallback), Color.green(fallback), Color.blue(fallback));
+        int uncheckedBg = ContextCompat.getColor(ctx, R.color.background_light);
+        int uncheckedStroke = ContextCompat.getColor(ctx, R.color.input_border);
+        int uncheckedText = ContextCompat.getColor(ctx, R.color.text_gray);
+
+        chip.setChipBackgroundColor(new ColorStateList(CHECKED_STATES, new int[]{checkedBg, uncheckedBg}));
+        chip.setChipStrokeColor(new ColorStateList(CHECKED_STATES, new int[]{checkedAccent, uncheckedStroke}));
+        chip.setTextColor(new ColorStateList(CHECKED_STATES, new int[]{checkedAccent, uncheckedText}));
+        chip.setCheckedIconTint(ColorStateList.valueOf(checkedAccent));
     }
 
     public static String getPriorityLabel(Context context, Priority priority) {
