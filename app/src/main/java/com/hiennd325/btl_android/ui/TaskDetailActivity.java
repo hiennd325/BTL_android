@@ -1,27 +1,14 @@
 package com.hiennd325.btl_android.ui;
 
 import android.Manifest;
-import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
-import android.text.format.DateFormat;
-import android.view.LayoutInflater;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
-import android.widget.ArrayAdapter;
-import android.widget.CheckBox;
-import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
-import android.widget.Spinner;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -29,15 +16,14 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.snackbar.Snackbar;
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.database.DatabaseHelper;
+import com.hiennd325.btl_android.databinding.ActivityTaskDetailBinding;
 import com.hiennd325.btl_android.model.Category;
 import com.hiennd325.btl_android.model.CategoryItem;
 import com.hiennd325.btl_android.model.Priority;
@@ -89,16 +75,8 @@ public class TaskDetailActivity extends AppCompatActivity {
             RepeatRule.NONE, RepeatRule.DAILY, RepeatRule.WEEKDAYS, RepeatRule.WEEKLY, RepeatRule.MONTHLY
     };
 
-    private ImageView btnDeleteTask, btnClearDate, btnClearTime;
-    private EditText etTaskTitle, etTaskNotes, etTaskTags;
-    private Chip chipTaskCompleted;
-    private ChipGroup chipGroupCategory, chipGroupExistingTags;
+    private ActivityTaskDetailBinding binding;
     private Chip[] priorityChips, repeatChips;
-    private TextView tvTaskDate, tvStartTime;
-    private Spinner spinnerDuration, spinnerReminderLead;
-    private View layoutDurationContainer, layoutReminderContainer, btnSave, btnArchiveTask;
-    private LinearLayout layoutDetailSubtasks;
-    private ProgressBar progressLoading;
 
     private DatabaseHelper dbHelper;
     private long taskId = -1;
@@ -120,7 +98,8 @@ public class TaskDetailActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_task_detail);
+        binding = ActivityTaskDetailBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
         dbHelper = DatabaseHelper.getInstance(this);
 
         initViews();
@@ -137,30 +116,35 @@ public class TaskDetailActivity extends AppCompatActivity {
         } else if (taskId != -1) {
             loadExistingTask(taskId);
         } else {
-            btnDeleteTask.setVisibility(View.GONE);
-            if (chipTaskCompleted != null) chipTaskCompleted.setVisibility(View.GONE);
-            String initialTitle = getIntent().getStringExtra(EXTRA_INITIAL_TITLE);
-            if (!TextUtils.isEmpty(initialTitle)) {
-                etTaskTitle.setText(initialTitle);
-                etTaskTitle.setSelection(initialTitle.length());
-            }
-            String initialCategory = getIntent().getStringExtra(EXTRA_INITIAL_CATEGORY);
-            selectedCategoryCode = !TextUtils.isEmpty(initialCategory)
-                    ? CategoryItem.normalizeCode(initialCategory)
-                    : Category.HEALTH.name();
-            selectChip(Priority.fromLevel(getIntent().getIntExtra(EXTRA_INITIAL_PRIORITY, Priority.NONE.getLevel())),
-                    PRIORITIES, priorityChips, 0);
-            int initialHour = getIntent().getIntExtra(EXTRA_INITIAL_START_HOUR, -1);
-            int initialMinute = getIntent().getIntExtra(EXTRA_INITIAL_START_MINUTE, 0);
-            if (selectedDate != null && initialHour >= 0 && initialHour <= 23) {
-                selectedStartHour = initialHour;
-                selectedStartMinute = Math.max(0, Math.min(59, initialMinute));
-            }
-            updateTimeDisplay();
-            spinnerDuration.setSelection(indexOf(DURATION_MINUTES_VALUES, 60));
-            spinnerReminderLead.setSelection(0);
-            loadCategoriesAndTags(true);
+            initNewTaskFromIntent();
         }
+    }
+
+    private void initNewTaskFromIntent() {
+        binding.btnDeleteTask.setVisibility(View.GONE);
+        binding.chipTaskCompleted.setVisibility(View.GONE);
+        String initialTitle = getIntent().getStringExtra(EXTRA_INITIAL_TITLE);
+        if (!TextUtils.isEmpty(initialTitle)) {
+            binding.etTaskTitle.setText(initialTitle);
+            binding.etTaskTitle.setSelection(initialTitle.length());
+        }
+        String initialCategory = getIntent().getStringExtra(EXTRA_INITIAL_CATEGORY);
+        selectedCategoryCode = !TextUtils.isEmpty(initialCategory)
+                ? CategoryItem.normalizeCode(initialCategory)
+                : Category.HEALTH.name();
+        TaskDetailFormHelper.selectChip(
+                Priority.fromLevel(getIntent().getIntExtra(EXTRA_INITIAL_PRIORITY, Priority.NONE.getLevel())),
+                PRIORITIES, priorityChips, 0);
+        int initialHour = getIntent().getIntExtra(EXTRA_INITIAL_START_HOUR, -1);
+        int initialMinute = getIntent().getIntExtra(EXTRA_INITIAL_START_MINUTE, 0);
+        if (selectedDate != null && initialHour >= 0 && initialHour <= 23) {
+            selectedStartHour = initialHour;
+            selectedStartMinute = Math.max(0, Math.min(59, initialMinute));
+        }
+        updateTimeDisplay();
+        binding.spinnerDuration.setSelection(TaskDetailFormHelper.indexOf(DURATION_MINUTES_VALUES, 60));
+        binding.spinnerReminderLead.setSelection(0);
+        loadCategoriesAndTags(true);
     }
 
     @Override
@@ -179,45 +163,29 @@ public class TaskDetailActivity extends AppCompatActivity {
             outState.putBoolean(STATE_TASK_COMPLETED, currentTask.isCompleted());
             outState.putBoolean(STATE_TASK_ARCHIVED, currentTask.isArchived());
         }
-        int count = currentSubtasks.size();
-        ArrayList<String> titles = new ArrayList<>(count);
-        boolean[] completed = new boolean[count];
-        long[] ids = new long[count];
-        for (int i = 0; i < count; i++) {
-            Subtask s = currentSubtasks.get(i);
-            titles.add(s.getTitle());
-            completed[i] = s.isCompleted();
-            ids[i] = s.getId();
-        }
-        outState.putStringArrayList(STATE_SUBTASK_TITLES, titles);
-        outState.putBooleanArray(STATE_SUBTASK_COMPLETED, completed);
-        outState.putLongArray(STATE_SUBTASK_IDS, ids);
+        TaskDetailFormHelper.saveSubtasksToBundle(outState, currentSubtasks,
+                STATE_SUBTASK_TITLES, STATE_SUBTASK_COMPLETED, STATE_SUBTASK_IDS);
     }
 
     private void restoreInstanceState(@NonNull Bundle state) {
-        if (state.getBoolean(STATE_NO_DATE, false)) {
-            selectedDate = null;
-        } else {
-            String savedDate = state.getString(STATE_SELECTED_DATE);
-            if (savedDate != null) selectedDate = savedDate;
-        }
+        selectedDate = state.getBoolean(STATE_NO_DATE, false) ? null
+                : state.getString(STATE_SELECTED_DATE, selectedDate);
         selectedStartHour = state.getInt(STATE_START_HOUR, -1);
         selectedStartMinute = state.getInt(STATE_START_MINUTE, 0);
         updateDateDisplay();
         updateTimeDisplay();
         String savedCat = state.getString(STATE_SELECTED_CATEGORY_CODE);
-        if (!TextUtils.isEmpty(savedCat)) {
-            selectedCategoryCode = CategoryItem.normalizeCode(savedCat);
-        }
+        if (!TextUtils.isEmpty(savedCat)) selectedCategoryCode = CategoryItem.normalizeCode(savedCat);
         initialFingerprint = state.getString(STATE_INITIAL_FINGERPRINT);
         permissionPromptShown = state.getBoolean(STATE_PERMISSION_PROMPT_SHOWN, false);
         initialCompletedState = state.getBoolean(STATE_INITIAL_COMPLETED, false);
+
         if (taskId != -1) {
             if (!state.getBoolean(STATE_TASK_LOADED, false)) {
                 loadExistingTask(taskId);
                 return;
             }
-            btnDeleteTask.setVisibility(View.VISIBLE);
+            binding.btnDeleteTask.setVisibility(View.VISIBLE);
             currentTask = new Task(taskId, "", Category.fromString(selectedCategoryCode), selectedDate, -1, 1,
                     state.getBoolean(STATE_TASK_COMPLETED, false));
             currentTask.setCategoryCode(selectedCategoryCode);
@@ -225,64 +193,34 @@ public class TaskDetailActivity extends AppCompatActivity {
             updateArchiveButton(currentTask.isArchived());
             updateCompletedChip(currentTask.isCompleted());
         } else {
-            btnDeleteTask.setVisibility(View.GONE);
-            if (chipTaskCompleted != null) chipTaskCompleted.setVisibility(View.GONE);
+            binding.btnDeleteTask.setVisibility(View.GONE);
+            binding.chipTaskCompleted.setVisibility(View.GONE);
         }
-        currentSubtasks.clear();
-        ArrayList<String> titles = state.getStringArrayList(STATE_SUBTASK_TITLES);
-        boolean[] completed = state.getBooleanArray(STATE_SUBTASK_COMPLETED);
-        long[] ids = state.getLongArray(STATE_SUBTASK_IDS);
-        if (titles != null && completed != null && ids != null) {
-            int count = Math.min(titles.size(), Math.min(completed.length, ids.length));
-            for (int i = 0; i < count; i++) {
-                currentSubtasks.add(new Subtask(ids[i], taskId, titles.get(i), completed[i]));
-            }
-        }
+
+        TaskDetailFormHelper.restoreSubtasksFromBundle(state, taskId, currentSubtasks,
+                STATE_SUBTASK_TITLES, STATE_SUBTASK_COMPLETED, STATE_SUBTASK_IDS);
         renderSubtasks();
         loadCategoriesAndTags(false);
     }
 
     private void setLoading(boolean loading) {
-        if (progressLoading != null) progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
+        binding.progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
     }
 
     private void initViews() {
-        btnDeleteTask = findViewById(R.id.btn_delete_task);
-        chipTaskCompleted = findViewById(R.id.chip_task_completed);
-        etTaskTitle = findViewById(R.id.et_task_title);
-        etTaskNotes = findViewById(R.id.et_task_notes);
-        etTaskTags = findViewById(R.id.et_task_tags);
-        chipGroupCategory = findViewById(R.id.chip_group_category);
-        chipGroupExistingTags = findViewById(R.id.chip_group_existing_tags);
         priorityChips = new Chip[]{
-                findViewById(R.id.chip_priority_none), findViewById(R.id.chip_priority_low),
-                findViewById(R.id.chip_priority_medium), findViewById(R.id.chip_priority_high)
+                binding.chipPriorityNone, binding.chipPriorityLow,
+                binding.chipPriorityMedium, binding.chipPriorityHigh
         };
         repeatChips = new Chip[]{
-                findViewById(R.id.chip_repeat_none), findViewById(R.id.chip_repeat_daily),
-                findViewById(R.id.chip_repeat_weekdays),
-                findViewById(R.id.chip_repeat_weekly), findViewById(R.id.chip_repeat_monthly)
+                binding.chipRepeatNone, binding.chipRepeatDaily, binding.chipRepeatWeekdays,
+                binding.chipRepeatWeekly, binding.chipRepeatMonthly
         };
-        tvTaskDate = findViewById(R.id.tv_task_date);
-        btnClearDate = findViewById(R.id.btn_clear_date);
-        tvStartTime = findViewById(R.id.tv_start_time);
-        btnClearTime = findViewById(R.id.btn_clear_time);
-        spinnerDuration = findViewById(R.id.spinner_duration);
-        spinnerReminderLead = findViewById(R.id.spinner_reminder_lead);
-        layoutDurationContainer = findViewById(R.id.layout_duration_container);
-        layoutReminderContainer = findViewById(R.id.layout_reminder_container);
-        layoutDetailSubtasks = findViewById(R.id.layout_detail_subtasks);
-        btnSave = findViewById(R.id.btn_save);
-        btnArchiveTask = findViewById(R.id.btn_archive_task);
-        progressLoading = findViewById(R.id.progress_loading);
-
         UiUtils.applyPriorityChipColors(priorityChips[1], priorityChips[2], priorityChips[3]);
-        if (chipTaskCompleted != null) {
-            UiUtils.applyChoiceChipColors(chipTaskCompleted, R.color.cat_work_bg, R.color.cat_work_accent, R.color.cat_work_badge_text);
-        }
+        UiUtils.applyChoiceChipColors(binding.chipTaskCompleted, R.color.cat_work_bg,
+                R.color.cat_work_accent, R.color.cat_work_badge_text);
 
-        boolean initialNoDate = getIntent().getBooleanExtra(EXTRA_INITIAL_NO_DATE, false);
-        if (initialNoDate) {
+        if (getIntent().getBooleanExtra(EXTRA_INITIAL_NO_DATE, false)) {
             selectedDate = null;
         } else {
             selectedDate = getIntent().getStringExtra(EXTRA_INITIAL_DATE);
@@ -292,32 +230,66 @@ public class TaskDetailActivity extends AppCompatActivity {
         updateTimeDisplay();
     }
 
+    private void setupSpinners() {
+        TaskDetailFormHelper.bindSpinner(this, binding.spinnerDuration, R.array.duration_minutes_labels);
+        TaskDetailFormHelper.bindSpinner(this, binding.spinnerReminderLead, R.array.reminder_lead_labels);
+        binding.spinnerDuration.setSelection(TaskDetailFormHelper.indexOf(DURATION_MINUTES_VALUES, 60));
+        binding.spinnerReminderLead.setSelection(0);
+        TaskDetailFormHelper.updateDurationState(binding, false);
+    }
+
+    private void setupListeners() {
+        binding.btnClose.setOnClickListener(v -> handleCloseAttempt());
+        binding.tvTaskDate.setOnClickListener(v -> showDatePicker());
+        binding.btnClearDate.setOnClickListener(v -> {
+            selectedDate = null;
+            selectedStartHour = -1;
+            selectedStartMinute = 0;
+            updateDateDisplay();
+            updateTimeDisplay();
+        });
+        binding.tvStartTime.setOnClickListener(v -> showTimePicker());
+        binding.btnClearTime.setOnClickListener(v -> {
+            selectedStartHour = -1;
+            selectedStartMinute = 0;
+            updateTimeDisplay();
+        });
+        binding.btnAddSubtaskRow.setOnClickListener(v -> openSubtaskDialog(null));
+        binding.btnSave.setOnClickListener(v -> saveTask());
+        binding.btnArchiveTask.setOnClickListener(v -> toggleArchiveTask());
+        binding.chipTaskCompleted.setOnCheckedChangeListener((btn, isChecked) -> {
+            if (currentTask != null) {
+                currentTask.setCompleted(isChecked);
+                binding.chipTaskCompleted.setText(isChecked ? R.string.task_completed_status : R.string.mark_completed);
+            }
+        });
+        binding.etTaskTags.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                if (!suppressTagSync) {
+                    TaskDetailFormHelper.syncExistingTagChipChecks(binding.chipGroupExistingTags, binding.etTaskTags);
+                }
+            }
+        });
+        binding.btnDeleteTask.setOnClickListener(v -> TaskDetailDialogs.showDeleteConfirm(this, () -> {
+            ReminderScheduler.cancelReminder(getApplicationContext(), taskId);
+            AppExecutors.getInstance().diskIO().execute(() -> {
+                dbHelper.deleteTask(taskId);
+                showOnUi(() -> {
+                    Toast.makeText(this, R.string.task_deleted, Toast.LENGTH_SHORT).show();
+                    finish();
+                });
+            });
+        }));
+    }
+
     private void updateDateDisplay() {
-        if (selectedDate == null || selectedDate.trim().isEmpty()) {
-            tvTaskDate.setText(R.string.no_date_inbox);
-            tvTaskDate.setTextColor(ContextCompat.getColor(this, R.color.text_gray));
-            if (btnClearDate != null) btnClearDate.setVisibility(View.GONE);
-        } else {
-            Date d = DateUtils.parseDbDate(selectedDate);
-            tvTaskDate.setText(d != null ? DateUtils.formatDisplayDate(d) : selectedDate);
-            tvTaskDate.setTextColor(ContextCompat.getColor(this, R.color.text_black));
-            if (btnClearDate != null) btnClearDate.setVisibility(View.VISIBLE);
-        }
+        TaskDetailFormHelper.updateDateDisplay(this, binding, selectedDate);
     }
 
     private void updateTimeDisplay() {
-        boolean hasSchedule = selectedDate != null && selectedStartHour >= 0;
-        if (tvStartTime != null) {
-            if (hasSchedule) {
-                tvStartTime.setText(getString(R.string.quick_add_time_hhmm_format, selectedStartHour, selectedStartMinute));
-                tvStartTime.setTextColor(ContextCompat.getColor(this, R.color.text_black));
-            } else {
-                tvStartTime.setText(R.string.quick_add_time_none);
-                tvStartTime.setTextColor(ContextCompat.getColor(this, R.color.text_gray));
-            }
-        }
-        if (btnClearTime != null) btnClearTime.setVisibility(hasSchedule ? View.VISIBLE : View.GONE);
-        updateDurationState(hasSchedule);
+        TaskDetailFormHelper.updateTimeDisplay(this, binding, selectedDate, selectedStartHour, selectedStartMinute);
     }
 
     private void showDatePicker() {
@@ -335,101 +307,17 @@ public class TaskDetailActivity extends AppCompatActivity {
         }
         int initH = selectedStartHour >= 0 ? selectedStartHour : 9;
         int initM = selectedStartHour >= 0 ? selectedStartMinute : 0;
-        TimePickerDialog dialog = new TimePickerDialog(
-                this,
-                (view, hourOfDay, minute) -> {
+        TaskDetailDialogs.showTimePicker(this, initH, initM,
+                (hourOfDay, minute) -> {
                     selectedStartHour = hourOfDay;
                     selectedStartMinute = minute;
                     updateTimeDisplay();
                 },
-                initH,
-                initM,
-                DateFormat.is24HourFormat(this)
-        );
-        dialog.setButton(TimePickerDialog.BUTTON_NEUTRAL, getString(R.string.clear_time), (d, w) -> {
-            selectedStartHour = -1;
-            selectedStartMinute = 0;
-            updateTimeDisplay();
-        });
-        dialog.show();
-    }
-
-    private void bindSpinner(Spinner spinner, int arrayRes) {
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item,
-                getResources().getStringArray(arrayRes));
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(adapter);
-    }
-
-    private void setupSpinners() {
-        bindSpinner(spinnerDuration, R.array.duration_minutes_labels);
-        bindSpinner(spinnerReminderLead, R.array.reminder_lead_labels);
-        spinnerDuration.setSelection(indexOf(DURATION_MINUTES_VALUES, 60));
-        spinnerReminderLead.setSelection(0);
-        updateDurationState(false);
-    }
-
-    private void updateDurationState(boolean hasSchedule) {
-        if (spinnerDuration != null) spinnerDuration.setEnabled(hasSchedule);
-        if (layoutDurationContainer != null) layoutDurationContainer.setAlpha(hasSchedule ? 1.0f : 0.45f);
-        if (spinnerReminderLead != null) spinnerReminderLead.setEnabled(hasSchedule);
-        if (layoutReminderContainer != null) layoutReminderContainer.setAlpha(hasSchedule ? 1.0f : 0.45f);
-    }
-
-    private void setupListeners() {
-        findViewById(R.id.btn_close).setOnClickListener(v -> handleCloseAttempt());
-        tvTaskDate.setOnClickListener(v -> showDatePicker());
-        if (btnClearDate != null) {
-            btnClearDate.setOnClickListener(v -> {
-                selectedDate = null;
-                selectedStartHour = -1;
-                selectedStartMinute = 0;
-                updateDateDisplay();
-                updateTimeDisplay();
-            });
-        }
-        if (tvStartTime != null) tvStartTime.setOnClickListener(v -> showTimePicker());
-        if (btnClearTime != null) {
-            btnClearTime.setOnClickListener(v -> {
-                selectedStartHour = -1;
-                selectedStartMinute = 0;
-                updateTimeDisplay();
-            });
-        }
-        findViewById(R.id.btn_add_subtask_row).setOnClickListener(v -> showSubtaskDialog(null));
-        btnSave.setOnClickListener(v -> saveTask());
-        btnArchiveTask.setOnClickListener(v -> toggleArchiveTask());
-        if (chipTaskCompleted != null) {
-            chipTaskCompleted.setOnCheckedChangeListener((btn, isChecked) -> {
-                if (currentTask != null) {
-                    currentTask.setCompleted(isChecked);
-                    chipTaskCompleted.setText(isChecked ? R.string.task_completed_status : R.string.mark_completed);
-                }
-            });
-        }
-        etTaskTags.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) {
-                if (!suppressTagSync) syncExistingTagChipChecks();
-            }
-        });
-
-        btnDeleteTask.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle(R.string.delete_task_title)
-                .setMessage(R.string.delete_task_message)
-                .setPositiveButton(R.string.delete, (d, w) -> {
-                    ReminderScheduler.cancelReminder(getApplicationContext(), taskId);
-                    AppExecutors.getInstance().diskIO().execute(() -> {
-                        dbHelper.deleteTask(taskId);
-                        showOnUi(() -> {
-                            Toast.makeText(this, R.string.task_deleted, Toast.LENGTH_SHORT).show();
-                            finish();
-                        });
-                    });
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .show());
+                () -> {
+                    selectedStartHour = -1;
+                    selectedStartMinute = 0;
+                    updateTimeDisplay();
+                });
     }
 
     private void loadCategoriesAndTags(boolean captureInitialFingerprint) {
@@ -439,9 +327,7 @@ public class TaskDetailActivity extends AppCompatActivity {
             showOnUi(() -> {
                 bindCategories(categories);
                 bindExistingTags(tags);
-                if (captureInitialFingerprint) {
-                    initialFingerprint = formFingerprint();
-                }
+                if (captureInitialFingerprint) initialFingerprint = formFingerprint();
             });
         });
     }
@@ -460,14 +346,14 @@ public class TaskDetailActivity extends AppCompatActivity {
                     finish();
                     return;
                 }
-                btnDeleteTask.setVisibility(View.VISIBLE);
+                binding.btnDeleteTask.setVisibility(View.VISIBLE);
                 initialCompletedState = currentTask.isCompleted();
                 updateArchiveButton(currentTask.isArchived());
                 updateCompletedChip(currentTask.isCompleted());
-                etTaskTitle.setText(currentTask.getTitle());
-                etTaskNotes.setText(currentTask.getNotes());
+                binding.etTaskTitle.setText(currentTask.getTitle());
+                binding.etTaskNotes.setText(currentTask.getNotes());
                 suppressTagSync = true;
-                etTaskTags.setText(DatabaseHelper.serializeTags(currentTask.getTags()));
+                binding.etTaskTags.setText(DatabaseHelper.serializeTags(currentTask.getTags()));
                 suppressTagSync = false;
                 selectedDate = currentTask.getDate();
                 updateDateDisplay();
@@ -475,14 +361,16 @@ public class TaskDetailActivity extends AppCompatActivity {
                 selectedCategoryCode = currentTask.getCategoryCode();
                 bindCategories(categories);
                 bindExistingTags(tags);
-                selectChip(currentTask.getPriority(), PRIORITIES, priorityChips, 0);
-                selectChip(currentTask.getRepeatRule(), REPEAT_RULES, repeatChips, 0);
+                TaskDetailFormHelper.selectChip(currentTask.getPriority(), PRIORITIES, priorityChips, 0);
+                TaskDetailFormHelper.selectChip(currentTask.getRepeatRule(), REPEAT_RULES, repeatChips, 0);
 
                 selectedStartHour = currentTask.getStartHour();
                 selectedStartMinute = currentTask.getStartMinute();
                 updateTimeDisplay();
-                spinnerDuration.setSelection(closestIndexOf(DURATION_MINUTES_VALUES, currentTask.getDurationMinutes()));
-                spinnerReminderLead.setSelection(indexOf(REMINDER_LEAD_VALUES, currentTask.getReminderLeadMinutes()));
+                binding.spinnerDuration.setSelection(
+                        TaskDetailFormHelper.closestIndexOf(DURATION_MINUTES_VALUES, currentTask.getDurationMinutes()));
+                binding.spinnerReminderLead.setSelection(
+                        TaskDetailFormHelper.indexOf(REMINDER_LEAD_VALUES, currentTask.getReminderLeadMinutes()));
 
                 currentSubtasks.clear();
                 if (currentTask.getSubtasks() != null) currentSubtasks.addAll(currentTask.getSubtasks());
@@ -495,139 +383,25 @@ public class TaskDetailActivity extends AppCompatActivity {
     private void bindCategories(List<CategoryItem> categories) {
         availableCategories.clear();
         if (categories != null) availableCategories.addAll(categories);
-        if (chipGroupCategory == null) return;
-        chipGroupCategory.setOnCheckedStateChangeListener(null);
-        chipGroupCategory.removeAllViews();
-
-        Chip matchedChip = null;
-        Chip firstChip = null;
-        for (CategoryItem item : availableCategories) {
-            Chip chip = new Chip(this);
-            chip.setId(View.generateViewId());
-            chip.setText(item.getName());
-            chip.setTag(item.getCode());
-            chip.setCheckable(true);
-            chip.setCheckedIconVisible(true);
-            chip.setChipStrokeWidth(UiUtils.dpToPx(this, 1.5f));
-            UiUtils.applyDynamicCategoryChipColors(chip, item);
-            chipGroupCategory.addView(chip);
-            if (firstChip == null) firstChip = chip;
-            if (selectedCategoryCode != null && selectedCategoryCode.equalsIgnoreCase(item.getCode())) {
-                matchedChip = chip;
-            }
-        }
-        Chip toCheck = matchedChip != null ? matchedChip : firstChip;
-        if (toCheck != null) {
-            toCheck.setChecked(true);
-            Object tag = toCheck.getTag();
-            if (tag instanceof String) selectedCategoryCode = (String) tag;
-        }
-        chipGroupCategory.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (checkedIds.isEmpty()) return;
-            View checked = group.findViewById(checkedIds.get(0));
-            if (checked != null && checked.getTag() instanceof String) {
-                selectedCategoryCode = (String) checked.getTag();
-            }
-        });
+        String effective = TaskDetailFormHelper.bindCategories(
+                this, binding.chipGroupCategory, availableCategories, selectedCategoryCode,
+                code -> selectedCategoryCode = code);
+        if (effective != null) selectedCategoryCode = effective;
     }
 
     private void bindExistingTags(List<TagItem> tags) {
         availableTags.clear();
         if (tags != null) availableTags.addAll(tags);
-        if (chipGroupExistingTags == null) return;
-        chipGroupExistingTags.removeAllViews();
-        if (availableTags.isEmpty()) {
-            chipGroupExistingTags.setVisibility(View.GONE);
-            return;
-        }
-        chipGroupExistingTags.setVisibility(View.VISIBLE);
-        for (TagItem tagItem : availableTags) {
-            Chip chip = new Chip(this);
-            chip.setId(View.generateViewId());
-            chip.setText("#" + tagItem.getName());
-            chip.setTag(tagItem.getName());
-            chip.setCheckable(true);
-            chip.setCheckedIconVisible(true);
-            chip.setChipStrokeWidth(UiUtils.dpToPx(this, 1f));
-            UiUtils.applyChoiceChipColors(chip, R.color.chip_neutral_checked_bg, R.color.primary_dark, R.color.text_black);
-            chip.setOnClickListener(v -> toggleTagInInput(tagItem.getName(), chip.isChecked()));
-            chipGroupExistingTags.addView(chip);
-        }
-        syncExistingTagChipChecks();
-    }
-
-    private void toggleTagInInput(String tagName, boolean shouldInclude) {
-        List<String> current = DatabaseHelper.parseTags(etTaskTags.getText().toString());
-        List<String> updated = new ArrayList<>();
-        boolean exists = false;
-        for (String t : current) {
-            if (t.equalsIgnoreCase(tagName)) {
-                exists = true;
-                if (shouldInclude) updated.add(t);
-            } else {
-                updated.add(t);
-            }
-        }
-        if (shouldInclude && !exists) updated.add(tagName);
-        String serialized = DatabaseHelper.serializeTags(updated);
-        suppressTagSync = true;
-        etTaskTags.setText(serialized);
-        etTaskTags.setSelection(serialized.length());
-        suppressTagSync = false;
-        syncExistingTagChipChecks();
-    }
-
-    private void syncExistingTagChipChecks() {
-        if (chipGroupExistingTags == null || chipGroupExistingTags.getChildCount() == 0) return;
-        List<String> activeTags = DatabaseHelper.parseTags(etTaskTags.getText().toString());
-        for (int i = 0; i < chipGroupExistingTags.getChildCount(); i++) {
-            View child = chipGroupExistingTags.getChildAt(i);
-            if (!(child instanceof Chip) || !(child.getTag() instanceof String)) continue;
-            String chipTag = (String) child.getTag();
-            boolean active = false;
-            for (String t : activeTags) {
-                if (t.equalsIgnoreCase(chipTag)) {
-                    active = true;
-                    break;
-                }
-            }
-            ((Chip) child).setChecked(active);
-        }
-    }
-
-    private static int indexOf(int[] arr, int val) {
-        for (int i = 0; i < arr.length; i++) if (arr[i] == val) return i;
-        return 0;
-    }
-
-    private static int closestIndexOf(int[] arr, int val) {
-        int bestIdx = 0;
-        int bestDiff = Integer.MAX_VALUE;
-        for (int i = 0; i < arr.length; i++) {
-            int diff = Math.abs(arr[i] - val);
-            if (diff < bestDiff) {
-                bestDiff = diff;
-                bestIdx = i;
-            }
-        }
-        return bestIdx;
-    }
-
-    private <T> void selectChip(T value, T[] values, Chip[] chips, int defaultIdx) {
-        for (int i = 0; i < values.length; i++) {
-            if (values[i] == value) {
-                chips[i].setChecked(true);
-                return;
-            }
-        }
-        chips[defaultIdx].setChecked(true);
-    }
-
-    private <T> T getSelectedEnum(T[] values, Chip[] chips, int defaultIdx) {
-        for (int i = 0; i < chips.length; i++) {
-            if (chips[i].isChecked()) return values[i];
-        }
-        return values[defaultIdx];
+        TaskDetailFormHelper.bindExistingTags(this, binding.chipGroupExistingTags, availableTags,
+                binding.etTaskTags, (tagName, checked) -> {
+                    String serialized = TaskDetailFormHelper.buildToggledTagsText(
+                            binding.etTaskTags.getText().toString(), tagName, checked);
+                    suppressTagSync = true;
+                    binding.etTaskTags.setText(serialized);
+                    binding.etTaskTags.setSelection(serialized.length());
+                    suppressTagSync = false;
+                    TaskDetailFormHelper.syncExistingTagChipChecks(binding.chipGroupExistingTags, binding.etTaskTags);
+                });
     }
 
     private String getSelectedCategoryCode() {
@@ -644,11 +418,11 @@ public class TaskDetailActivity extends AppCompatActivity {
     }
 
     private Priority getSelectedPriority() {
-        return getSelectedEnum(PRIORITIES, priorityChips, 0);
+        return TaskDetailFormHelper.getSelectedEnum(PRIORITIES, priorityChips, 0);
     }
 
     private RepeatRule getSelectedRepeatRule() {
-        return getSelectedEnum(REPEAT_RULES, repeatChips, 0);
+        return TaskDetailFormHelper.getSelectedEnum(REPEAT_RULES, repeatChips, 0);
     }
 
     private int getSelectedStartHour() {
@@ -660,23 +434,23 @@ public class TaskDetailActivity extends AppCompatActivity {
     }
 
     private int getSelectedDurationMinutes() {
-        int pos = spinnerDuration.getSelectedItemPosition();
+        int pos = binding.spinnerDuration.getSelectedItemPosition();
         return (pos >= 0 && pos < DURATION_MINUTES_VALUES.length) ? DURATION_MINUTES_VALUES[pos] : 60;
     }
 
     private int getSelectedReminderLeadMinutes() {
-        int pos = spinnerReminderLead != null ? spinnerReminderLead.getSelectedItemPosition() : 0;
+        int pos = binding.spinnerReminderLead.getSelectedItemPosition();
         return (pos >= 0 && pos < REMINDER_LEAD_VALUES.length) ? REMINDER_LEAD_VALUES[pos] : Task.REMINDER_USE_DEFAULT;
     }
 
     private String formFingerprint() {
         StringBuilder sb = new StringBuilder();
-        sb.append(etTaskTitle.getText().toString().trim()).append('\0')
+        sb.append(binding.etTaskTitle.getText().toString().trim()).append('\0')
                 .append(getSelectedCategoryCode()).append('\0')
                 .append(getSelectedPriority()).append('\0')
                 .append(getSelectedRepeatRule()).append('\0')
-                .append(etTaskNotes.getText().toString().trim()).append('\0')
-                .append(DatabaseHelper.serializeTags(DatabaseHelper.parseTags(etTaskTags.getText().toString()))).append('\0')
+                .append(binding.etTaskNotes.getText().toString().trim()).append('\0')
+                .append(DatabaseHelper.serializeTags(DatabaseHelper.parseTags(binding.etTaskTags.getText().toString()))).append('\0')
                 .append(currentTask != null && currentTask.isArchived()).append('\0')
                 .append(currentTask != null && currentTask.isCompleted()).append('\0')
                 .append(selectedDate != null ? selectedDate : "").append('\0')
@@ -691,18 +465,14 @@ public class TaskDetailActivity extends AppCompatActivity {
     }
 
     private void updateArchiveButton(boolean archived) {
-        if (btnArchiveTask == null) return;
-        btnArchiveTask.setVisibility(View.VISIBLE);
-        if (btnArchiveTask instanceof TextView) {
-            ((TextView) btnArchiveTask).setText(archived ? R.string.restore : R.string.archive);
-        }
+        binding.btnArchiveTask.setVisibility(View.VISIBLE);
+        binding.btnArchiveTask.setText(archived ? R.string.restore : R.string.archive);
     }
 
     private void updateCompletedChip(boolean completed) {
-        if (chipTaskCompleted == null) return;
-        chipTaskCompleted.setVisibility(View.VISIBLE);
-        chipTaskCompleted.setChecked(completed);
-        chipTaskCompleted.setText(completed ? R.string.task_completed_status : R.string.mark_completed);
+        binding.chipTaskCompleted.setVisibility(View.VISIBLE);
+        binding.chipTaskCompleted.setChecked(completed);
+        binding.chipTaskCompleted.setText(completed ? R.string.task_completed_status : R.string.mark_completed);
     }
 
     private void showOnUi(Runnable action) {
@@ -714,13 +484,8 @@ public class TaskDetailActivity extends AppCompatActivity {
     private void toggleArchiveTask() {
         if (currentTask == null || taskId <= 0 || isSaving) return;
         if (initialFingerprint != null && !initialFingerprint.equals(formFingerprint())) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.unsaved_before_archive_title)
-                    .setMessage(R.string.unsaved_before_archive_message)
-                    .setPositiveButton(currentTask.isArchived() ? R.string.restore : R.string.archive,
-                            (d, w) -> performToggleArchiveTask())
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+            TaskDetailDialogs.showUnsavedBeforeArchiveConfirm(this, currentTask.isArchived(),
+                    this::performToggleArchiveTask);
             return;
         }
         performToggleArchiveTask();
@@ -730,8 +495,8 @@ public class TaskDetailActivity extends AppCompatActivity {
         if (currentTask == null || taskId <= 0 || isSaving) return;
         boolean targetArchived = !currentTask.isArchived();
         isSaving = true;
-        btnSave.setEnabled(false);
-        btnArchiveTask.setEnabled(false);
+        binding.btnSave.setEnabled(false);
+        binding.btnArchiveTask.setEnabled(false);
         setLoading(true);
         Context appCtx = getApplicationContext();
         if (targetArchived) ReminderScheduler.cancelReminder(appCtx, taskId);
@@ -749,8 +514,8 @@ public class TaskDetailActivity extends AppCompatActivity {
                 showOnUi(() -> {
                     setLoading(false);
                     isSaving = false;
-                    btnSave.setEnabled(true);
-                    btnArchiveTask.setEnabled(true);
+                    binding.btnSave.setEnabled(true);
+                    binding.btnArchiveTask.setEnabled(true);
                     Toast.makeText(this, R.string.error_save_task_failed, Toast.LENGTH_SHORT).show();
                 });
             }
@@ -759,112 +524,62 @@ public class TaskDetailActivity extends AppCompatActivity {
 
     private void handleCloseAttempt() {
         if (initialFingerprint != null && !initialFingerprint.equals(formFingerprint())) {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.discard_changes_title)
-                    .setMessage(R.string.discard_changes_message)
-                    .setPositiveButton(R.string.discard, (d, w) -> finish())
-                    .setNegativeButton(R.string.cancel, null)
-                    .show();
+            TaskDetailDialogs.showDiscardConfirm(this, this::finish);
         } else {
             finish();
         }
     }
 
     private void renderSubtasks() {
-        layoutDetailSubtasks.removeAllViews();
-        LayoutInflater inflater = LayoutInflater.from(this);
-        for (int i = 0; i < currentSubtasks.size(); i++) {
-            int idx = i;
-            Subtask sub = currentSubtasks.get(i);
-            View v = inflater.inflate(R.layout.item_subtask_row, layoutDetailSubtasks, false);
-            View flSubCb = v.findViewById(R.id.fl_subtask_checkbox);
-            CheckBox cb = v.findViewById(R.id.cb_subtask);
-            TextView tv = v.findViewById(R.id.tv_subtask_title);
-            ImageView ivDelete = v.findViewById(R.id.iv_delete_subtask);
-
-            tv.setText(sub.getTitle());
-            cb.setChecked(sub.isCompleted());
-            cb.setContentDescription(getString(R.string.cd_subtask_checkbox, sub.getTitle()));
-            ivDelete.setVisibility(View.VISIBLE);
-            cb.setOnCheckedChangeListener((bv, checked) -> {
-                sub.setCompleted(checked);
-                if (checked && currentTask != null && !currentTask.isCompleted() && !currentSubtasks.isEmpty()) {
-                    boolean allDone = true;
-                    for (Subtask s : currentSubtasks) {
-                        if (!s.isCompleted()) {
-                            allDone = false;
-                            break;
+        TaskDetailFormHelper.renderSubtasks(this, binding.layoutDetailSubtasks, currentSubtasks,
+                new TaskDetailFormHelper.SubtaskRowListener() {
+                    @Override
+                    public void onSubtaskCheckedChanged(@NonNull Subtask subtask, boolean checked) {
+                        subtask.setCompleted(checked);
+                        if (checked && currentTask != null && !currentTask.isCompleted() && allSubtasksCompleted()) {
+                            Snackbar.make(binding.btnSave, R.string.all_subtasks_done_prompt, Snackbar.LENGTH_LONG)
+                                    .setAction(R.string.complete_parent_task, click -> {
+                                        currentTask.setCompleted(true);
+                                        updateCompletedChip(true);
+                                    })
+                                    .show();
                         }
                     }
-                    if (allDone) {
-                        Snackbar.make(btnSave, R.string.all_subtasks_done_prompt, Snackbar.LENGTH_LONG)
-                                .setAction(R.string.complete_parent_task, click -> {
-                                    currentTask.setCompleted(true);
-                                    updateCompletedChip(true);
-                                })
-                                .show();
+
+                    @Override
+                    public void onSubtaskEditClicked(@NonNull Subtask subtask) {
+                        openSubtaskDialog(subtask);
                     }
-                }
-            });
-            if (flSubCb != null) {
-                flSubCb.setOnClickListener(click -> cb.performClick());
-            }
-            tv.setOnClickListener(view -> showSubtaskDialog(sub));
-            ivDelete.setOnClickListener(view -> {
-                currentSubtasks.remove(idx);
-                renderSubtasks();
-            });
-            layoutDetailSubtasks.addView(v);
-        }
+
+                    @Override
+                    public void onSubtaskDeleteClicked(int index) {
+                        currentSubtasks.remove(index);
+                        renderSubtasks();
+                    }
+                });
     }
 
-    private void showSubtaskDialog(@Nullable Subtask existing) {
-        boolean isEdit = existing != null;
-        EditText input = new EditText(this);
-        input.setHint(R.string.subtask_title_hint);
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
-        input.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        input.setMaxLines(2);
-        int padH = (int) UiUtils.dpToPx(this, 20), padV = (int) UiUtils.dpToPx(this, 12);
-        input.setPadding(padH, padV, padH, padV);
-        if (isEdit && existing.getTitle() != null) {
-            input.setText(existing.getTitle());
-            input.setSelection(existing.getTitle().length());
+    private boolean allSubtasksCompleted() {
+        if (currentSubtasks.isEmpty()) return false;
+        for (Subtask s : currentSubtasks) {
+            if (!s.isCompleted()) return false;
         }
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(isEdit ? R.string.edit_subtask_title : R.string.add_subtask_title)
-                .setView(input)
-                .setPositiveButton(isEdit ? R.string.save : R.string.add, null)
-                .setNegativeButton(R.string.cancel, null)
-                .create();
-        Runnable submit = () -> {
-            String title = input.getText().toString().trim();
-            if (TextUtils.isEmpty(title)) {
-                input.setError(getString(R.string.error_subtask_empty));
-                return;
-            }
-            if (isEdit) existing.setTitle(title);
+        return true;
+    }
+
+    private void openSubtaskDialog(@Nullable Subtask existing) {
+        TaskDetailDialogs.showSubtaskDialog(this, existing, title -> {
+            if (existing != null) existing.setTitle(title);
             else currentSubtasks.add(new Subtask(title));
             renderSubtasks();
-            dialog.dismiss();
-        };
-        input.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                submit.run();
-                return true;
-            }
-            return false;
         });
-        dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> submit.run());
-        UiUtils.showKeyboard(input);
     }
 
     private void saveTask() {
         if (isSaving) return;
-        if (TextUtils.isEmpty(etTaskTitle.getText().toString().trim())) {
-            etTaskTitle.setError(getString(R.string.error_empty_title));
-            etTaskTitle.requestFocus();
+        if (TextUtils.isEmpty(binding.etTaskTitle.getText().toString().trim())) {
+            binding.etTaskTitle.setError(getString(R.string.error_empty_title));
+            binding.etTaskTitle.requestFocus();
             return;
         }
         if (getSelectedStartHour() >= 0 && getSelectedReminderLeadMinutes() != Task.REMINDER_DISABLED
@@ -895,21 +610,8 @@ public class TaskDetailActivity extends AppCompatActivity {
                 if (conflicts.isEmpty()) {
                     performSaveTask();
                 } else {
-                    StringBuilder names = new StringBuilder();
-                    for (int i = 0; i < conflicts.size(); i++) {
-                        if (i > 0) names.append(", ");
-                        Task c = conflicts.get(i);
-                        names.append(c.getTitle())
-                                .append(" (")
-                                .append(getString(R.string.quick_add_time_hhmm_format, c.getStartHour(), c.getStartMinute()))
-                                .append(")");
-                    }
-                    new AlertDialog.Builder(this)
-                            .setTitle(R.string.schedule_conflict_title)
-                            .setMessage(getString(R.string.schedule_conflict_message, names.toString()))
-                            .setPositiveButton(R.string.save_anyway, (d, w) -> performSaveTask())
-                            .setNegativeButton(R.string.change_time, (d, w) -> showTimePicker())
-                            .show();
+                    TaskDetailDialogs.showScheduleConflictDialog(this, conflicts,
+                            this::performSaveTask, this::showTimePicker);
                 }
             });
         });
@@ -917,14 +619,14 @@ public class TaskDetailActivity extends AppCompatActivity {
 
     private void performSaveTask() {
         if (isSaving) return;
-        String title = etTaskTitle.getText().toString().trim();
+        String title = binding.etTaskTitle.getText().toString().trim();
         if (TextUtils.isEmpty(title)) {
-            etTaskTitle.setError(getString(R.string.error_empty_title));
-            etTaskTitle.requestFocus();
+            binding.etTaskTitle.setError(getString(R.string.error_empty_title));
+            binding.etTaskTitle.requestFocus();
             return;
         }
         isSaving = true;
-        btnSave.setEnabled(false);
+        binding.btnSave.setEnabled(false);
         setLoading(true);
 
         boolean isNew = currentTask == null;
@@ -942,8 +644,8 @@ public class TaskDetailActivity extends AppCompatActivity {
         if (matchedCat != null) task.applyCategoryItem(matchedCat);
         task.setPriority(getSelectedPriority());
         task.setRepeatRule(getSelectedRepeatRule());
-        task.setNotes(etTaskNotes.getText().toString().trim());
-        task.setTags(DatabaseHelper.parseTags(etTaskTags.getText().toString()));
+        task.setNotes(binding.etTaskNotes.getText().toString().trim());
+        task.setTags(DatabaseHelper.parseTags(binding.etTaskTags.getText().toString()));
         task.setDate(selectedDate);
         task.setStartHour(startH);
         task.setStartMinute(startM);
@@ -991,7 +693,7 @@ public class TaskDetailActivity extends AppCompatActivity {
                 showOnUi(() -> {
                     setLoading(false);
                     isSaving = false;
-                    btnSave.setEnabled(true);
+                    binding.btnSave.setEnabled(true);
                     Toast.makeText(this, R.string.error_save_task_failed, Toast.LENGTH_SHORT).show();
                 });
             }
