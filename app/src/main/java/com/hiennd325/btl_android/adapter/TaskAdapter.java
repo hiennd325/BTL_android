@@ -125,7 +125,10 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 return o.isOverdue == n.isOverdue
                         && a.isCompleted() == b.isCompleted()
                         && a.getStartHour() == b.getStartHour()
+                        && a.getStartMinute() == b.getStartMinute()
                         && a.getDurationHours() == b.getDurationHours()
+                        && a.getDurationMinutes() == b.getDurationMinutes()
+                        && a.getReminderLeadMinutes() == b.getReminderLeadMinutes()
                         && a.getCategory() == b.getCategory()
                         && Objects.equals(a.getCategoryCode(), b.getCategoryCode())
                         && Objects.equals(a.getCategoryName(), b.getCategoryName())
@@ -272,19 +275,27 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             tvCategoryBadge.setTextColor(UiUtils.resolveTaskCategoryBadgeTextColor(context, task));
             UiUtils.applyBadgePillBackground(tvCategoryBadge, UiUtils.resolveTaskCategoryBadgeBgColor(context, task));
 
-            boolean shouldShowDate = showDateBadge && !isOverdue && task.getDate() != null && !task.getDate().isEmpty();
-            tvDateBadge.setVisibility(shouldShowDate ? View.VISIBLE : View.GONE);
-            if (shouldShowDate) {
+            boolean shouldShowDate = showDateBadge && !isOverdue;
+            if (shouldShowDate && task.hasDate()) {
+                tvDateBadge.setVisibility(View.VISIBLE);
                 Date parsedDate = DateUtils.parseDbDate(task.getDate());
                 tvDateBadge.setText(parsedDate != null ? DateUtils.formatHeaderDate(parsedDate) : task.getDate());
                 tvDateBadge.setTextColor(ContextCompat.getColor(context, R.color.text_black));
                 UiUtils.applyBadgePillBackground(tvDateBadge, ContextCompat.getColor(context, R.color.divider_color));
+            } else if (shouldShowDate) {
+                tvDateBadge.setVisibility(View.VISIBLE);
+                tvDateBadge.setText(R.string.no_date_badge);
+                tvDateBadge.setTextColor(ContextCompat.getColor(context, R.color.text_gray));
+                UiUtils.applyBadgePillBackground(tvDateBadge, ContextCompat.getColor(context, R.color.divider_color));
+            } else {
+                tvDateBadge.setVisibility(View.GONE);
             }
 
-            boolean hasTime = task.getStartHour() >= 0 && task.getStartHour() <= 23;
+            boolean hasTime = task.hasSchedule();
             tvTimeBadge.setVisibility(hasTime ? View.VISIBLE : View.GONE);
             if (hasTime) {
-                tvTimeBadge.setText(UiUtils.formatTaskTimeBadge(context, task.getStartHour(), task.getDurationHours()));
+                tvTimeBadge.setText(UiUtils.formatTaskTimeBadge(
+                        context, task.getStartHour(), task.getStartMinute(), task.getDurationMinutes()));
                 tvTimeBadge.setTextColor(ContextCompat.getColor(context, R.color.text_black));
                 UiUtils.applyBadgePillBackground(tvTimeBadge, ContextCompat.getColor(context, R.color.divider_color));
             }

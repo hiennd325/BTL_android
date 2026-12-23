@@ -5,6 +5,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Task implements Serializable {
+    public static final int REMINDER_USE_DEFAULT = -1;
+    public static final int REMINDER_DISABLED = -2;
+    public static final int MIN_DURATION_MINUTES = 15;
+    public static final int MAX_DURATION_MINUTES = 720;
+
     private long id;
     private String title;
     private Category category;
@@ -12,9 +17,12 @@ public class Task implements Serializable {
     private String categoryCode;
     private String categoryName;
     private String categoryColorHex;
-    private String date; // Format: "yyyy-MM-dd"
-    private int startHour; // -1 if not scheduled, or 6 to 18
-    private int durationHours; // e.g., 1, 2, 4
+    private String date; // Format: "yyyy-MM-dd", or null/empty for Inbox (no date)
+    private int startHour; // -1 if not scheduled, or 0 to 23
+    private int startMinute; // 0 to 59
+    private int durationHours; // legacy synced field (>= 1)
+    private int durationMinutes; // 15 to 720 (default 60)
+    private int reminderLeadMinutes; // -1 = global default, -2 = disabled, >=0 = custom minutes
     private boolean isCompleted;
     private Priority priority;
     private String notes;
@@ -30,7 +38,10 @@ public class Task implements Serializable {
         this.categoryName = null;
         this.categoryColorHex = null;
         this.startHour = -1;
+        this.startMinute = 0;
         this.durationHours = 1;
+        this.durationMinutes = 60;
+        this.reminderLeadMinutes = REMINDER_USE_DEFAULT;
         this.isCompleted = false;
         this.priority = Priority.NONE;
         this.notes = "";
@@ -50,7 +61,10 @@ public class Task implements Serializable {
         this.categoryColorHex = null;
         this.date = date;
         this.startHour = startHour;
+        this.startMinute = 0;
         this.durationHours = durationHours > 0 ? durationHours : 1;
+        this.durationMinutes = this.durationHours * 60;
+        this.reminderLeadMinutes = REMINDER_USE_DEFAULT;
         this.isCompleted = isCompleted;
         this.priority = Priority.NONE;
         this.notes = "";
@@ -112,13 +126,58 @@ public class Task implements Serializable {
     }
 
     public String getDate() { return date; }
-    public void setDate(String date) { this.date = date; }
+    public void setDate(String date) {
+        this.date = (date != null && !date.trim().isEmpty()) ? date.trim() : null;
+    }
+    public boolean hasDate() { return date != null && !date.trim().isEmpty(); }
 
     public int getStartHour() { return startHour; }
-    public void setStartHour(int startHour) { this.startHour = startHour; }
+    public void setStartHour(int startHour) {
+        this.startHour = (startHour >= 0 && startHour <= 23) ? startHour : -1;
+        if (this.startHour < 0) this.startMinute = 0;
+    }
+
+    public int getStartMinute() { return startMinute; }
+    public void setStartMinute(int startMinute) {
+        this.startMinute = Math.max(0, Math.min(59, startMinute));
+    }
+
+    public boolean hasSchedule() { return startHour >= 0 && startHour <= 23; }
+
+    public int getStartTotalMinutes() {
+        return hasSchedule() ? (startHour * 60 + startMinute) : -1;
+    }
+
+    public int getEndTotalMinutes() {
+        return hasSchedule() ? (startHour * 60 + startMinute + getDurationMinutes()) : -1;
+    }
 
     public int getDurationHours() { return durationHours; }
-    public void setDurationHours(int durationHours) { this.durationHours = Math.max(1, durationHours); }
+    public void setDurationHours(int durationHours) {
+        this.durationHours = Math.max(1, durationHours);
+        this.durationMinutes = Math.max(MIN_DURATION_MINUTES, Math.min(MAX_DURATION_MINUTES, this.durationHours * 60));
+    }
+
+    public int getDurationMinutes() {
+        return durationMinutes > 0 ? durationMinutes : Math.max(1, durationHours) * 60;
+    }
+
+    public void setDurationMinutes(int durationMinutes) {
+        int clamped = Math.max(MIN_DURATION_MINUTES, Math.min(MAX_DURATION_MINUTES, durationMinutes));
+        this.durationMinutes = clamped;
+        this.durationHours = Math.max(1, (clamped + 59) / 60);
+    }
+
+    public int getReminderLeadMinutes() { return reminderLeadMinutes; }
+    public void setReminderLeadMinutes(int reminderLeadMinutes) {
+        if (reminderLeadMinutes == REMINDER_USE_DEFAULT || reminderLeadMinutes == REMINDER_DISABLED) {
+            this.reminderLeadMinutes = reminderLeadMinutes;
+        } else if (reminderLeadMinutes >= 0 && reminderLeadMinutes <= 1440) {
+            this.reminderLeadMinutes = reminderLeadMinutes;
+        } else {
+            this.reminderLeadMinutes = REMINDER_USE_DEFAULT;
+        }
+    }
 
     public boolean isCompleted() { return isCompleted; }
     public void setCompleted(boolean completed) { isCompleted = completed; }

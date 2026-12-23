@@ -54,6 +54,7 @@
     <string name="label_repeat">Lặp lại</string>
     <string name="repeat_none">Không lặp</string>
     <string name="repeat_daily">Hàng ngày</string>
+    <string name="repeat_weekdays">T2 - T6</string>
     <string name="repeat_weekly">Hàng tuần</string>
     <string name="repeat_monthly">Hàng tháng</string>
     <string name="label_notes">Ghi chú</string>
@@ -199,6 +200,7 @@
     <string name="quiet_time_format">%1$s: %2$s</string>
     <string name="quiet_hours_updated">Đã cập nhật giờ yên tĩnh</string>
     <string name="snooze_10_min">Hoãn 10 phút</string>
+    <string name="snooze_30_min">Hoãn 30 phút</string>
     <string name="mark_done">Đánh dấu xong</string>
 
     <!-- Navigation & New Tabs -->
@@ -294,4 +296,65 @@
         <item>3 giờ</item>
         <item>4 giờ</item>
     </string-array>
+
+    <string-array name="duration_minutes_labels">
+        <item>15 phút</item>
+        <item>30 phút</item>
+        <item>45 phút</item>
+        <item>1 giờ</item>
+        <item>1 giờ 30</item>
+        <item>2 giờ</item>
+        <item>3 giờ</item>
+        <item>4 giờ</item>
+        <item>6 giờ</item>
+        <item>8 giờ</item>
+    </string-array>
+
+    <string-array name="reminder_lead_labels">
+        <item>Mặc định (Cài đặt)</item>
+        <item>Tắt nhắc nhở</item>
+        <item>Đúng giờ bắt đầu</item>
+        <item>Trước 5 phút</item>
+        <item>Trước 15 phút</item>
+        <item>Trước 30 phút</item>
+        <item>Trước 1 giờ</item>
+    </string-array>
+
+    <!-- Business Logic Enhancements -->
+    <string name="quick_add_no_date">Không ngày</string>
+    <string name="no_date_inbox">Không có ngày (Hộp thư đến)</string>
+    <string name="clear_date">Bỏ ngày</string>
+    <string name="clear_time">Bỏ đặt giờ</string>
+    <string name="quick_add_time_hhmm_format">%1$02d:%2$02d</string>
+    <string name="duration_minutes_format">%1$d phút</string>
+    <string name="duration_hours_minutes_format">%1$dg %2$dp</string>
+    <string name="task_time_badge_hhmm_format">%1$02d:%2$02d (%3$s)</string>
+    <string name="timeline_overlap_badge">Trùng lịch</string>
+    <string name="label_reminder">NHẮC NHỞ</string>
+    <string name="schedule_conflict_title">Trùng lịch trình</string>
+    <string name="schedule_conflict_message">Khung giờ này trùng với: %1$s. Bạn vẫn muốn lưu?</string>
+    <string name="save_anyway">Vẫn lưu</string>
+    <string name="change_time">Đổi giờ</string>
+    <string name="all_subtasks_done_prompt">Đã xong tất cả việc phụ!</string>
+    <string name="complete_parent_task">Xong việc chính</string>
+    <string name="filter_upcoming_no_date">Không ngày</string>
+    <string name="filter_category_all">Danh mục: Tất cả</string>
+    <string name="filter_category_format">Danh mục: %1$s</string>
+    <string name="filter_category_dialog_title">Lọc theo danh mục</string>
+    <string name="filter_overdue_only">Chỉ quá hạn</string>
+    <string name="no_inbox_tasks">Không có công việc chưa chọn ngày</string>
+    <string name="archived_search_hint">Tìm trong mục lưu trữ…</string>
+    <string name="archived_action_open">Xem chi tiết</string>
+    <string name="archived_action_restore">Khôi phục</string>
+    <string name="archived_action_delete">Xóa vĩnh viễn</string>
+    <string name="delete_forever_title">Xóa vĩnh viễn?</string>
+    <string name="delete_forever_message">Xóa vĩnh viễn \"%1$s\"? Không thể hoàn tác.</string>
+    <string name="stats_range_all">Tất cả</string>
+    <string name="stats_range_week">7 ngày</string>
+    <string name="stats_range_month">30 ngày</string>
+    <string name="stats_streak_format">Chuỗi: %1$d ngày</string>
+    <string name="stats_scheduled_time_format">Đã lên lịch: %1$s</string>
+    <string name="delete_category_affected_message">Có %1$d công việc thuộc \"%2$s\". Chọn danh mục đích:</string>
+    <string name="delete_category_empty_message">Danh mục \"%1$s\" chưa có công việc nào. Bạn có chắc muốn xóa?</string>
+    <string name="no_date_badge">Không ngày</string>
 </resources>

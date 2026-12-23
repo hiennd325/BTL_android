@@ -27,32 +27,70 @@ import java.util.List;
 
 public final class TaskBackupManager {
 
-    public static final int BACKUP_VERSION = 2;
+    public static final int BACKUP_VERSION = 3;
     private static final int MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+
+    public static class BackupSettings {
+        public final int themeMode;
+        public final int reminderLeadMinutes;
+        public final boolean quietHoursEnabled;
+        public final int quietStartMinutes;
+        public final int quietEndMinutes;
+
+        public BackupSettings(int themeMode, int reminderLeadMinutes,
+                              boolean quietHoursEnabled, int quietStartMinutes, int quietEndMinutes) {
+            this.themeMode = themeMode;
+            this.reminderLeadMinutes = reminderLeadMinutes;
+            this.quietHoursEnabled = quietHoursEnabled;
+            this.quietStartMinutes = quietStartMinutes;
+            this.quietEndMinutes = quietEndMinutes;
+        }
+    }
 
     public static class BackupPayload {
         public final List<CategoryItem> categories;
         public final List<TagItem> tags;
         public final List<Task> tasks;
+        public final BackupSettings settings;
 
         public BackupPayload(List<CategoryItem> categories, List<TagItem> tags, List<Task> tasks) {
+            this(categories, tags, tasks, null);
+        }
+
+        public BackupPayload(List<CategoryItem> categories, List<TagItem> tags,
+                             List<Task> tasks, BackupSettings settings) {
             this.categories = categories != null ? categories : new ArrayList<>();
             this.tags = tags != null ? tags : new ArrayList<>();
             this.tasks = tasks != null ? tasks : new ArrayList<>();
+            this.settings = settings;
         }
     }
 
     private TaskBackupManager() {}
 
     public static String serializeTasksToJson(List<Task> tasks) throws JSONException {
-        return serializeBackupToJson(null, null, tasks);
+        return serializeBackupToJson(null, null, tasks, null);
     }
 
     public static String serializeBackupToJson(List<CategoryItem> categories, List<TagItem> tags,
                                                List<Task> tasks) throws JSONException {
+        return serializeBackupToJson(categories, tags, tasks, null);
+    }
+
+    public static String serializeBackupToJson(List<CategoryItem> categories, List<TagItem> tags,
+                                               List<Task> tasks, BackupSettings settings) throws JSONException {
         JSONObject root = new JSONObject()
                 .put("version", BACKUP_VERSION)
                 .put("exportedAt", DateUtils.formatDbDate(new Date()));
+
+        if (settings != null) {
+            root.put("settings", new JSONObject()
+                    .put("themeMode", settings.themeMode)
+                    .put("reminderLeadMinutes", settings.reminderLeadMinutes)
+                    .put("quietHoursEnabled", settings.quietHoursEnabled)
+                    .put("quietStartMinutes", settings.quietStartMinutes)
+                    .put("quietEndMinutes", settings.quietEndMinutes));
+        }
 
         if (categories != null && !categories.isEmpty()) {
             JSONArray catArr = new JSONArray();
@@ -92,15 +130,16 @@ public final class TaskBackupManager {
                         }
                     }
                 }
-                String dateStr = (t.getDate() != null && !t.getDate().trim().isEmpty())
-                        ? t.getDate().trim()
-                        : DateUtils.formatDbDate(new Date());
+                String dateStr = t.hasDate() ? t.getDate().trim() : "";
                 arr.put(new JSONObject()
                         .put("title", t.getTitle().trim())
                         .put("category", t.getCategoryCode())
                         .put("date", dateStr)
                         .put("startHour", t.getStartHour())
+                        .put("startMinute", t.getStartMinute())
                         .put("durationHours", t.getDurationHours())
+                        .put("durationMinutes", t.getDurationMinutes())
+                        .put("reminderLeadMinutes", t.getReminderLeadMinutes())
                         .put("isCompleted", t.isCompleted())
                         .put("priority", t.getPriority().getLevel())
                         .put("notes", t.getNotes())
@@ -156,6 +195,18 @@ public final class TaskBackupManager {
             }
         }
 
+        BackupSettings settings = null;
+        JSONObject settingsObj = root.optJSONObject("settings");
+        if (settingsObj != null) {
+            settings = new BackupSettings(
+                    settingsObj.optInt("themeMode", androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM),
+                    AppPreferences.normalizeLeadMinutes(settingsObj.optInt("reminderLeadMinutes", AppPreferences.DEFAULT_REMINDER_LEAD_MINUTES)),
+                    settingsObj.optBoolean("quietHoursEnabled", AppPreferences.DEFAULT_QUIET_HOURS_ENABLED),
+                    AppPreferences.normalizeQuietMinutes(settingsObj.optInt("quietStartMinutes", AppPreferences.DEFAULT_QUIET_START_MINUTES)),
+                    AppPreferences.normalizeQuietMinutes(settingsObj.optInt("quietEndMinutes", AppPreferences.DEFAULT_QUIET_END_MINUTES))
+            );
+        }
+
         JSONArray arr = (JSONArray) rawTasks;
         String fallbackDate = DateUtils.formatDbDate(new Date());
         List<Task> result = new ArrayList<>();
@@ -166,11 +217,22 @@ public final class TaskBackupManager {
             String title = optStr(o, "title", "").trim();
             if (title.isEmpty()) continue;
 
-            Date parsedDate = DateUtils.parseDbDate(optStr(o, "date", fallbackDate).trim());
-            String dateStr = parsedDate != null ? DateUtils.formatDbDate(parsedDate) : fallbackDate;
+            String rawDate = optStr(o, "date", version >= 3 ? "" : fallbackDate).trim();
+            String dateStr;
+            if (rawDate.isEmpty() && version >= 3) {
+                dateStr = null;
+            } else {
+                Date parsedDate = DateUtils.parseDbDate(rawDate);
+                dateStr = parsedDate != null ? DateUtils.formatDbDate(parsedDate) : fallbackDate;
+            }
             int startHour = o.optInt("startHour", -1);
             if (startHour < 0 || startHour > 23) startHour = -1;
-            int duration = Math.max(1, Math.min(4, o.optInt("durationHours", 1)));
+            int startMinute = Math.max(0, Math.min(59, o.optInt("startMinute", 0)));
+            int legacyDurationHours = Math.max(1, Math.min(12, o.optInt("durationHours", 1)));
+            int durationMinutes = o.has("durationMinutes")
+                    ? Math.max(Task.MIN_DURATION_MINUTES, Math.min(Task.MAX_DURATION_MINUTES, o.optInt("durationMinutes", legacyDurationHours * 60)))
+                    : legacyDurationHours * 60;
+            int reminderLead = o.optInt("reminderLeadMinutes", Task.REMINDER_USE_DEFAULT);
 
             Object rawPri = o.opt("priority");
             Priority pri = rawPri instanceof Number ? Priority.fromLevel(((Number) rawPri).intValue())
@@ -178,7 +240,10 @@ public final class TaskBackupManager {
 
             String catCode = optStr(o, "category", Category.OTHERS.name());
             Task task = new Task(-1, title, Category.fromString(catCode),
-                    dateStr, startHour, duration, o.optBoolean("isCompleted", false));
+                    dateStr, startHour, legacyDurationHours, o.optBoolean("isCompleted", false));
+            task.setStartMinute(startMinute);
+            task.setDurationMinutes(durationMinutes);
+            task.setReminderLeadMinutes(reminderLead);
             task.setCategoryCode(catCode);
             task.setPriority(pri);
             task.setNotes(optStr(o, "notes", ""));
@@ -198,7 +263,7 @@ public final class TaskBackupManager {
             task.setSubtasks(subs);
             result.add(task);
         }
-        return new BackupPayload(categories, tags, result);
+        return new BackupPayload(categories, tags, result, settings);
     }
 
     private static List<String> parseBackupTags(Object rawTags) {

@@ -42,6 +42,41 @@
             android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
+    <!-- Timeframe Range Selector -->
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/cg_stats_range"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        app:singleSelection="true"
+        app:selectionRequired="true">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_stats_all"
+            style="@style/AppChip.Choice"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:checked="true"
+            android:text="@string/stats_range_all"
+            app:chipStrokeWidth="1dp" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_stats_week"
+            style="@style/AppChip.Choice"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/stats_range_week"
+            app:chipStrokeWidth="1dp" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_stats_month"
+            style="@style/AppChip.Choice"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/stats_range_month"
+            app:chipStrokeWidth="1dp" />
+    </com.google.android.material.chip.ChipGroup>
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -267,6 +302,15 @@
                             android:textStyle="bold"
                             android:textColor="@color/action_link"
                             tools:text="58% (14/24)" />
+
+                        <TextView
+                            android:id="@+id/tv_stats_meta"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textSize="12sp"
+                            android:textColor="@color/text_gray"
+                            tools:text="Chuỗi: 3 ngày · Đã lên lịch: 5 giờ" />
                     </LinearLayout>
 
                     <com.google.android.material.progressindicator.CircularProgressIndicator

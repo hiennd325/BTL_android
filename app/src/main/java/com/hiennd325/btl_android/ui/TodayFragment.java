@@ -56,6 +56,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private static final String KEY_PRIORITY_FILTER = "KEY_PRIORITY_FILTER";
     private static final String KEY_TAG_FILTER = "KEY_TAG_FILTER";
     private static final String KEY_HIDE_COMPLETED = "KEY_HIDE_COMPLETED";
+    private static final String KEY_OVERDUE_ONLY = "KEY_OVERDUE_ONLY";
     private static final String KEY_SORT_ORDER = "KEY_SORT_ORDER";
     private static final String KEY_SEARCH_QUERY = "KEY_SEARCH_QUERY";
 
@@ -76,6 +77,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private Priority selectedPriorityFilter;
     private String selectedTagFilter;
     private boolean hideCompleted;
+    private boolean overdueOnlyFilter;
     private boolean showingArchived;
     private boolean initialSeedDone;
     private int loadGeneration = 0;
@@ -149,6 +151,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     }
 
     public void applyExternalCategoryCodeFilter(@Nullable String code) {
+        overdueOnlyFilter = false;
         selectedCategoryCode = (code != null && !code.trim().isEmpty())
                 ? CategoryItem.normalizeCode(code) : null;
         if (isAdded()) loadData();
@@ -158,11 +161,29 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         applyExternalCategoryCodeFilter(category != null ? category.name() : null);
     }
 
+    public void applyOverdueOnlyFilter() {
+        selectedCategoryCode = null;
+        selectedPriorityFilter = null;
+        selectedTagFilter = null;
+        hideCompleted = false;
+        overdueOnlyFilter = true;
+        currentSearchQuery = "";
+        if (chipHideCompleted != null) chipHideCompleted.setChecked(false);
+        if (etSearch != null && etSearch.getText() != null && etSearch.getText().length() > 0) {
+            etSearch.setText("");
+        }
+        if (isAdded()) {
+            updateSortAndFilterLabels();
+            loadData();
+        }
+    }
+
     private void clearAllFilters() {
         selectedCategoryCode = null;
         selectedPriorityFilter = null;
         selectedTagFilter = null;
         hideCompleted = false;
+        overdueOnlyFilter = false;
         currentSearchQuery = "";
         if (chipHideCompleted != null) chipHideCompleted.setChecked(false);
         if (etSearch != null && etSearch.getText() != null && etSearch.getText().length() > 0) {
@@ -181,6 +202,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         String tag = state.getString(KEY_TAG_FILTER);
         if (tag != null && !tag.trim().isEmpty()) selectedTagFilter = tag.trim();
         hideCompleted = state.getBoolean(KEY_HIDE_COMPLETED, false);
+        overdueOnlyFilter = state.getBoolean(KEY_OVERDUE_ONLY, false);
         String sort = state.getString(KEY_SORT_ORDER);
         if (sort != null) {
             try {
@@ -199,6 +221,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         outState.putInt(KEY_PRIORITY_FILTER, selectedPriorityFilter != null ? selectedPriorityFilter.getLevel() : -1);
         if (selectedTagFilter != null) outState.putString(KEY_TAG_FILTER, selectedTagFilter);
         outState.putBoolean(KEY_HIDE_COMPLETED, hideCompleted);
+        outState.putBoolean(KEY_OVERDUE_ONLY, overdueOnlyFilter);
         outState.putString(KEY_SORT_ORDER, currentSortOrder.name());
         outState.putString(KEY_SEARCH_QUERY, currentSearchQuery);
     }
@@ -352,6 +375,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         final Priority priFilter = selectedPriorityFilter;
         final String tagFilter = selectedTagFilter;
         final boolean hideDone = hideCompleted;
+        final boolean onlyOverdue = overdueOnlyFilter;
         final DatabaseHelper.SortOrder sortOrder = currentSortOrder;
         final String query = currentSearchQuery;
 
@@ -361,7 +385,9 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
             Map<String, Integer> counts = dbHelper.getCategoryCountsByCode(date);
             int[] progress = dbHelper.getDailyProgress(date);
             List<Task> overdueTasks = dbHelper.getOverdueTasks(date, catCodeFilter, query, priFilter, tagFilter);
-            List<Task> todayTasks = dbHelper.getTasks(date, catCodeFilter, query, priFilter, tagFilter, hideDone, sortOrder);
+            List<Task> todayTasks = onlyOverdue
+                    ? new ArrayList<>()
+                    : dbHelper.getTasks(date, catCodeFilter, query, priFilter, tagFilter, hideDone, sortOrder);
 
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isAdded() || requestGen != loadGeneration) return;
@@ -383,6 +409,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 boolean hasFilters = selectedCategoryCode != null
                         || selectedPriorityFilter != null
                         || (selectedTagFilter != null && !selectedTagFilter.isEmpty())
+                        || overdueOnlyFilter
                         || (currentSearchQuery != null && !currentSearchQuery.isEmpty());
                 if (layoutEmptyTasks != null) {
                     layoutEmptyTasks.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
@@ -519,6 +546,9 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         if (hideCompleted) {
             parts.add(getString(R.string.hide_completed));
         }
+        if (overdueOnlyFilter) {
+            parts.add(getString(R.string.filter_overdue_only));
+        }
         if (parts.isEmpty()) return null;
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < parts.size(); i++) {
@@ -529,15 +559,19 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     }
 
     private void showArchivedTasksDialog() {
+        showArchivedTasksDialog("");
+    }
+
+    private void showArchivedTasksDialog(String initialQuery) {
         if (showingArchived) return;
         showingArchived = true;
         Context appCtx = requireContext().getApplicationContext();
         AppExecutors.getInstance().diskIO().execute(() -> {
-            List<Task> archived = dbHelper.getArchivedTasks();
+            List<Task> allArchived = dbHelper.getArchivedTasks();
             AppExecutors.getInstance().mainThread().execute(() -> {
                 showingArchived = false;
                 if (!isAdded()) return;
-                if (archived.isEmpty()) {
+                if (allArchived.isEmpty()) {
                     new AlertDialog.Builder(requireContext())
                             .setTitle(R.string.archived_tasks_title)
                             .setMessage(R.string.no_archived_tasks)
@@ -545,41 +579,118 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                             .show();
                     return;
                 }
-                String[] labels = new String[archived.size()];
-                for (int i = 0; i < archived.size(); i++) {
-                    Task t = archived.get(i);
-                    String dateStr = t.getDate();
-                    if (dateStr != null && !dateStr.isEmpty()) {
-                        Date parsed = DateUtils.parseDbDate(dateStr);
-                        String displayDate = parsed != null ? DateUtils.formatHeaderDate(parsed) : dateStr;
-                        labels[i] = t.getTitle() + " · " + displayDate;
-                    } else {
-                        labels[i] = t.getTitle();
+
+                Context ctx = requireContext();
+                int pad = Math.round(UiUtils.dpToPx(ctx, 16));
+                LinearLayout container = new LinearLayout(ctx);
+                container.setOrientation(LinearLayout.VERTICAL);
+                container.setPadding(pad, Math.round(UiUtils.dpToPx(ctx, 8)), pad, 0);
+
+                EditText etArchiveSearch = new EditText(ctx);
+                etArchiveSearch.setHint(R.string.archived_search_hint);
+                etArchiveSearch.setSingleLine(true);
+                if (initialQuery != null && !initialQuery.isEmpty()) etArchiveSearch.setText(initialQuery);
+                container.addView(etArchiveSearch);
+
+                android.widget.ListView listView = new android.widget.ListView(ctx);
+                LinearLayout.LayoutParams lvLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, Math.round(UiUtils.dpToPx(ctx, 320)));
+                listView.setLayoutParams(lvLp);
+                container.addView(listView);
+
+                List<Task> filtered = new ArrayList<>();
+                List<String> labels = new ArrayList<>();
+                android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(
+                        ctx, android.R.layout.simple_list_item_1, labels);
+                listView.setAdapter(adapter);
+
+                Runnable applyFilter = () -> {
+                    String normQ = DateUtils.normalizeForSearch(
+                            etArchiveSearch.getText() != null ? etArchiveSearch.getText().toString() : "");
+                    filtered.clear();
+                    labels.clear();
+                    for (Task t : allArchived) {
+                        if (!normQ.isEmpty()) {
+                            String normTitle = DateUtils.normalizeForSearch(t.getTitle());
+                            String normNotes = DateUtils.normalizeForSearch(t.getNotes());
+                            if (!normTitle.contains(normQ) && !normNotes.contains(normQ)) continue;
+                        }
+                        filtered.add(t);
+                        String dateStr = t.getDate();
+                        if (dateStr != null && !dateStr.isEmpty()) {
+                            Date parsed = DateUtils.parseDbDate(dateStr);
+                            String displayDate = parsed != null ? DateUtils.formatHeaderDate(parsed) : dateStr;
+                            labels.add(t.getTitle() + " · " + displayDate);
+                        } else {
+                            labels.add(t.getTitle());
+                        }
                     }
-                }
-                new AlertDialog.Builder(requireContext())
-                        .setTitle(getString(R.string.archived_tasks_title) + " (" + archived.size() + ")")
-                        .setItems(labels, (d, which) -> {
-                            Task selected = archived.get(which);
-                            new AlertDialog.Builder(requireContext())
-                                    .setTitle(R.string.archived_restore_confirm_title)
-                                    .setMessage(getString(R.string.archived_restore_confirm_message, selected.getTitle()))
-                                    .setPositiveButton(R.string.restore, (confirmDialog, w) ->
-                                            AppExecutors.getInstance().diskIO().execute(() -> {
-                                                selected.setArchived(false);
-                                                dbHelper.setTaskArchived(selected.getId(), false);
-                                                ReminderScheduler.scheduleReminder(appCtx, selected);
-                                                AppExecutors.getInstance().mainThread().execute(() -> {
-                                                    if (!isAdded()) return;
-                                                    Toast.makeText(requireContext(), R.string.task_restored, Toast.LENGTH_SHORT).show();
-                                                    loadData();
-                                                });
-                                            }))
-                                    .setNegativeButton(R.string.cancel, null)
-                                    .show();
-                        })
+                    adapter.notifyDataSetChanged();
+                };
+                applyFilter.run();
+
+                etArchiveSearch.addTextChangedListener(new android.text.TextWatcher() {
+                    @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                    @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                    @Override public void afterTextChanged(android.text.Editable s) { applyFilter.run(); }
+                });
+
+                AlertDialog listDialog = new AlertDialog.Builder(ctx)
+                        .setTitle(getString(R.string.archived_tasks_title) + " (" + allArchived.size() + ")")
+                        .setView(container)
                         .setNegativeButton(R.string.close, null)
-                        .show();
+                        .create();
+
+                listView.setOnItemClickListener((parent, v, pos, id) -> {
+                    if (pos < 0 || pos >= filtered.size()) return;
+                    Task selected = filtered.get(pos);
+                    String[] actions = {
+                            getString(R.string.archived_action_open),
+                            getString(R.string.archived_action_restore),
+                            getString(R.string.archived_action_delete)
+                    };
+                    new AlertDialog.Builder(ctx)
+                            .setTitle(selected.getTitle())
+                            .setItems(actions, (d2, which) -> {
+                                if (which == 0) {
+                                    listDialog.dismiss();
+                                    onTaskClick(selected);
+                                } else if (which == 1) {
+                                    AppExecutors.getInstance().diskIO().execute(() -> {
+                                        selected.setArchived(false);
+                                        dbHelper.setTaskArchived(selected.getId(), false);
+                                        ReminderScheduler.scheduleReminder(appCtx, selected);
+                                        AppExecutors.getInstance().mainThread().execute(() -> {
+                                            if (!isAdded()) return;
+                                            listDialog.dismiss();
+                                            Toast.makeText(requireContext(), R.string.task_restored, Toast.LENGTH_SHORT).show();
+                                            loadData();
+                                        });
+                                    });
+                                } else {
+                                    new AlertDialog.Builder(ctx)
+                                            .setTitle(R.string.delete_forever_title)
+                                            .setMessage(getString(R.string.delete_forever_message, selected.getTitle()))
+                                            .setPositiveButton(R.string.delete, (d3, w3) ->
+                                                    AppExecutors.getInstance().diskIO().execute(() -> {
+                                                        ReminderScheduler.cancelReminder(appCtx, selected.getId());
+                                                        dbHelper.deleteTask(selected.getId());
+                                                        AppExecutors.getInstance().mainThread().execute(() -> {
+                                                            if (!isAdded()) return;
+                                                            listDialog.dismiss();
+                                                            Toast.makeText(requireContext(), R.string.task_deleted, Toast.LENGTH_SHORT).show();
+                                                            loadData();
+                                                        });
+                                                    }))
+                                            .setNegativeButton(R.string.cancel, null)
+                                            .show();
+                                }
+                            })
+                            .setNegativeButton(R.string.cancel, null)
+                            .show();
+                });
+
+                listDialog.show();
             });
         });
     }
@@ -626,9 +737,10 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
 
     @Override
     public void onSubtaskStatusChanged(Subtask subtask, boolean isCompleted) {
-        UiUtils.toggleSubtaskCompletion(dbHelper, subtask.getId(), isCompleted, () -> {
-            if (isAdded()) loadData();
-        });
+        UiUtils.toggleSubtaskCompletionWithParentPrompt(
+                requireContext(), dbHelper, subtask.getTaskId(), subtask.getId(), isCompleted, rvTasks, () -> {
+                    if (isAdded()) loadData();
+                });
     }
 
     @Override

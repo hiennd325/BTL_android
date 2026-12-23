@@ -5,6 +5,7 @@ import java.util.Locale;
 public enum RepeatRule {
     NONE("None"),
     DAILY("Daily"),
+    WEEKDAYS("Weekdays"),
     WEEKLY("Weekly"),
     MONTHLY("Monthly");
 

@@ -23,8 +23,10 @@ import com.hiennd325.btl_android.util.UiUtils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.TimelineViewHolder> {
 
@@ -35,7 +37,7 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
 
     private final Context context;
     private final Map<Integer, List<Task>> scheduledTasks = new HashMap<>();
-    private final boolean[] coveredHours = new boolean[24];
+    private final Set<Long> overlappingTaskIds = new HashSet<>();
     private final OnTimelineTaskClickListener listener;
 
     public TimelineAdapter(Context context, OnTimelineTaskClickListener listener) {
@@ -45,15 +47,27 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
 
     public void setScheduledTasks(List<Task> tasks) {
         scheduledTasks.clear();
-        java.util.Arrays.fill(coveredHours, false);
+        overlappingTaskIds.clear();
+        List<Task> valid = new ArrayList<>();
         if (tasks != null) {
             for (Task t : tasks) {
                 int h = t.getStartHour();
                 if (h >= 0 && h <= 23) {
                     scheduledTasks.computeIfAbsent(h, k -> new ArrayList<>()).add(t);
-                    int dur = Math.max(t.getDurationHours(), 1);
-                    for (int offset = 1; offset < dur && (h + offset) < 24; offset++) {
-                        coveredHours[h + offset] = true;
+                    valid.add(t);
+                }
+            }
+            for (int i = 0; i < valid.size(); i++) {
+                Task a = valid.get(i);
+                if (a.isCompleted()) continue;
+                int aStart = a.getStartTotalMinutes();
+                int aEnd = a.getEndTotalMinutes();
+                for (int j = i + 1; j < valid.size(); j++) {
+                    Task b = valid.get(j);
+                    if (b.isCompleted()) continue;
+                    if (aStart < b.getEndTotalMinutes() && b.getStartTotalMinutes() < aEnd) {
+                        overlappingTaskIds.add(a.getId());
+                        overlappingTaskIds.add(b.getId());
                     }
                 }
             }
@@ -71,16 +85,14 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
     public void onBindViewHolder(@NonNull TimelineViewHolder holder, int hour) {
         List<Task> tasksAtHour = scheduledTasks.get(hour);
         boolean hasTasks = tasksAtHour != null && !tasksAtHour.isEmpty();
-        boolean hideCoveredEmptyRow = !hasTasks && coveredHours[hour];
 
         ViewGroup.LayoutParams lp = holder.itemView.getLayoutParams();
         if (lp != null) {
-            lp.height = hideCoveredEmptyRow ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
             holder.itemView.setLayoutParams(lp);
         }
-        holder.itemView.setVisibility(hideCoveredEmptyRow ? View.GONE : View.VISIBLE);
+        holder.itemView.setVisibility(View.VISIBLE);
         holder.layoutEventsContainer.removeAllViews();
-        if (hideCoveredEmptyRow) return;
 
         holder.tvHourLabel.setText(context.getString(R.string.timeline_hour_format, hour));
         if (!hasTasks) return;
@@ -95,10 +107,13 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
             TextView tvPri = ev.findViewById(R.id.tv_event_priority_badge);
             TextView tvRep = ev.findViewById(R.id.tv_event_repeat_badge);
 
-            int duration = Math.max(task.getDurationHours(), 1);
+            int durMins = task.getDurationMinutes();
             tvTitle.setText(task.getTitle());
-            tvDuration.setText(UiUtils.formatDurationHours(context, duration));
-            ev.findViewById(R.id.layout_event_content).setMinimumHeight((int) UiUtils.dpToPx(context, 44 * Math.min(duration, 4)));
+            String startLabel = context.getString(R.string.quick_add_time_hhmm_format, task.getStartHour(), task.getStartMinute());
+            String durLabel = UiUtils.formatDurationMinutes(context, durMins);
+            tvDuration.setText(task.getStartMinute() > 0 ? (startLabel + " · " + durLabel) : durLabel);
+            float heightScale = Math.max(1f, Math.min(durMins / 60f, 3.5f));
+            ev.findViewById(R.id.layout_event_content).setMinimumHeight((int) UiUtils.dpToPx(context, 44f * heightScale));
 
             card.setCardBackgroundColor(UiUtils.resolveTaskCategorySoftBgColor(context, task));
             GradientDrawable dot = new GradientDrawable();
@@ -106,10 +121,15 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
             dot.setColor(UiUtils.resolveTaskCategoryAccentColor(context, task));
             ev.findViewById(R.id.view_event_dot).setBackground(dot);
 
+            boolean isOverlapping = overlappingTaskIds.contains(task.getId());
             Priority pri = task.getPriority();
             boolean hasPri = pri != Priority.NONE;
-            tvPri.setVisibility(hasPri ? View.VISIBLE : View.GONE);
-            if (hasPri) {
+            tvPri.setVisibility((hasPri || isOverlapping) ? View.VISIBLE : View.GONE);
+            if (isOverlapping) {
+                tvPri.setText(R.string.timeline_overlap_badge);
+                tvPri.setTextColor(ContextCompat.getColor(context, R.color.priority_high_text));
+                UiUtils.applyBadgePillBackground(tvPri, ContextCompat.getColor(context, R.color.priority_high_bg));
+            } else if (hasPri) {
                 tvPri.setText(UiUtils.getPriorityLabel(context, pri));
                 int textRes = pri == Priority.HIGH ? R.color.priority_high_text : pri == Priority.MEDIUM ? R.color.priority_medium_text : R.color.priority_low_text;
                 int bgRes = pri == Priority.HIGH ? R.color.priority_high_bg : pri == Priority.MEDIUM ? R.color.priority_medium_bg : R.color.priority_low_bg;
@@ -125,7 +145,7 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
                 tvRep.setTextColor(ContextCompat.getColor(context, R.color.text_gray));
                 UiUtils.applyBadgePillBackground(tvRep, ContextCompat.getColor(context, R.color.divider_color));
             }
-            ev.findViewById(R.id.layout_event_badges).setVisibility(hasPri || hasRep ? View.VISIBLE : View.GONE);
+            ev.findViewById(R.id.layout_event_badges).setVisibility((hasPri || hasRep || isOverlapping) ? View.VISIBLE : View.GONE);
 
             View flCb = ev.findViewById(R.id.fl_timeline_checkbox);
             cb.setOnCheckedChangeListener(null);

@@ -150,6 +150,14 @@
                 app:chipStrokeWidth="1dp" />
 
             <com.google.android.material.chip.Chip
+                android:id="@+id/chip_upcoming_no_date"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/filter_upcoming_no_date"
+                app:chipStrokeWidth="1dp" />
+
+            <com.google.android.material.chip.Chip
                 android:id="@+id/chip_upcoming_unscheduled"
                 style="@style/AppChip.Choice"
                 android:layout_width="wrap_content"
@@ -158,6 +166,82 @@
                 app:chipStrokeWidth="1dp" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
+
+    <!-- Secondary Sort & Filter Controls (Category, Priority, Tag, Hide Completed, Sort) -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:scrollbars="none"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_upcoming_sort"
+                style="@style/AppChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:checkable="false"
+                android:text="@string/sort_time" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_upcoming_category"
+                style="@style/AppChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:checkable="false"
+                android:text="@string/filter_category_all" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_upcoming_priority"
+                style="@style/AppChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:checkable="false"
+                android:text="@string/filter_priority_all" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_upcoming_tag"
+                style="@style/AppChip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/space_sm"
+                android:checkable="false"
+                android:text="@string/filter_tag_all" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_upcoming_hide_completed"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/hide_completed"
+                app:chipStrokeWidth="1dp" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/tv_upcoming_filter_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minHeight="36dp"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/space_xs"
+        android:paddingEnd="@dimen/space_sm"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:textColor="@color/action_link"
+        android:visibility="gone" />
 
     <!-- Task List -->
     <FrameLayout

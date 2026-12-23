@@ -104,6 +104,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/pick_date" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_no_date"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/quick_add_no_date" />
         </com.google.android.material.chip.ChipGroup>
 
         <com.google.android.material.chip.Chip

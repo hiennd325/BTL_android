@@ -120,30 +120,50 @@
                 android:textAllCaps="true"
                 android:layout_marginBottom="8dp" />
 
-            <TextView
-                android:id="@+id/tv_task_date"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
+                android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingStart="14dp"
-                android:paddingEnd="14dp"
-                android:paddingTop="12dp"
-                android:paddingBottom="12dp"
                 android:layout_marginBottom="12dp"
-                android:background="@drawable/bg_input_surface"
-                android:foreground="?attr/selectableItemBackground"
-                android:textSize="14sp"
-                android:textColor="@color/text_black"
-                android:text="@string/select_date"
-                android:clickable="true"
-                android:focusable="true" />
+                android:background="@drawable/bg_input_surface">
+
+                <TextView
+                    android:id="@+id/tv_task_date"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:minHeight="48dp"
+                    android:gravity="center_vertical"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_black"
+                    android:text="@string/select_date"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <ImageView
+                    android:id="@+id/btn_clear_date"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_close"
+                    app:tint="@color/text_gray"
+                    android:contentDescription="@string/clear_date"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackgroundBorderless" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginBottom="24dp"
+                android:layout_marginBottom="12dp"
                 android:gravity="center_vertical"
                 android:baselineAligned="false">
 
@@ -161,21 +181,44 @@
                         android:textAppearance="@style/TextAppearance.App.Label"
                         android:layout_marginBottom="4dp" />
 
-                    <FrameLayout
+                    <LinearLayout
                         android:id="@+id/layout_start_hour_container"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="48dp"
-                        android:background="@drawable/bg_input_surface"
-                        android:paddingStart="6dp"
-                        android:paddingEnd="4dp">
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:background="@drawable/bg_input_surface">
 
-                        <Spinner
-                            android:id="@+id/spinner_start_hour"
-                            android:layout_width="match_parent"
+                        <TextView
+                            android:id="@+id/tv_start_time"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:minHeight="48dp" />
-                    </FrameLayout>
+                            android:layout_weight="1"
+                            android:minHeight="48dp"
+                            android:gravity="center_vertical"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="4dp"
+                            android:textSize="14sp"
+                            android:textColor="@color/text_black"
+                            android:text="@string/quick_add_time_none"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground" />
+
+                        <ImageView
+                            android:id="@+id/btn_clear_time"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_close"
+                            app:tint="@color/text_gray"
+                            android:contentDescription="@string/clear_time"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:visibility="gone" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <LinearLayout
@@ -208,6 +251,37 @@
                             android:minHeight="48dp" />
                     </FrameLayout>
                 </LinearLayout>
+            </LinearLayout>
+
+            <!-- Per-task Reminder Lead Time -->
+            <LinearLayout
+                android:id="@+id/layout_reminder_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="24dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/label_reminder"
+                    android:textAppearance="@style/TextAppearance.App.Label"
+                    android:layout_marginBottom="4dp" />
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp"
+                    android:background="@drawable/bg_input_surface"
+                    android:paddingStart="6dp"
+                    android:paddingEnd="4dp">
+
+                    <Spinner
+                        android:id="@+id/spinner_reminder_lead"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="48dp" />
+                </FrameLayout>
             </LinearLayout>
 
             <!-- Priority Section -->
@@ -319,6 +393,19 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/repeat_daily"
+                    android:textColor="@color/chip_neutral_text"
+                    app:chipBackgroundColor="@color/chip_neutral_bg"
+                    app:chipStrokeColor="@color/chip_neutral_stroke"
+                    app:chipStrokeWidth="1.5dp"
+                    app:checkedIconVisible="true"
+                    app:checkedIconTint="@color/text_black" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chip_repeat_weekdays"
+                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/repeat_weekdays"
                     android:textColor="@color/chip_neutral_text"
                     app:chipBackgroundColor="@color/chip_neutral_bg"
                     app:chipStrokeColor="@color/chip_neutral_stroke"

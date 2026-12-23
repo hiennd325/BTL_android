@@ -32,9 +32,11 @@ import java.util.Set;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     public enum SortOrder { PRIORITY, TIME, TITLE }
+    public enum UpcomingMode { ALL, NEXT_7_DAYS, NO_DATE, UNSCHEDULED }
+    public enum StatsRange { ALL, WEEK, MONTH }
 
     private static final String DATABASE_NAME = "todo_app.db";
-    private static final int DATABASE_VERSION = 4;
+    private static final int DATABASE_VERSION = 5;
 
     public static final String TABLE_CATEGORIES = "categories";
     public static final String TABLE_TAGS = "tags";
@@ -63,7 +65,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COL_TASK_CATEGORY_ID = "category_id";
     public static final String COL_TASK_DATE = "date";
     public static final String COL_TASK_START_HOUR = "start_hour";
+    public static final String COL_TASK_START_MINUTE = "start_minute";
     public static final String COL_TASK_DURATION = "duration_hours";
+    public static final String COL_TASK_DURATION_MINUTES = "duration_minutes";
+    public static final String COL_TASK_REMINDER_LEAD_MINUTES = "reminder_lead_minutes";
     public static final String COL_TASK_COMPLETED = "is_completed";
     public static final String COL_TASK_PRIORITY = "priority";
     public static final String COL_TASK_NOTES = "notes";
@@ -84,7 +89,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             {COL_TASK_NEXT_OCCURRENCE_ID, "INTEGER DEFAULT 0"},
             {COL_TASK_TAGS, "TEXT DEFAULT ''"},
             {COL_TASK_ARCHIVED, "INTEGER DEFAULT 0"},
-            {COL_TASK_CATEGORY_ID, "INTEGER DEFAULT NULL REFERENCES " + TABLE_CATEGORIES + "(" + COL_CAT_ID + ") ON DELETE SET NULL"}
+            {COL_TASK_CATEGORY_ID, "INTEGER DEFAULT NULL REFERENCES " + TABLE_CATEGORIES + "(" + COL_CAT_ID + ") ON DELETE SET NULL"},
+            {COL_TASK_START_MINUTE, "INTEGER DEFAULT 0"},
+            {COL_TASK_DURATION_MINUTES, "INTEGER DEFAULT 60"},
+            {COL_TASK_REMINDER_LEAD_MINUTES, "INTEGER DEFAULT -1"}
     };
 
     private static final String SELECT_TASK_WITH_CAT =
@@ -115,7 +123,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + COL_TASK_CATEGORY_ID + " INTEGER DEFAULT NULL, "
                 + COL_TASK_DATE + " TEXT, "
                 + COL_TASK_START_HOUR + " INTEGER DEFAULT -1, "
+                + COL_TASK_START_MINUTE + " INTEGER DEFAULT 0, "
                 + COL_TASK_DURATION + " INTEGER DEFAULT 1, "
+                + COL_TASK_DURATION_MINUTES + " INTEGER DEFAULT 60, "
+                + COL_TASK_REMINDER_LEAD_MINUTES + " INTEGER DEFAULT -1, "
                 + COL_TASK_COMPLETED + " INTEGER DEFAULT 0, "
                 + COL_TASK_PRIORITY + " INTEGER DEFAULT 0, "
                 + COL_TASK_NOTES + " TEXT DEFAULT '', "
@@ -198,6 +209,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         for (String[] col : MIGRATION_COLS) {
             if (!existing.contains(col[0])) {
                 db.execSQL("ALTER TABLE " + TABLE_TASKS + " ADD COLUMN " + col[0] + " " + col[1]);
+                if (COL_TASK_DURATION_MINUTES.equals(col[0])) {
+                    db.execSQL("UPDATE " + TABLE_TASKS + " SET " + COL_TASK_DURATION_MINUTES
+                            + " = CASE WHEN " + COL_TASK_DURATION + " > 0 THEN " + COL_TASK_DURATION + " * 60 ELSE 60 END");
+                }
             }
         }
     }
@@ -372,6 +387,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public boolean deleteCategory(long categoryId) {
+        return deleteCategory(categoryId, -1L);
+    }
+
+    public boolean deleteCategory(long categoryId, long targetCategoryId) {
         if (categoryId <= 0) return false;
         return inTx(db -> {
             String code = null;
@@ -384,17 +403,42 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             if (isDefault || Category.OTHERS.name().equalsIgnoreCase(code)) return false;
 
-            long othersId = findCategoryIdByCode(db, Category.OTHERS.name());
+            CategoryItem targetCat = null;
+            if (targetCategoryId > 0 && targetCategoryId != categoryId) {
+                try (Cursor c = db.query(TABLE_CATEGORIES, null, COL_CAT_ID + " = ?",
+                        new String[]{String.valueOf(targetCategoryId)}, null, null, null, "1")) {
+                    if (c.moveToFirst()) targetCat = parseCategory(c);
+                }
+            }
+            if (targetCat == null) {
+                targetCat = getCategoryByCodeInternal(db, Category.OTHERS.name());
+            }
+
             ContentValues reassign = new ContentValues();
-            reassign.put(COL_TASK_CATEGORY, Category.OTHERS.name());
-            if (othersId > 0) reassign.put(COL_TASK_CATEGORY_ID, othersId);
-            else reassign.putNull(COL_TASK_CATEGORY_ID);
+            if (targetCat != null) {
+                reassign.put(COL_TASK_CATEGORY, targetCat.getCode());
+                reassign.put(COL_TASK_CATEGORY_ID, targetCat.getId());
+            } else {
+                reassign.put(COL_TASK_CATEGORY, Category.OTHERS.name());
+                reassign.putNull(COL_TASK_CATEGORY_ID);
+            }
             db.update(TABLE_TASKS, reassign, COL_TASK_CATEGORY_ID + " = ? OR " + COL_TASK_CATEGORY + " = ?",
                     new String[]{String.valueOf(categoryId), code});
 
             return db.delete(TABLE_CATEGORIES, COL_CAT_ID + " = ?",
                     new String[]{String.valueOf(categoryId)}) > 0;
         });
+    }
+
+    public int getTaskCountForCategory(long categoryId) {
+        if (categoryId <= 0) return 0;
+        CategoryItem item = getCategoryById(categoryId);
+        if (item == null) return 0;
+        String sql = "SELECT COUNT(*) FROM " + TABLE_TASKS + " WHERE " + COL_TASK_CATEGORY_ID + " = ? OR " + COL_TASK_CATEGORY + " = ?";
+        try (Cursor c = getReadableDatabase().rawQuery(sql, new String[]{String.valueOf(categoryId), item.getCode()})) {
+            if (c.moveToFirst()) return c.getInt(0);
+        }
+        return 0;
     }
 
     public Map<String, Integer> getCategoryTotalTaskCounts() {
@@ -578,7 +622,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
         cv.put(COL_TASK_DATE, t.getDate());
         cv.put(COL_TASK_START_HOUR, t.getStartHour());
+        cv.put(COL_TASK_START_MINUTE, t.getStartMinute());
         cv.put(COL_TASK_DURATION, t.getDurationHours());
+        cv.put(COL_TASK_DURATION_MINUTES, t.getDurationMinutes());
+        cv.put(COL_TASK_REMINDER_LEAD_MINUTES, t.getReminderLeadMinutes());
         cv.put(COL_TASK_COMPLETED, t.isCompleted() ? 1 : 0);
         cv.put(COL_TASK_PRIORITY, t.getPriority().getLevel());
         cv.put(COL_TASK_NOTES, t.getNotes());
@@ -727,8 +774,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public List<Task> getArchivedTasks() {
+        return getArchivedTasks(null);
+    }
+
+    public List<Task> getArchivedTasks(String searchQuery) {
         return queryTasks(SELECT_TASK_WITH_CAT + "WHERE t." + COL_TASK_ARCHIVED + " = 1 ORDER BY t."
-                + COL_TASK_DATE + " DESC, t." + COL_TASK_ID + " DESC", null, null, true);
+                + COL_TASK_DATE + " DESC, t." + COL_TASK_ID + " DESC", null, normalizeSearch(searchQuery), true);
     }
 
     public int deleteTask(long taskId) {
@@ -803,7 +854,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (sort == SortOrder.TIME) {
             sql.append(" ORDER BY t." + COL_TASK_COMPLETED + " ASC, CASE WHEN t." + COL_TASK_START_HOUR
                     + " >= 0 THEN 0 ELSE 1 END ASC, t." + COL_TASK_START_HOUR + " ASC, t."
-                    + COL_TASK_PRIORITY + " DESC, t." + COL_TASK_ID + " ASC");
+                    + COL_TASK_START_MINUTE + " ASC, t." + COL_TASK_PRIORITY + " DESC, t." + COL_TASK_ID + " ASC");
         } else if (sort == SortOrder.TITLE) {
             sql.append(" ORDER BY t." + COL_TASK_COMPLETED + " ASC, LOWER(t." + COL_TASK_TITLE + ") ASC, t." + COL_TASK_ID + " ASC");
         } else {
@@ -847,18 +898,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static String normalizeSearch(String q) {
         if (q == null) return null;
-        String t = q.trim();
-        return t.isEmpty() ? null : t.toLowerCase(Locale.ROOT);
+        String t = DateUtils.normalizeForSearch(q);
+        return t.isEmpty() ? null : t;
     }
 
     private static boolean matchesSearch(Task t, String q) {
         if (q == null) return true;
-        if (t.getTitle() != null && t.getTitle().toLowerCase(Locale.ROOT).contains(q)) return true;
-        if (t.getNotes() != null && t.getNotes().toLowerCase(Locale.ROOT).contains(q)) return true;
-        if (t.getCategoryName() != null && t.getCategoryName().toLowerCase(Locale.ROOT).contains(q)) return true;
+        if (t.getTitle() != null && DateUtils.normalizeForSearch(t.getTitle()).contains(q)) return true;
+        if (t.getNotes() != null && DateUtils.normalizeForSearch(t.getNotes()).contains(q)) return true;
+        if (t.getCategoryName() != null && DateUtils.normalizeForSearch(t.getCategoryName()).contains(q)) return true;
         if (t.getTags() != null) {
             for (String tag : t.getTags()) {
-                if (tag != null && tag.toLowerCase(Locale.ROOT).contains(q)) return true;
+                if (tag != null && DateUtils.normalizeForSearch(tag).contains(q)) return true;
             }
         }
         return false;
@@ -891,50 +942,133 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public List<Task> getScheduledTasksForDate(String date) {
         if (date == null || date.trim().isEmpty()) return new ArrayList<>();
         return queryTasks(SELECT_TASK_WITH_CAT + "WHERE t." + COL_TASK_ARCHIVED + " = 0 AND t." + COL_TASK_DATE
-                + " = ? AND t." + COL_TASK_START_HOUR + " >= 0 ORDER BY t." + COL_TASK_START_HOUR + " ASC",
+                + " = ? AND t." + COL_TASK_START_HOUR + " >= 0 ORDER BY t." + COL_TASK_START_HOUR + " ASC, t."
+                + COL_TASK_START_MINUTE + " ASC",
                 new String[]{date.trim()}, null, false);
     }
 
     public List<Task> getUnfinishedScheduledTasks(String fromDate) {
         StringBuilder sql = new StringBuilder(SELECT_TASK_WITH_CAT + "WHERE t." + COL_TASK_ARCHIVED
                 + " = 0 AND t." + COL_TASK_COMPLETED + " = 0 AND t." + COL_TASK_START_HOUR
-                + " >= 0 AND t." + COL_TASK_DATE + " IS NOT NULL");
+                + " >= 0 AND t." + COL_TASK_DATE + " IS NOT NULL AND t." + COL_TASK_DATE + " != ''");
         List<String> args = new ArrayList<>();
         if (fromDate != null && !fromDate.trim().isEmpty()) {
             sql.append(" AND t." + COL_TASK_DATE + " >= ?");
             args.add(fromDate.trim());
         }
-        sql.append(" ORDER BY t." + COL_TASK_DATE + " ASC, t." + COL_TASK_START_HOUR + " ASC");
+        sql.append(" ORDER BY t." + COL_TASK_DATE + " ASC, t." + COL_TASK_START_HOUR + " ASC, t." + COL_TASK_START_MINUTE + " ASC");
         return queryTasks(sql.toString(), args.toArray(new String[0]), null, false);
+    }
+
+    public List<Task> findConflictingTasks(String date, int startHour, int startMinute,
+                                           int durationMinutes, long excludeTaskId) {
+        List<Task> conflicts = new ArrayList<>();
+        if (date == null || date.trim().isEmpty() || startHour < 0 || startHour > 23) return conflicts;
+        int newStart = startHour * 60 + Math.max(0, Math.min(59, startMinute));
+        int newEnd = newStart + Math.max(Task.MIN_DURATION_MINUTES, durationMinutes);
+        List<Task> sameDay = getScheduledTasksForDate(date);
+        for (Task t : sameDay) {
+            if (t.getId() == excludeTaskId || t.isCompleted() || t.isArchived()) continue;
+            int s = t.getStartTotalMinutes();
+            int e = t.getEndTotalMinutes();
+            if (s >= 0 && newStart < e && s < newEnd) {
+                conflicts.add(t);
+            }
+        }
+        return conflicts;
+    }
+
+    public boolean areAllSubtasksCompleted(long taskId) {
+        if (taskId <= 0) return false;
+        String sql = "SELECT COUNT(*), COALESCE(SUM(CASE WHEN " + COL_SUBTASK_COMPLETED + " = 1 THEN 1 ELSE 0 END), 0) "
+                + "FROM " + TABLE_SUBTASKS + " WHERE " + COL_SUBTASK_TASK_ID + " = ?";
+        try (Cursor c = getReadableDatabase().rawQuery(sql, new String[]{String.valueOf(taskId)})) {
+            if (c.moveToFirst()) {
+                int total = c.getInt(0);
+                int done = c.getInt(1);
+                return total > 0 && done == total;
+            }
+        }
+        return false;
     }
 
     public List<Task> getUpcomingOrSearchTasks(String todayDate, String maxDateOrNull,
                                                boolean unscheduledOnly, String searchQuery) {
+        UpcomingMode mode = unscheduledOnly ? UpcomingMode.UNSCHEDULED
+                : (maxDateOrNull != null && !maxDateOrNull.trim().isEmpty()) ? UpcomingMode.NEXT_7_DAYS
+                : UpcomingMode.ALL;
+        return getUpcomingOrSearchTasks(todayDate, maxDateOrNull, mode, searchQuery,
+                null, null, null, false, SortOrder.TIME);
+    }
+
+    public List<Task> getUpcomingOrSearchTasks(String todayDate, String maxDateOrNull,
+                                               UpcomingMode mode, String searchQuery,
+                                               String categoryCodeFilter, Priority priorityFilter,
+                                               String tagFilter, boolean hideCompleted, SortOrder sortOrder) {
         String normalizedSearch = normalizeSearch(searchQuery);
+        UpcomingMode safeMode = mode != null ? mode : UpcomingMode.ALL;
         StringBuilder sql = new StringBuilder(SELECT_TASK_WITH_CAT + "WHERE t." + COL_TASK_ARCHIVED + " = 0");
         List<String> args = new ArrayList<>();
 
         if (normalizedSearch == null) {
-            boolean hasMin = todayDate != null && !todayDate.trim().isEmpty();
-            boolean hasMax = maxDateOrNull != null && !maxDateOrNull.trim().isEmpty();
-            if (hasMin || hasMax) {
-                sql.append(" AND t." + COL_TASK_DATE + " IS NOT NULL AND t." + COL_TASK_DATE + " != ''");
-            }
-            if (hasMin) {
-                sql.append(" AND t." + COL_TASK_DATE + " >= ?");
-                args.add(todayDate.trim());
-            }
-            if (hasMax) {
-                sql.append(" AND t." + COL_TASK_DATE + " <= ?");
-                args.add(maxDateOrNull.trim());
+            if (safeMode == UpcomingMode.NO_DATE) {
+                sql.append(" AND (t." + COL_TASK_DATE + " IS NULL OR t." + COL_TASK_DATE + " = '')");
+            } else {
+                boolean hasMin = todayDate != null && !todayDate.trim().isEmpty();
+                boolean hasMax = safeMode == UpcomingMode.NEXT_7_DAYS
+                        && maxDateOrNull != null && !maxDateOrNull.trim().isEmpty();
+                if (hasMax) {
+                    sql.append(" AND t." + COL_TASK_DATE + " IS NOT NULL AND t." + COL_TASK_DATE + " != ''");
+                    if (hasMin) {
+                        sql.append(" AND t." + COL_TASK_DATE + " >= ?");
+                        args.add(todayDate.trim());
+                    }
+                    sql.append(" AND t." + COL_TASK_DATE + " <= ?");
+                    args.add(maxDateOrNull.trim());
+                } else if (hasMin) {
+                    // ALL & UNSCHEDULED include today/future tasks AND no-date (Inbox) tasks
+                    sql.append(" AND (t." + COL_TASK_DATE + " IS NULL OR t." + COL_TASK_DATE
+                            + " = '' OR t." + COL_TASK_DATE + " >= ?)");
+                    args.add(todayDate.trim());
+                }
             }
         }
-        if (unscheduledOnly) {
+        if (safeMode == UpcomingMode.UNSCHEDULED) {
             sql.append(" AND t." + COL_TASK_START_HOUR + " < 0");
         }
-        sql.append(" ORDER BY t." + COL_TASK_COMPLETED + " ASC, t." + COL_TASK_DATE + " ASC, CASE WHEN t."
-                + COL_TASK_START_HOUR + " >= 0 THEN 0 ELSE 1 END ASC, t." + COL_TASK_START_HOUR + " ASC, t."
-                + COL_TASK_PRIORITY + " DESC, t." + COL_TASK_ID + " DESC");
+        if (categoryCodeFilter != null && !categoryCodeFilter.trim().isEmpty()) {
+            sql.append(" AND t." + COL_TASK_CATEGORY + " = ?");
+            args.add(CategoryItem.normalizeCode(categoryCodeFilter));
+        }
+        if (priorityFilter != null) {
+            sql.append(" AND t." + COL_TASK_PRIORITY + " = ?");
+            args.add(String.valueOf(priorityFilter.getLevel()));
+        }
+        String normTag = normalizeTag(tagFilter);
+        if (!normTag.isEmpty()) {
+            sql.append(" AND EXISTS (SELECT 1 FROM " + TABLE_TASK_TAGS + " tt INNER JOIN " + TABLE_TAGS
+                    + " tg ON tt." + COL_TT_TAG_ID + " = tg." + COL_TAG_ID + " WHERE tt." + COL_TT_TASK_ID
+                    + " = t." + COL_TASK_ID + " AND tg." + COL_TAG_NAME + " = ? COLLATE NOCASE)");
+            args.add(normTag);
+        }
+        if (hideCompleted) {
+            sql.append(" AND t." + COL_TASK_COMPLETED + " = 0");
+        }
+
+        SortOrder sort = sortOrder != null ? sortOrder : SortOrder.TIME;
+        if (sort == SortOrder.PRIORITY) {
+            sql.append(" ORDER BY t." + COL_TASK_COMPLETED + " ASC, t." + COL_TASK_PRIORITY
+                    + " DESC, CASE WHEN t." + COL_TASK_DATE + " IS NULL OR t." + COL_TASK_DATE + " = '' THEN 1 ELSE 0 END ASC, t."
+                    + COL_TASK_DATE + " ASC, t." + COL_TASK_START_HOUR + " ASC, t." + COL_TASK_START_MINUTE + " ASC, t." + COL_TASK_ID + " DESC");
+        } else if (sort == SortOrder.TITLE) {
+            sql.append(" ORDER BY t." + COL_TASK_COMPLETED + " ASC, LOWER(t." + COL_TASK_TITLE + ") ASC, t." + COL_TASK_ID + " DESC");
+        } else {
+            sql.append(" ORDER BY t." + COL_TASK_COMPLETED + " ASC, CASE WHEN t." + COL_TASK_DATE
+                    + " IS NULL OR t." + COL_TASK_DATE + " = '' THEN 1 ELSE 0 END ASC, t." + COL_TASK_DATE
+                    + " ASC, CASE WHEN t." + COL_TASK_START_HOUR + " >= 0 THEN 0 ELSE 1 END ASC, t."
+                    + COL_TASK_START_HOUR + " ASC, t." + COL_TASK_START_MINUTE + " ASC, t."
+                    + COL_TASK_PRIORITY + " DESC, t." + COL_TASK_ID + " DESC");
+        }
         return queryTasks(sql.toString(), args.toArray(new String[0]), normalizedSearch, true);
     }
 
@@ -959,6 +1093,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         public final int completed;
         public final int pending;
         public final int overdue;
+        public final int currentStreak;
+        public final int scheduledMinutes;
         public final int[] categoryTotal;
         public final int[] categoryDone;
         public final List<CategoryStat> categoryStats;
@@ -970,10 +1106,21 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                             int[] categoryTotal, int[] categoryDone,
                             List<CategoryStat> categoryStats,
                             String[] dayLabels, int[] dayTotal, int[] dayDone) {
+            this(total, completed, pending, overdue, 0, 0,
+                    categoryTotal, categoryDone, categoryStats, dayLabels, dayTotal, dayDone);
+        }
+
+        public StatsSummary(int total, int completed, int pending, int overdue,
+                            int currentStreak, int scheduledMinutes,
+                            int[] categoryTotal, int[] categoryDone,
+                            List<CategoryStat> categoryStats,
+                            String[] dayLabels, int[] dayTotal, int[] dayDone) {
             this.total = total;
             this.completed = completed;
             this.pending = pending;
             this.overdue = overdue;
+            this.currentStreak = currentStreak;
+            this.scheduledMinutes = scheduledMinutes;
             this.categoryTotal = categoryTotal;
             this.categoryDone = categoryDone;
             this.categoryStats = categoryStats != null ? categoryStats : Collections.emptyList();
@@ -984,8 +1131,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public StatsSummary getStatsSummary(String todayDate) {
+        return getStatsSummary(todayDate, StatsRange.ALL);
+    }
+
+    public StatsSummary getStatsSummary(String todayDate, StatsRange range) {
         SQLiteDatabase db = getReadableDatabase();
         List<CategoryItem> allCategories = getAllCategoriesInternal(db);
+        StatsRange safeRange = range != null ? range : StatsRange.ALL;
 
         int catCount = Category.values().length;
         int[] categoryTotal = new int[catCount];
@@ -1003,6 +1155,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (anchor == null) anchor = new Date();
         String normalizedToday = DateUtils.formatDbDate(anchor);
 
+        String minRangeDate = null;
+        if (safeRange == StatsRange.WEEK) {
+            minRangeDate = offsetDbDate(normalizedToday, -6);
+        } else if (safeRange == StatsRange.MONTH) {
+            minRangeDate = offsetDbDate(normalizedToday, -29);
+        }
+
         Calendar cal = Calendar.getInstance();
         cal.setTime(anchor);
         cal.add(Calendar.DAY_OF_MONTH, -6);
@@ -1017,16 +1176,44 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         int total = 0;
         int completed = 0;
         int overdue = 0;
+        int scheduledMinutes = 0;
+        Set<String> completedDates = new HashSet<>();
 
         String sql = "SELECT " + COL_TASK_CATEGORY + ", " + COL_TASK_DATE + ", " + COL_TASK_COMPLETED
+                + ", " + COL_TASK_START_HOUR + ", " + COL_TASK_DURATION + ", " + COL_TASK_DURATION_MINUTES
                 + " FROM " + TABLE_TASKS + " WHERE " + COL_TASK_ARCHIVED + " = 0";
         try (Cursor c = db.rawQuery(sql, null)) {
             while (c.moveToNext()) {
                 String catStr = c.getString(0);
                 String dateStr = c.getString(1);
                 boolean isDone = c.getInt(2) == 1;
+                int startHour = c.getInt(3);
+                int durHours = c.getInt(4);
+                int durMins = c.isNull(5) ? Math.max(1, durHours) * 60 : Math.max(Task.MIN_DURATION_MINUTES, c.getInt(5));
+
+                if (isDone && dateStr != null && !dateStr.isEmpty()) {
+                    completedDates.add(dateStr);
+                }
+
+                if (dateStr != null) {
+                    Integer dayIdx = dayIndexMap.get(dateStr);
+                    if (dayIdx != null) {
+                        dayTotal[dayIdx]++;
+                        if (isDone) dayDone[dayIdx]++;
+                    }
+                }
+
+                if (minRangeDate != null) {
+                    if (dateStr == null || dateStr.isEmpty() || dateStr.compareTo(minRangeDate) < 0
+                            || dateStr.compareTo(normalizedToday) > 0) {
+                        continue;
+                    }
+                }
 
                 total++;
+                if (startHour >= 0) {
+                    scheduledMinutes += durMins;
+                }
                 if (isDone) {
                     completed++;
                 } else if (dateStr != null && !dateStr.isEmpty() && dateStr.compareTo(normalizedToday) < 0) {
@@ -1045,16 +1232,20 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     pair[1]++;
                     if (isDone) pair[0]++;
                 }
-
-                if (dateStr != null) {
-                    Integer dayIdx = dayIndexMap.get(dateStr);
-                    if (dayIdx != null) {
-                        dayTotal[dayIdx]++;
-                        if (isDone) dayDone[dayIdx]++;
-                    }
-                }
             }
         }
+
+        // Compute current completion streak (consecutive days ending today, or yesterday if today has none yet)
+        int streak = 0;
+        String checkDate = normalizedToday;
+        if (!completedDates.contains(checkDate)) {
+            checkDate = offsetDbDate(normalizedToday, -1);
+        }
+        while (completedDates.contains(checkDate)) {
+            streak++;
+            checkDate = offsetDbDate(checkDate, -1);
+        }
+
         List<CategoryStat> categoryStats = new ArrayList<>();
         for (CategoryItem ci : allCategories) {
             int[] pair = dynamicCatCounts.get(ci.getCode());
@@ -1063,7 +1254,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             categoryStats.add(new CategoryStat(ci.getCode(), ci.getName(), ci.getColorHex(), d, tot));
         }
         int pending = total - completed;
-        return new StatsSummary(total, completed, pending, overdue,
+        return new StatsSummary(total, completed, pending, overdue, streak, scheduledMinutes,
                 categoryTotal, categoryDone, categoryStats, dayLabels, dayTotal, dayDone);
     }
 
@@ -1122,6 +1313,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     if (t == null || t.getTitle() == null || t.getTitle().trim().isEmpty()) continue;
                     Task copy = new Task(-1, t.getTitle().trim(), t.getCategory(), t.getDate(),
                             t.getStartHour(), t.getDurationHours(), t.isCompleted());
+                    copy.setStartMinute(t.getStartMinute());
+                    copy.setDurationMinutes(t.getDurationMinutes());
+                    copy.setReminderLeadMinutes(t.getReminderLeadMinutes());
                     copy.setCategoryCode(t.getCategoryCode());
                     copy.setPriority(t.getPriority());
                     copy.setNotes(t.getNotes());
@@ -1147,14 +1341,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     private static boolean taskExists(SQLiteDatabase db, Task t) {
         String date = t.getDate();
-        String sql = "SELECT 1 FROM " + TABLE_TASKS + " WHERE " + COL_TASK_TITLE + " = ? AND "
-                + (date == null ? COL_TASK_DATE + " IS NULL" : COL_TASK_DATE + " = ?")
-                + " AND " + COL_TASK_START_HOUR + " = ? AND " + COL_TASK_CATEGORY + " = ? LIMIT 1";
+        String sql = "SELECT 1 FROM " + TABLE_TASKS + " WHERE LOWER(TRIM(" + COL_TASK_TITLE + ")) = LOWER(TRIM(?)) AND "
+                + (date == null ? "(" + COL_TASK_DATE + " IS NULL OR " + COL_TASK_DATE + " = '')" : COL_TASK_DATE + " = ?")
+                + " AND " + COL_TASK_START_HOUR + " = ? AND " + COL_TASK_START_MINUTE + " = ? LIMIT 1";
         List<String> args = new ArrayList<>();
         args.add(t.getTitle());
         if (date != null) args.add(date);
         args.add(String.valueOf(t.getStartHour()));
-        args.add(t.getCategoryCode());
+        args.add(String.valueOf(t.getStartMinute()));
         try (Cursor c = db.rawQuery(sql, args.toArray(new String[0]))) {
             return c.moveToFirst();
         }
@@ -1197,6 +1391,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 c.getInt(c.getColumnIndexOrThrow(COL_TASK_DURATION)),
                 c.getInt(c.getColumnIndexOrThrow(COL_TASK_COMPLETED)) == 1
         );
+        int startMinIdx = c.getColumnIndex(COL_TASK_START_MINUTE);
+        if (startMinIdx != -1 && !c.isNull(startMinIdx)) task.setStartMinute(c.getInt(startMinIdx));
+        int durMinIdx = c.getColumnIndex(COL_TASK_DURATION_MINUTES);
+        if (durMinIdx != -1 && !c.isNull(durMinIdx)) {
+            int dm = c.getInt(durMinIdx);
+            if (dm > 0) task.setDurationMinutes(dm);
+        }
+        int leadIdx = c.getColumnIndex(COL_TASK_REMINDER_LEAD_MINUTES);
+        if (leadIdx != -1 && !c.isNull(leadIdx)) task.setReminderLeadMinutes(c.getInt(leadIdx));
+
         task.setCategoryCode(rawCatCode);
         int catIdIdx = c.getColumnIndex(COL_TASK_CATEGORY_ID);
         if (catIdIdx != -1 && !c.isNull(catIdIdx)) task.setCategoryId(c.getLong(catIdIdx));
@@ -1228,8 +1432,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public Task createNextOccurrenceIfRecurring(Task completedTask) {
+        return createNextOccurrenceIfRecurring(completedTask, DateUtils.formatDbDate(new Date()));
+    }
+
+    public Task createNextOccurrenceIfRecurring(Task completedTask, String todayDate) {
         if (completedTask == null || completedTask.getRepeatRule() == RepeatRule.NONE) return null;
-        String nextDate = DateUtils.getNextRepeatDate(completedTask.getDate(), completedTask.getRepeatRule());
+        String nextDate = DateUtils.getNextRepeatDateFromToday(
+                completedTask.getDate(), completedTask.getRepeatRule(), todayDate);
         return inTx(db -> {
             long srcId = completedTask.getId();
             if (srcId > 0) {
@@ -1241,9 +1450,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             try (Cursor c = db.query(TABLE_TASKS, new String[]{COL_TASK_ID},
                     COL_TASK_DATE + " = ? AND " + COL_TASK_TITLE + " = ? AND "
                             + COL_TASK_CATEGORY + " = ? AND " + COL_TASK_START_HOUR + " = ? AND "
-                            + COL_TASK_REPEAT_RULE + " = ?",
+                            + COL_TASK_START_MINUTE + " = ? AND " + COL_TASK_REPEAT_RULE + " = ?",
                     new String[]{nextDate, completedTask.getTitle(), completedTask.getCategoryCode(),
-                            String.valueOf(completedTask.getStartHour()), completedTask.getRepeatRule().name()},
+                            String.valueOf(completedTask.getStartHour()),
+                            String.valueOf(completedTask.getStartMinute()),
+                            completedTask.getRepeatRule().name()},
                     null, null, null, "1")) {
                 if (c.moveToFirst()) {
                     linkNextOccurrence(db, srcId, c.getLong(0));
@@ -1252,6 +1463,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             Task next = new Task(-1, completedTask.getTitle(), completedTask.getCategory(), nextDate,
                     completedTask.getStartHour(), completedTask.getDurationHours(), false);
+            next.setStartMinute(completedTask.getStartMinute());
+            next.setDurationMinutes(completedTask.getDurationMinutes());
+            next.setReminderLeadMinutes(completedTask.getReminderLeadMinutes());
             next.setCategoryId(completedTask.getCategoryId());
             next.setCategoryCode(completedTask.getCategoryCode());
             next.setCategoryName(completedTask.getCategoryName());
@@ -1273,6 +1487,35 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             long newId = insertTaskInternal(db, next);
             if (newId > 0) linkNextOccurrence(db, srcId, newId);
             return next;
+        });
+    }
+
+    /**
+     * If a recurring task is unchecked after being checked, deletes the auto-generated next
+     * occurrence (only if it has not been completed yet) and returns its ID (> 0) so the caller
+     * can cancel its scheduled reminder.
+     */
+    public long revertNextOccurrenceIfUncompleted(long srcTaskId) {
+        if (srcTaskId <= 0) return -1;
+        return inTx(db -> {
+            long nextId = -1;
+            try (Cursor c = db.query(TABLE_TASKS, new String[]{COL_TASK_NEXT_OCCURRENCE_ID},
+                    COL_TASK_ID + " = ?", new String[]{String.valueOf(srcTaskId)}, null, null, null, "1")) {
+                if (c.moveToFirst()) nextId = c.getLong(0);
+            }
+            if (nextId <= 0) return -1L;
+
+            boolean nextStillPending = false;
+            try (Cursor c = db.query(TABLE_TASKS, new String[]{COL_TASK_COMPLETED},
+                    COL_TASK_ID + " = ?", new String[]{String.valueOf(nextId)}, null, null, null, "1")) {
+                if (c.moveToFirst()) nextStillPending = c.getInt(0) == 0;
+            }
+            linkNextOccurrence(db, srcTaskId, 0);
+            if (nextStillPending) {
+                int deleted = db.delete(TABLE_TASKS, COL_TASK_ID + " = ?", new String[]{String.valueOf(nextId)});
+                if (deleted > 0) return nextId;
+            }
+            return -1L;
         });
     }
 

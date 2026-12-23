@@ -44,6 +44,7 @@ import com.hiennd325.btl_android.util.ReminderScheduler;
 import com.hiennd325.btl_android.util.TaskBackupManager;
 import com.hiennd325.btl_android.util.UiUtils;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -283,21 +284,57 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void confirmDeleteCategory(CategoryItem category) {
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.delete_category_title)
-                .setMessage(getString(R.string.delete_category_message, category.getName()))
-                .setPositiveButton(R.string.delete, (d, w) -> AppExecutors.getInstance().diskIO().execute(() -> {
-                    boolean deleted = dbHelper.deleteCategory(category.getId());
-                    AppExecutors.getInstance().mainThread().execute(() -> {
-                        if (isFinishing() || isDestroyed()) return;
-                        if (deleted) {
-                            Toast.makeText(this, R.string.category_deleted, Toast.LENGTH_SHORT).show();
-                        }
-                        showManageCategoriesDialog();
-                    });
-                }))
-                .setNegativeButton(R.string.cancel, null)
-                .show();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            int affectedCount = dbHelper.getTaskCountForCategory(category.getId());
+            List<CategoryItem> allCats = dbHelper.getAllCategories();
+            List<CategoryItem> targets = new ArrayList<>();
+            int defaultIdx = 0;
+            for (CategoryItem c : allCats) {
+                if (c.getId() == category.getId()) continue;
+                if (com.hiennd325.btl_android.model.Category.OTHERS.name().equalsIgnoreCase(c.getCode())) {
+                    defaultIdx = targets.size();
+                }
+                targets.add(c);
+            }
+            int finalDefaultIdx = defaultIdx;
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (affectedCount <= 0 || targets.isEmpty()) {
+                    new AlertDialog.Builder(this)
+                            .setTitle(R.string.delete_category_title)
+                            .setMessage(getString(R.string.delete_category_empty_message, category.getName()))
+                            .setPositiveButton(R.string.delete, (d, w) -> performDeleteCategory(category.getId(), -1L))
+                            .setNegativeButton(R.string.cancel, null)
+                            .show();
+                    return;
+                }
+                String[] targetNames = new String[targets.size()];
+                for (int i = 0; i < targets.size(); i++) targetNames[i] = targets.get(i).getName();
+                final int[] selectedIdx = {finalDefaultIdx};
+                new AlertDialog.Builder(this)
+                        .setTitle(getString(R.string.delete_category_affected_message, affectedCount, category.getName()))
+                        .setSingleChoiceItems(targetNames, finalDefaultIdx, (d, which) -> selectedIdx[0] = which)
+                        .setPositiveButton(R.string.delete, (d, w) -> {
+                            long targetId = targets.get(selectedIdx[0]).getId();
+                            performDeleteCategory(category.getId(), targetId);
+                        })
+                        .setNegativeButton(R.string.cancel, null)
+                        .show();
+            });
+        });
+    }
+
+    private void performDeleteCategory(long categoryId, long targetCategoryId) {
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            boolean deleted = dbHelper.deleteCategory(categoryId, targetCategoryId);
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (deleted) {
+                    Toast.makeText(this, R.string.category_deleted, Toast.LENGTH_SHORT).show();
+                }
+                showManageCategoriesDialog();
+            });
+        });
     }
 
     private void showManageTagsDialog() {
@@ -542,7 +579,14 @@ public class SettingsActivity extends AppCompatActivity {
                 List<CategoryItem> categories = dbHelper.getAllCategories();
                 List<TagItem> tags = dbHelper.getAllTags();
                 List<Task> all = dbHelper.getAllTasks();
-                String json = TaskBackupManager.serializeBackupToJson(categories, tags, all);
+                TaskBackupManager.BackupSettings settings = new TaskBackupManager.BackupSettings(
+                        AppPreferences.getThemeMode(this),
+                        AppPreferences.getReminderLeadMinutes(this),
+                        AppPreferences.isQuietHoursEnabled(this),
+                        AppPreferences.getQuietStartMinutes(this),
+                        AppPreferences.getQuietEndMinutes(this)
+                );
+                String json = TaskBackupManager.serializeBackupToJson(categories, tags, all, settings);
                 TaskBackupManager.writeStringToUri(getContentResolver(), uri, json);
                 message = getResources().getQuantityString(R.plurals.backup_export_success, all.size(), all.size());
             } catch (Exception e) {
@@ -604,11 +648,23 @@ public class SettingsActivity extends AppCompatActivity {
             try {
                 if (replaceExisting) ReminderScheduler.cancelReminders(appCtx, dbHelper.getUnfinishedScheduledTasks(null));
                 int imported = dbHelper.importBackupData(payload.categories, payload.tags, payload.tasks, replaceExisting);
+                if (payload.settings != null) {
+                    AppPreferences.setReminderLeadMinutes(appCtx, payload.settings.reminderLeadMinutes);
+                    AppPreferences.setQuietHoursEnabled(appCtx, payload.settings.quietHoursEnabled);
+                    AppPreferences.setQuietStartMinutes(appCtx, payload.settings.quietStartMinutes);
+                    AppPreferences.setQuietEndMinutes(appCtx, payload.settings.quietEndMinutes);
+                }
                 AppPreferences.markInitialSeedCompleted(appCtx);
                 ReminderScheduler.rescheduleAllReminders(appCtx);
                 String successMsg = getResources().getQuantityString(R.plurals.backup_import_success, imported, imported);
                 AppExecutors.getInstance().mainThread().execute(() -> {
                     if (isFinishing() || isDestroyed()) return;
+                    if (payload.settings != null && payload.settings.themeMode != AppPreferences.getThemeMode(this)) {
+                        AppPreferences.setThemeMode(this, payload.settings.themeMode);
+                    } else if (payload.settings != null) {
+                        setupLeadTimeSelector();
+                        setupQuietHoursControls();
+                    }
                     setLoading(false);
                     Toast.makeText(this, successMsg, Toast.LENGTH_SHORT).show();
                 });

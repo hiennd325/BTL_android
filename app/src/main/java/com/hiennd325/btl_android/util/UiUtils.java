@@ -80,8 +80,26 @@ public final class UiUtils {
         return context.getString(R.string.duration_hours_format, Math.max(durationHours, 1));
     }
 
+    public static String formatDurationMinutes(Context context, int durationMinutes) {
+        int safe = Math.max(Task.MIN_DURATION_MINUTES, durationMinutes);
+        if (safe < 60) {
+            return context.getString(R.string.duration_minutes_format, safe);
+        }
+        int hours = safe / 60;
+        int mins = safe % 60;
+        if (mins == 0) {
+            return context.getString(R.string.duration_hours_format, hours);
+        }
+        return context.getString(R.string.duration_hours_minutes_format, hours, mins);
+    }
+
     public static String formatTaskTimeBadge(Context context, int startHour, int durationHours) {
-        return context.getString(R.string.task_time_badge_format, startHour, Math.max(durationHours, 1));
+        return formatTaskTimeBadge(context, startHour, 0, Math.max(durationHours, 1) * 60);
+    }
+
+    public static String formatTaskTimeBadge(Context context, int startHour, int startMinute, int durationMinutes) {
+        String durLabel = formatDurationMinutes(context, durationMinutes);
+        return context.getString(R.string.task_time_badge_hhmm_format, startHour, Math.max(0, startMinute), durLabel);
     }
 
     public static String getCategoryDisplayName(Context context, Category category) {
@@ -235,6 +253,7 @@ public final class UiUtils {
         if (repeatRule == null) repeatRule = RepeatRule.NONE;
         switch (repeatRule) {
             case DAILY: return context.getString(R.string.repeat_daily);
+            case WEEKDAYS: return context.getString(R.string.repeat_weekdays);
             case WEEKLY: return context.getString(R.string.repeat_weekly);
             case MONTHLY: return context.getString(R.string.repeat_monthly);
             default: return context.getString(R.string.repeat_none);
@@ -387,12 +406,19 @@ public final class UiUtils {
 
         AppExecutors.getInstance().diskIO().execute(() -> {
             db.updateTaskCompleted(task.getId(), completed);
-            Task next = completed ? db.createNextOccurrenceIfRecurring(task) : null;
-            if (next != null) ReminderScheduler.scheduleReminder(appCtx, next);
+            Task next = null;
+            if (completed) {
+                next = db.createNextOccurrenceIfRecurring(task);
+                if (next != null) ReminderScheduler.scheduleReminder(appCtx, next);
+            } else if (task.getRepeatRule() != RepeatRule.NONE) {
+                long revertedId = db.revertNextOccurrenceIfUncompleted(task.getId());
+                if (revertedId > 0) ReminderScheduler.cancelReminder(appCtx, revertedId);
+            }
+            Task finalNext = next;
             AppExecutors.getInstance().mainThread().execute(() -> {
-                if (next != null && snackbarAnchor != null && snackbarAnchor.isAttachedToWindow()) {
-                    Date parsed = DateUtils.parseDbDate(next.getDate());
-                    String label = parsed != null ? DateUtils.formatHeaderDate(parsed) : next.getDate();
+                if (finalNext != null && snackbarAnchor != null && snackbarAnchor.isAttachedToWindow()) {
+                    Date parsed = DateUtils.parseDbDate(finalNext.getDate());
+                    String label = parsed != null ? DateUtils.formatHeaderDate(parsed) : finalNext.getDate();
                     makeSnackbar(snackbarAnchor,
                             snackbarAnchor.getContext().getString(R.string.recurring_next_scheduled_format, label),
                             Snackbar.LENGTH_SHORT).show();
@@ -497,6 +523,41 @@ public final class UiUtils {
         AppExecutors.getInstance().diskIO().execute(() -> {
             db.updateSubtaskCompleted(subtaskId, completed);
             AppExecutors.getInstance().mainThread().execute(onCompleteMain);
+        });
+    }
+
+    public static void toggleSubtaskCompletionWithParentPrompt(
+            Context context,
+            DatabaseHelper db,
+            long taskId,
+            long subtaskId,
+            boolean completed,
+            @Nullable View snackbarAnchor,
+            Runnable onCompleteMain
+    ) {
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            db.updateSubtaskCompleted(subtaskId, completed);
+            boolean shouldPromptParent = false;
+            Task parentTask = null;
+            if (completed && taskId > 0) {
+                parentTask = db.getTaskById(taskId);
+                if (parentTask != null && !parentTask.isCompleted() && db.areAllSubtasksCompleted(taskId)) {
+                    shouldPromptParent = true;
+                }
+            }
+            boolean finalPrompt = shouldPromptParent;
+            Task finalParent = parentTask;
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                onCompleteMain.run();
+                if (finalPrompt && finalParent != null && snackbarAnchor != null && snackbarAnchor.isAttachedToWindow()) {
+                    makeSnackbar(snackbarAnchor, R.string.all_subtasks_done_prompt, Snackbar.LENGTH_LONG)
+                            .setAction(R.string.complete_parent_task, v -> {
+                                finalParent.setCompleted(true);
+                                toggleTaskCompletion(context, db, finalParent, true, snackbarAnchor, onCompleteMain);
+                            })
+                            .show();
+                }
+            });
         });
     }
 

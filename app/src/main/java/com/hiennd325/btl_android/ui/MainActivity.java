@@ -167,6 +167,24 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         openTodayWithCategoryCode(category != null ? category.name() : null);
     }
 
+    public void openTodayOverdueOnly() {
+        if (bottomNavigation != null) {
+            bottomNavigation.setSelectedItemId(R.id.nav_today);
+        }
+        if (todayFragment != null) {
+            todayFragment.applyOverdueOnlyFilter();
+        }
+    }
+
+    public void openUpcomingWithFilter(@Nullable String categoryCode, boolean hideCompletedOnly) {
+        if (bottomNavigation != null) {
+            bottomNavigation.setSelectedItemId(R.id.nav_upcoming);
+        }
+        if (upcomingFragment != null) {
+            upcomingFragment.applyExternalFilter(categoryCode, hideCompletedOnly);
+        }
+    }
+
     @Override
     protected void onStart() {
         super.onStart();

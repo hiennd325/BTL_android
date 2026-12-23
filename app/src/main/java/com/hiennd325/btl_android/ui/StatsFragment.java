@@ -21,6 +21,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.hiennd325.btl_android.R;
 import com.hiennd325.btl_android.database.DatabaseHelper;
@@ -35,13 +36,17 @@ import java.util.List;
 
 public class StatsFragment extends Fragment implements MainActivity.ScrollableTab {
 
+    private static final String KEY_STATS_RANGE = "KEY_STATS_RANGE";
+
     private ScrollView scrollStats;
     private View layoutStatsEmpty;
-    private TextView tvTotal, tvCompleted, tvPending, tvOverdue, tvRate;
+    private TextView tvTotal, tvCompleted, tvPending, tvOverdue, tvRate, tvMeta;
     private CircularProgressIndicator pbRate;
     private LinearLayout ll7Days, llCategories;
+    private ChipGroup cgStatsRange;
 
     private DatabaseHelper dbHelper;
+    private DatabaseHelper.StatsRange currentRange = DatabaseHelper.StatsRange.ALL;
 
     @Nullable
     @Override
@@ -54,6 +59,16 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         dbHelper = DatabaseHelper.getInstance(requireContext());
+        if (savedInstanceState != null) {
+            String savedRange = savedInstanceState.getString(KEY_STATS_RANGE);
+            if (savedRange != null) {
+                try {
+                    currentRange = DatabaseHelper.StatsRange.valueOf(savedRange);
+                } catch (IllegalArgumentException ignored) {
+                    currentRange = DatabaseHelper.StatsRange.ALL;
+                }
+            }
+        }
 
         scrollStats = view.findViewById(R.id.scroll_stats);
         layoutStatsEmpty = view.findViewById(R.id.layout_stats_empty);
@@ -62,29 +77,54 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         tvPending = view.findViewById(R.id.tv_stats_pending);
         tvOverdue = view.findViewById(R.id.tv_stats_overdue);
         tvRate = view.findViewById(R.id.tv_stats_rate);
+        tvMeta = view.findViewById(R.id.tv_stats_meta);
         pbRate = view.findViewById(R.id.pb_stats_rate);
         ll7Days = view.findViewById(R.id.ll_stats_7days);
         llCategories = view.findViewById(R.id.ll_stats_categories);
+        cgStatsRange = view.findViewById(R.id.cg_stats_range);
 
         view.findViewById(R.id.btn_stats_settings).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SettingsActivity.class)));
+
+        if (cgStatsRange != null) {
+            cgStatsRange.check(currentRange == DatabaseHelper.StatsRange.WEEK ? R.id.chip_stats_week
+                    : currentRange == DatabaseHelper.StatsRange.MONTH ? R.id.chip_stats_month
+                    : R.id.chip_stats_all);
+            cgStatsRange.setOnCheckedStateChangeListener((group, checkedIds) -> {
+                if (checkedIds.isEmpty()) return;
+                int id = checkedIds.get(0);
+                DatabaseHelper.StatsRange next = id == R.id.chip_stats_week ? DatabaseHelper.StatsRange.WEEK
+                        : id == R.id.chip_stats_month ? DatabaseHelper.StatsRange.MONTH
+                        : DatabaseHelper.StatsRange.ALL;
+                if (next != currentRange) {
+                    currentRange = next;
+                    loadStats();
+                }
+            });
+        }
 
         View cardTotal = view.findViewById(R.id.card_stats_total);
         View cardPending = view.findViewById(R.id.card_stats_pending);
         View cardOverdue = view.findViewById(R.id.card_stats_overdue);
         if (cardTotal != null) {
             cardTotal.setOnClickListener(v -> {
-                if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).navigateToTab(R.id.nav_upcoming);
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).openUpcomingWithFilter(null, false);
+                }
             });
         }
         if (cardPending != null) {
             cardPending.setOnClickListener(v -> {
-                if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).navigateToTab(R.id.nav_upcoming);
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).openUpcomingWithFilter(null, true);
+                }
             });
         }
         if (cardOverdue != null) {
             cardOverdue.setOnClickListener(v -> {
-                if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openTodayWithCategory(null);
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).openTodayOverdueOnly();
+                }
             });
         }
 
@@ -99,6 +139,12 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
     }
 
     @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putString(KEY_STATS_RANGE, currentRange.name());
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
         if (!isHidden()) {
@@ -109,9 +155,10 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
     public void loadStats() {
         if (dbHelper == null || !isAdded()) return;
         final String today = DateUtils.formatDbDate(new Date());
+        final DatabaseHelper.StatsRange range = currentRange;
 
         AppExecutors.getInstance().diskIO().execute(() -> {
-            DatabaseHelper.StatsSummary summary = dbHelper.getStatsSummary(today);
+            DatabaseHelper.StatsSummary summary = dbHelper.getStatsSummary(today, range);
             AppExecutors.getInstance().mainThread().execute(() -> {
                 if (!isAdded()) return;
                 bindSummary(summary);
@@ -136,6 +183,16 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         tvRate.setText(getString(R.string.stats_rate_format, pct, summary.completed, summary.total));
 
         Context ctx = requireContext();
+        if (tvMeta != null) {
+            String streakPart = getString(R.string.stats_streak_format, summary.currentStreak);
+            if (summary.scheduledMinutes > 0) {
+                String schedPart = getString(R.string.stats_scheduled_time_format,
+                        UiUtils.formatDurationMinutes(ctx, summary.scheduledMinutes));
+                tvMeta.setText(streakPart + " · " + schedPart);
+            } else {
+                tvMeta.setText(streakPart);
+            }
+        }
         int primaryColor = ContextCompat.getColor(ctx, R.color.primary_dark);
 
         ll7Days.removeAllViews();
@@ -152,7 +209,7 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
             addProgressRow(llCategories, stat.name, stat.done, stat.total,
                     tint, 0.36f, i < catStats.size() - 1, v -> {
                         if (getActivity() instanceof MainActivity) {
-                            ((MainActivity) getActivity()).openTodayWithCategoryCode(stat.code);
+                            ((MainActivity) getActivity()).openUpcomingWithFilter(stat.code, false);
                         }
                     });
         }
