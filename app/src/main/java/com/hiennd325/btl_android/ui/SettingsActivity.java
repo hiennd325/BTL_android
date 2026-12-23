@@ -89,14 +89,19 @@ public class SettingsActivity extends AppCompatActivity {
     }
 
     private void updateQuietHoursViews(View timesLayout, TextView btnStart, TextView btnEnd) {
+        boolean enabled = AppPreferences.isQuietHoursEnabled(this);
         if (timesLayout != null) {
-            timesLayout.setAlpha(AppPreferences.isQuietHoursEnabled(this) ? 1.0f : 0.5f);
+            timesLayout.setAlpha(enabled ? 1.0f : 0.45f);
         }
         if (btnStart != null) {
+            btnStart.setEnabled(enabled);
+            btnStart.setClickable(enabled);
             btnStart.setText(getString(R.string.quiet_time_format,
                     getString(R.string.quiet_start_label), formatMinutesOfDay(AppPreferences.getQuietStartMinutes(this))));
         }
         if (btnEnd != null) {
+            btnEnd.setEnabled(enabled);
+            btnEnd.setClickable(enabled);
             btnEnd.setText(getString(R.string.quiet_time_format,
                     getString(R.string.quiet_end_label), formatMinutesOfDay(AppPreferences.getQuietEndMinutes(this))));
         }

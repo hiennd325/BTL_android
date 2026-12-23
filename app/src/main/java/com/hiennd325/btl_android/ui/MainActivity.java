@@ -5,9 +5,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Bundle;
-import android.view.View;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
@@ -15,9 +16,15 @@ import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.hiennd325.btl_android.R;
+import com.hiennd325.btl_android.model.Category;
 
 public class MainActivity extends AppCompatActivity implements QuickAddBottomSheet.OnTaskSavedListener {
+
+    public interface ScrollableTab {
+        void scrollToTop();
+    }
 
     private static final String TAG_TODAY = "TODAY";
     private static final String TAG_UPCOMING = "UPCOMING";
@@ -27,7 +34,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
     private static final String ACTION_TASK_STATE_CHANGED = "com.hiennd325.btl_android.action.TASK_STATE_CHANGED";
 
     private BottomNavigationView bottomNavigation;
-    private View fabAddTask;
+    private FloatingActionButton fabAddTask;
 
     private TodayFragment todayFragment;
     private UpcomingFragment upcomingFragment;
@@ -102,6 +109,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
             if (target == null) return false;
             if (activeFragment != target) {
                 fm.beginTransaction()
+                        .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
                         .hide(activeFragment)
                         .show(target)
                         .commit();
@@ -112,6 +120,24 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
             return true;
         });
 
+        bottomNavigation.setOnItemReselectedListener(item -> {
+            if (activeFragment instanceof ScrollableTab) {
+                ((ScrollableTab) activeFragment).scrollToTop();
+            }
+        });
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (activeFragment != todayFragment && bottomNavigation != null) {
+                    bottomNavigation.setSelectedItemId(R.id.nav_today);
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
+
         fabAddTask.setOnClickListener(v -> {
             if (getSupportFragmentManager().findFragmentByTag("QuickAddBottomSheet") != null) return;
             String initialDate = (activeFragment == calendarFragment && calendarFragment != null)
@@ -120,6 +146,21 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
             QuickAddBottomSheet.newInstance(initialDate)
                     .show(getSupportFragmentManager(), "QuickAddBottomSheet");
         });
+    }
+
+    public void navigateToTab(int navId) {
+        if (bottomNavigation != null) {
+            bottomNavigation.setSelectedItemId(navId);
+        }
+    }
+
+    public void openTodayWithCategory(@Nullable Category category) {
+        if (bottomNavigation != null) {
+            bottomNavigation.setSelectedItemId(R.id.nav_today);
+        }
+        if (todayFragment != null) {
+            todayFragment.applyExternalCategoryFilter(category);
+        }
     }
 
     @Override
@@ -167,7 +208,11 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
     }
 
     private void updateFabVisibility() {
-        fabAddTask.setVisibility(activeFragment == statsFragment ? View.GONE : View.VISIBLE);
+        if (activeFragment == statsFragment) {
+            fabAddTask.hide();
+        } else {
+            fabAddTask.show();
+        }
     }
 
     @Override

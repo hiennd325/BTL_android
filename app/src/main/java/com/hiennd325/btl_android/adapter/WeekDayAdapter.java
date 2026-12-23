@@ -65,7 +65,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         for (int i = 0; i < 14; i++) {
             Date d = cal.getTime();
             days.add(new DayItem(
-                    DateUtils.formatDayName(d).toUpperCase(Locale.US),
+                    DateUtils.formatDayName(d).toUpperCase(Locale.getDefault()),
                     DateUtils.formatDayNumber(d),
                     DateUtils.formatDbDate(d),
                     d
@@ -129,9 +129,9 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
             holder.tvDayNumber.setTypeface(null, Typeface.BOLD);
         } else {
             holder.layoutDayBox.setBackgroundResource(R.drawable.bg_day_normal);
-            holder.tvDayName.setTextColor(ContextCompat.getColor(context, isToday ? R.color.primary_dark : R.color.text_gray));
+            holder.tvDayName.setTextColor(ContextCompat.getColor(context, isToday ? R.color.action_link : R.color.text_gray));
             holder.tvDayName.setTypeface(null, isToday ? Typeface.BOLD : Typeface.NORMAL);
-            holder.tvDayNumber.setTextColor(ContextCompat.getColor(context, isToday ? R.color.primary_dark : R.color.text_black));
+            holder.tvDayNumber.setTextColor(ContextCompat.getColor(context, isToday ? R.color.action_link : R.color.text_black));
             holder.tvDayNumber.setTypeface(null, Typeface.BOLD);
         }
 

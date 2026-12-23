@@ -6,9 +6,9 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp"
-    android:paddingTop="14dp">
+    android:paddingStart="@dimen/space_xl"
+    android:paddingEnd="@dimen/space_xl"
+    android:paddingTop="@dimen/space_xl">
 
     <!-- Header: "Today 26 Dec" + Settings button -->
     <LinearLayout
@@ -16,7 +16,7 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:layout_marginBottom="4dp">
+        android:layout_marginBottom="@dimen/space_xs">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -30,28 +30,30 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/today_title"
-                android:textSize="28sp"
-                android:textStyle="bold"
-                android:textColor="@color/text_black"
+                android:textAppearance="@style/TextAppearance.App.Display"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:includeFontPadding="false" />
 
             <TextView
                 android:id="@+id/tv_header_date"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="@dimen/space_sm"
                 tools:text="26 Dec"
                 android:textSize="22sp"
                 android:textColor="@color/text_gray"
+                android:maxLines="1"
+                android:ellipsize="end"
                 android:includeFontPadding="false" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/btn_settings"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="-10dp"
-            android:padding="10dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:layout_marginEnd="-12dp"
+            android:padding="@dimen/space_md"
             android:src="@drawable/ic_settings"
             app:tint="@color/text_black"
             android:contentDescription="@string/settings"
@@ -95,18 +97,19 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:baselineAligned="false"
-        android:layout_marginBottom="8dp">
+        android:layout_marginBottom="@dimen/space_sm">
 
         <androidx.cardview.widget.CardView
             android:id="@+id/card_health"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="@dimen/category_card_height"
             android:layout_weight="1"
             android:layout_marginEnd="6dp"
-            app:cardCornerRadius="12dp"
+            app:cardCornerRadius="@dimen/corner_radius_md"
             app:cardElevation="0dp"
             app:cardBackgroundColor="@color/cat_health_bg"
             android:foreground="?attr/selectableItemBackground"
+            android:contentDescription="@string/cat_health"
             android:clickable="true"
             android:focusable="true">
 
@@ -119,10 +122,10 @@
 
                 <ImageView
                     android:id="@+id/iv_cat_health"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="@dimen/icon_sm"
+                    android:layout_height="@dimen/icon_sm"
                     android:src="@drawable/ic_heart"
-                    android:contentDescription="@string/cat_health" />
+                    android:contentDescription="@null" />
 
                 <TextView
                     android:id="@+id/tv_cat_health_count"
@@ -139,13 +142,14 @@
         <androidx.cardview.widget.CardView
             android:id="@+id/card_work"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="@dimen/category_card_height"
             android:layout_weight="1"
             android:layout_marginEnd="6dp"
-            app:cardCornerRadius="12dp"
+            app:cardCornerRadius="@dimen/corner_radius_md"
             app:cardElevation="0dp"
             app:cardBackgroundColor="@color/cat_work_bg"
             android:foreground="?attr/selectableItemBackground"
+            android:contentDescription="@string/cat_work"
             android:clickable="true"
             android:focusable="true">
 
@@ -158,10 +162,10 @@
 
                 <ImageView
                     android:id="@+id/iv_cat_work"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="@dimen/icon_sm"
+                    android:layout_height="@dimen/icon_sm"
                     android:src="@drawable/ic_work"
-                    android:contentDescription="@string/cat_work" />
+                    android:contentDescription="@null" />
 
                 <TextView
                     android:id="@+id/tv_cat_work_count"
@@ -178,13 +182,14 @@
         <androidx.cardview.widget.CardView
             android:id="@+id/card_mental"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="@dimen/category_card_height"
             android:layout_weight="1"
             android:layout_marginEnd="6dp"
-            app:cardCornerRadius="12dp"
+            app:cardCornerRadius="@dimen/corner_radius_md"
             app:cardElevation="0dp"
             app:cardBackgroundColor="@color/cat_mental_bg"
             android:foreground="?attr/selectableItemBackground"
+            android:contentDescription="@string/cat_mental"
             android:clickable="true"
             android:focusable="true">
 
@@ -197,10 +202,10 @@
 
                 <ImageView
                     android:id="@+id/iv_cat_mental"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="@dimen/icon_sm"
+                    android:layout_height="@dimen/icon_sm"
                     android:src="@drawable/ic_mental_health"
-                    android:contentDescription="@string/cat_mental" />
+                    android:contentDescription="@null" />
 
                 <TextView
                     android:id="@+id/tv_cat_mental_count"
@@ -217,12 +222,13 @@
         <androidx.cardview.widget.CardView
             android:id="@+id/card_others"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="@dimen/category_card_height"
             android:layout_weight="1"
-            app:cardCornerRadius="12dp"
+            app:cardCornerRadius="@dimen/corner_radius_md"
             app:cardElevation="0dp"
             app:cardBackgroundColor="@color/cat_others_bg"
             android:foreground="?attr/selectableItemBackground"
+            android:contentDescription="@string/cat_others"
             android:clickable="true"
             android:focusable="true">
 
@@ -235,10 +241,10 @@
 
                 <ImageView
                     android:id="@+id/iv_cat_others"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
+                    android:layout_width="@dimen/icon_sm"
+                    android:layout_height="@dimen/icon_sm"
                     android:src="@drawable/ic_folder"
-                    android:contentDescription="@string/cat_others" />
+                    android:contentDescription="@null" />
 
                 <TextView
                     android:id="@+id/tv_cat_others_count"
@@ -257,25 +263,25 @@
     <androidx.cardview.widget.CardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:minHeight="42dp"
-        android:layout_marginBottom="6dp"
-        app:cardCornerRadius="12dp"
+        android:minHeight="@dimen/touch_target_min"
+        android:layout_marginBottom="@dimen/space_xs"
+        app:cardCornerRadius="@dimen/corner_radius_md"
         app:cardElevation="0dp"
         app:cardBackgroundColor="@color/background_light">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="42dp"
+            android:minHeight="@dimen/touch_target_min"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingStart="12dp"
-            android:paddingEnd="4dp">
+            android:paddingStart="@dimen/space_md"
+            android:paddingEnd="@dimen/space_xs">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_marginEnd="8dp"
+                android:layout_width="@dimen/icon_sm"
+                android:layout_height="@dimen/icon_sm"
+                android:layout_marginEnd="@dimen/space_sm"
                 android:src="@drawable/ic_search"
                 app:tint="@color/text_gray"
                 android:contentDescription="@null" />
@@ -284,7 +290,7 @@
                 android:id="@+id/et_search"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="42dp"
+                android:minHeight="@dimen/touch_target_min"
                 android:layout_weight="1"
                 android:background="@null"
                 android:hint="@string/search_tasks_hint"
@@ -292,15 +298,15 @@
                 android:textColor="@color/text_black"
                 android:textColorHint="@color/text_light_gray"
                 android:textSize="14sp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:imeOptions="actionSearch"
                 android:inputType="text" />
 
             <ImageView
                 android:id="@+id/btn_clear_search"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:padding="12dp"
+                android:layout_width="@dimen/touch_target_min"
+                android:layout_height="@dimen/touch_target_min"
+                android:padding="@dimen/space_md"
                 android:src="@drawable/ic_close"
                 app:tint="@color/text_gray"
                 android:contentDescription="@string/clear_search"
@@ -315,7 +321,7 @@
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
+        android:layout_marginBottom="@dimen/space_xs"
         android:scrollbars="none"
         android:overScrollMode="never">
 
@@ -327,71 +333,56 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_sort"
-                style="@style/Widget.MaterialComponents.Chip.Action"
+                style="@style/AppChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:text="@string/sort_priority"
-                android:textSize="12sp"
-                android:textColor="@color/text_black"
-                app:chipBackgroundColor="@color/background_light"
-                app:chipStrokeColor="@color/input_border"
-                app:chipStrokeWidth="1dp"
-                app:ensureMinTouchTargetSize="false" />
+                android:layout_marginEnd="@dimen/space_sm"
+                android:checkable="false"
+                android:text="@string/sort_priority" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_priority_filter"
-                style="@style/Widget.MaterialComponents.Chip.Action"
+                style="@style/AppChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:text="@string/filter_priority_all"
-                android:textSize="12sp"
-                android:textColor="@color/text_black"
-                app:chipBackgroundColor="@color/background_light"
-                app:chipStrokeColor="@color/input_border"
-                app:chipStrokeWidth="1dp"
-                app:ensureMinTouchTargetSize="false" />
+                android:layout_marginEnd="@dimen/space_sm"
+                android:checkable="false"
+                android:text="@string/filter_priority_all" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_hide_completed"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/AppChip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
+                android:layout_marginEnd="@dimen/space_sm"
                 android:text="@string/hide_completed"
-                android:textSize="12sp"
-                android:textColor="@color/chip_neutral_text"
-                app:chipBackgroundColor="@color/chip_neutral_bg"
-                app:chipStrokeColor="@color/chip_neutral_stroke"
-                app:chipStrokeWidth="1dp"
-                app:checkedIconVisible="true"
-                app:checkedIconTint="@color/text_black"
-                app:ensureMinTouchTargetSize="false" />
+                app:chipStrokeWidth="1dp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_archived"
-                style="@style/Widget.MaterialComponents.Chip.Action"
+                style="@style/AppChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/filter_archived"
-                android:textSize="12sp"
-                android:textColor="@color/text_black"
-                app:chipBackgroundColor="@color/background_light"
-                app:chipStrokeColor="@color/input_border"
-                app:chipStrokeWidth="1dp"
-                app:ensureMinTouchTargetSize="false" />
+                android:checkable="false"
+                android:text="@string/filter_archived" />
         </LinearLayout>
     </HorizontalScrollView>
 
-    <!-- Category filter indicator -->
+    <!-- Active filter indicator (48dp touch target, clears active filters on tap) -->
     <TextView
         android:id="@+id/tv_filter_status"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="6dp"
+        android:minHeight="@dimen/touch_target_min"
+        android:gravity="center_vertical"
+        android:paddingStart="@dimen/space_xs"
+        android:paddingEnd="@dimen/space_sm"
+        android:background="?attr/selectableItemBackground"
+        android:clickable="true"
+        android:focusable="true"
         android:textSize="12sp"
-        android:textColor="@color/text_gray"
+        android:textStyle="bold"
+        android:textColor="@color/action_link"
         android:visibility="gone" />
 
     <!-- Scrollable Task List (Overdue + Today) -->
@@ -405,22 +396,40 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="90dp" />
+            android:paddingBottom="@dimen/space_bottom_nav" />
 
-        <TextView
-            android:id="@+id/tv_empty_tasks"
+        <LinearLayout
+            android:id="@+id/layout_empty_tasks"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:gravity="center"
-            android:padding="24dp"
-            android:drawablePadding="8dp"
-            app:drawableTopCompat="@drawable/ic_today"
-            app:drawableTint="@color/text_light_gray"
-            android:text="@string/no_tasks_found"
-            android:textColor="@color/text_gray"
-            android:textSize="15sp"
-            android:visibility="gone" />
+            android:orientation="vertical"
+            android:padding="@dimen/space_2xl"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tv_empty_tasks"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:drawablePadding="@dimen/space_sm"
+                app:drawableTopCompat="@drawable/ic_today"
+                app:drawableTint="@color/text_light_gray"
+                android:text="@string/no_tasks_found"
+                android:textColor="@color/text_gray"
+                android:textSize="15sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_clear_filters"
+                style="@style/AppButton.Secondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_md"
+                android:minHeight="@dimen/touch_target_min"
+                android:text="@string/clear_filters"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <ProgressBar
             android:id="@+id/progress_loading"

@@ -1,270 +1,220 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
+<androidx.core.widget.NestedScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/scroll_quick_add"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
     android:background="@color/background_white"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp"
-    android:paddingTop="16dp"
-    android:paddingBottom="24dp"
+    android:fillViewport="true"
     tools:ignore="Overdraw">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/quick_add_title"
-        android:textSize="18sp"
-        android:textStyle="bold"
-        android:textColor="@color/text_black"
-        android:layout_marginBottom="12dp" />
-
-    <EditText
-        android:id="@+id/et_quick_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="48dp"
-        android:padding="14dp"
-        android:background="@drawable/bg_input_surface"
-        android:hint="@string/task_name_hint"
-        android:importantForAutofill="no"
-        android:inputType="textCapSentences"
-        android:maxLines="2"
-        android:imeOptions="actionDone"
-        android:textColor="@color/text_black"
-        android:textColorHint="@color/text_light_gray"
-        android:textSize="16sp"
-        android:layout_marginBottom="16dp" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/label_category"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        android:textColor="@color/text_gray"
-        android:textAllCaps="true"
-        android:layout_marginBottom="6dp" />
-
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/chip_group_quick_category"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="14dp"
-        app:singleSelection="true"
-        app:selectionRequired="true">
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_health"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/cat_health"
-            android:checked="true"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_work"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/cat_work"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_mental"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/cat_mental"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_others"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/cat_others"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true" />
-    </com.google.android.material.chip.ChipGroup>
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/select_date"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        android:textColor="@color/text_gray"
-        android:textAllCaps="true"
-        android:layout_marginBottom="6dp" />
-
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/chip_group_quick_date"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="14dp"
-        app:singleSelection="true"
-        app:selectionRequired="true">
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_today"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/quick_add_today"
-            android:checked="true"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true"
-            app:checkedIconTint="@color/text_black" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_tomorrow"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/quick_add_tomorrow"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true"
-            app:checkedIconTint="@color/text_black" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_pick_date"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/pick_date"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true"
-            app:checkedIconTint="@color/text_black" />
-    </com.google.android.material.chip.ChipGroup>
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/label_priority"
-        android:textSize="12sp"
-        android:textStyle="bold"
-        android:textColor="@color/text_gray"
-        android:textAllCaps="true"
-        android:layout_marginBottom="6dp" />
-
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/chip_group_quick_priority"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="20dp"
-        app:singleSelection="true"
-        app:selectionRequired="true">
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_priority_none"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/priority_none"
-            android:checked="true"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true"
-            app:checkedIconTint="@color/text_black" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_priority_low"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/priority_low"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_priority_medium"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/priority_medium"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true" />
-
-        <com.google.android.material.chip.Chip
-            android:id="@+id/chip_quick_priority_high"
-            style="@style/Widget.MaterialComponents.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/priority_high"
-            android:textColor="@color/chip_neutral_text"
-            app:chipBackgroundColor="@color/chip_neutral_bg"
-            app:chipStrokeColor="@color/chip_neutral_stroke"
-            app:chipStrokeWidth="1.5dp"
-            app:checkedIconVisible="true" />
-    </com.google.android.material.chip.ChipGroup>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:orientation="vertical"
+        android:paddingStart="@dimen/space_xl"
+        android:paddingEnd="@dimen/space_xl"
+        android:paddingTop="@dimen/space_md"
+        android:paddingBottom="@dimen/space_2xl">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_quick_more"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
+        <!-- Drag handle -->
+        <View
+            android:layout_width="36dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="@dimen/space_md"
+            android:background="@color/input_border" />
+
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:minHeight="48dp"
-            android:layout_marginEnd="10dp"
-            android:text="@string/quick_add_more_options"
-            android:textAllCaps="false"
+            android:text="@string/quick_add_title"
+            android:textSize="18sp"
+            android:textStyle="bold"
             android:textColor="@color/text_black"
-            app:strokeColor="@color/input_border" />
+            android:layout_marginBottom="@dimen/space_md" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btn_quick_save"
-            style="@style/Widget.MaterialComponents.Button"
-            android:layout_width="0dp"
+        <EditText
+            android:id="@+id/et_quick_title"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:minHeight="48dp"
-            android:text="@string/save"
-            android:textAllCaps="false"
-            android:textColor="@color/white"
-            app:backgroundTint="@color/primary_dark" />
-    </LinearLayout>
+            android:minHeight="@dimen/touch_target_min"
+            android:padding="14dp"
+            android:background="@drawable/bg_input_surface"
+            android:hint="@string/task_name_hint"
+            android:importantForAutofill="no"
+            android:inputType="textCapSentences"
+            android:maxLines="2"
+            android:imeOptions="actionDone"
+            android:textColor="@color/text_black"
+            android:textColorHint="@color/text_light_gray"
+            android:textSize="16sp"
+            android:layout_marginBottom="@dimen/space_lg" />
 
-</LinearLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/label_category"
+            android:textAppearance="@style/TextAppearance.App.Label"
+            android:layout_marginBottom="6dp" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_quick_category"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_health"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cat_health"
+                android:checked="true" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_work"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cat_work" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_mental"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cat_mental" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_others"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/cat_others" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/label_date_schedule"
+            android:textAppearance="@style/TextAppearance.App.Label"
+            android:layout_marginBottom="6dp" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_quick_date"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_xs"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_today"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/quick_add_today"
+                android:checked="true" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_tomorrow"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/quick_add_tomorrow" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_pick_date"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/pick_date" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_quick_time"
+            style="@style/AppChip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="14dp"
+            android:checkable="false"
+            android:text="@string/quick_add_time_none" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/label_priority"
+            android:textAppearance="@style/TextAppearance.App.Label"
+            android:layout_marginBottom="6dp" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chip_group_quick_priority"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_xl"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_priority_none"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/priority_none"
+                android:checked="true" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_priority_low"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/priority_low" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_priority_medium"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/priority_medium" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chip_quick_priority_high"
+                style="@style/AppChip.Choice"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/priority_high" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_quick_more"
+                style="@style/AppButton.Secondary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="@dimen/touch_target_min"
+                android:layout_marginEnd="10dp"
+                android:text="@string/quick_add_more_options" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_quick_save"
+                style="@style/AppButton.Primary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:minHeight="@dimen/touch_target_min"
+                android:text="@string/save" />
+        </LinearLayout>
+
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

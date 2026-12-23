@@ -11,7 +11,9 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.hiennd325.btl_android.R;
@@ -27,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
@@ -65,29 +68,92 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final Context context;
     private final List<ListItem> items = new ArrayList<>();
     private final OnTaskClickListener listener;
+    private boolean showDateBadge;
 
     public TaskAdapter(Context context, OnTaskClickListener listener) {
         this.context = context;
         this.listener = listener;
     }
 
+    public void setShowDateBadge(boolean showDateBadge) {
+        this.showDateBadge = showDateBadge;
+    }
+
     public void setTasks(List<Task> newTasks) {
-        setSections(Collections.emptyList(), newTasks);
+        setSections(Collections.emptyList(), newTasks, R.string.section_today_format);
     }
 
     public void setSections(List<Task> overdueTasks, List<Task> todayTasks) {
-        items.clear();
+        setSections(overdueTasks, todayTasks, R.string.section_today_format);
+    }
+
+    public void setSections(List<Task> overdueTasks, List<Task> mainTasks, @StringRes int mainSectionTitleRes) {
+        List<ListItem> newItems = new ArrayList<>();
         boolean hasOverdue = overdueTasks != null && !overdueTasks.isEmpty();
-        boolean hasToday = todayTasks != null && !todayTasks.isEmpty();
+        boolean hasMain = mainTasks != null && !mainTasks.isEmpty();
         if (hasOverdue) {
-            items.add(new ListItem(context.getString(R.string.section_overdue_format, overdueTasks.size()), true));
-            for (Task t : overdueTasks) items.add(new ListItem(t, true));
-            if (hasToday) items.add(new ListItem(context.getString(R.string.section_today_format, todayTasks.size()), false));
+            newItems.add(new ListItem(context.getString(R.string.section_overdue_format, overdueTasks.size()), true));
+            for (Task t : overdueTasks) newItems.add(new ListItem(t, true));
+            if (hasMain) newItems.add(new ListItem(context.getString(mainSectionTitleRes, mainTasks.size()), false));
         }
-        if (hasToday) {
-            for (Task t : todayTasks) items.add(new ListItem(t, false));
+        if (hasMain) {
+            for (Task t : mainTasks) newItems.add(new ListItem(t, false));
         }
-        notifyDataSetChanged();
+
+        DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override public int getOldListSize() { return items.size(); }
+            @Override public int getNewListSize() { return newItems.size(); }
+
+            @Override
+            public boolean areItemsTheSame(int oldPos, int newPos) {
+                ListItem o = items.get(oldPos);
+                ListItem n = newItems.get(newPos);
+                if (o.viewType != n.viewType) return false;
+                if (o.viewType == TYPE_HEADER) return o.isOverdue == n.isOverdue;
+                return o.task != null && n.task != null && o.task.getId() == n.task.getId();
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldPos, int newPos) {
+                ListItem o = items.get(oldPos);
+                ListItem n = newItems.get(newPos);
+                if (o.viewType == TYPE_HEADER) {
+                    return Objects.equals(o.headerTitle, n.headerTitle) && o.isOverdue == n.isOverdue;
+                }
+                if (o.task == null || n.task == null) return false;
+                Task a = o.task, b = n.task;
+                return o.isOverdue == n.isOverdue
+                        && a.isCompleted() == b.isCompleted()
+                        && a.getStartHour() == b.getStartHour()
+                        && a.getDurationHours() == b.getDurationHours()
+                        && a.getCategory() == b.getCategory()
+                        && a.getPriority() == b.getPriority()
+                        && a.getRepeatRule() == b.getRepeatRule()
+                        && Objects.equals(a.getTitle(), b.getTitle())
+                        && Objects.equals(a.getDate(), b.getDate())
+                        && Objects.equals(a.getNotes(), b.getNotes())
+                        && Objects.equals(a.getTags(), b.getTags())
+                        && subtasksEqual(a.getSubtasks(), b.getSubtasks());
+            }
+
+            private boolean subtasksEqual(List<Subtask> a, List<Subtask> b) {
+                int sa = a == null ? 0 : a.size();
+                int sb = b == null ? 0 : b.size();
+                if (sa != sb) return false;
+                for (int i = 0; i < sa; i++) {
+                    Subtask x = a.get(i), y = b.get(i);
+                    if (x.getId() != y.getId() || x.isCompleted() != y.isCompleted()
+                            || !Objects.equals(x.getTitle(), y.getTitle())) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        });
+
+        items.clear();
+        items.addAll(newItems);
+        diff.dispatchUpdatesTo(this);
     }
 
     public Task getTaskAt(int position) {
@@ -155,9 +221,9 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
 
     public class TaskViewHolder extends RecyclerView.ViewHolder {
-        private final View layoutContent, viewTaskAccent, layoutSubtaskProgress;
+        private final View layoutContent, viewTaskAccent, layoutSubtaskProgress, flTaskCheckbox;
         private final CheckBox cbTask;
-        private final TextView tvTitle, tvCategoryBadge, tvTimeBadge, tvNotesPreview;
+        private final TextView tvTitle, tvCategoryBadge, tvDateBadge, tvTimeBadge, tvNotesPreview;
         private final TextView tvPriorityBadge, tvRepeatBadge, tvTagsBadge, tvOverdueBadge, tvReschedule, tvSubtaskProgress;
         private final ProgressBar pbSubtaskProgress;
         private final LinearLayout layoutSubtasksContainer;
@@ -166,9 +232,11 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             super(itemView);
             layoutContent = itemView.findViewById(R.id.layout_task_content);
             viewTaskAccent = itemView.findViewById(R.id.view_task_accent);
+            flTaskCheckbox = itemView.findViewById(R.id.fl_task_checkbox);
             cbTask = itemView.findViewById(R.id.cb_task);
             tvTitle = itemView.findViewById(R.id.tv_task_title);
             tvCategoryBadge = itemView.findViewById(R.id.tv_task_category_badge);
+            tvDateBadge = itemView.findViewById(R.id.tv_task_date_badge);
             tvTimeBadge = itemView.findViewById(R.id.tv_task_time_badge);
             tvNotesPreview = itemView.findViewById(R.id.tv_task_notes_preview);
             tvPriorityBadge = itemView.findViewById(R.id.tv_task_priority_badge);
@@ -186,6 +254,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             tvTitle.setText(task.getTitle());
             cbTask.setOnCheckedChangeListener(null);
             cbTask.setChecked(task.isCompleted());
+            cbTask.setContentDescription(context.getString(R.string.cd_task_checkbox, task.getTitle()));
             updateTextStyle(tvTitle, task.isCompleted());
             updateAccentColor(task, isOverdue);
             cbTask.setOnCheckedChangeListener((bv, checked) -> {
@@ -194,11 +263,21 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 updateAccentColor(task, isOverdue);
                 if (listener != null) listener.onTaskStatusChanged(task, checked);
             });
+            flTaskCheckbox.setOnClickListener(v -> cbTask.performClick());
 
             Category cat = task.getCategory();
             tvCategoryBadge.setText(UiUtils.getCategoryBadgeText(context, cat));
             tvCategoryBadge.setTextColor(ContextCompat.getColor(context, cat.getBadgeTextColorRes()));
             UiUtils.applyBadgePillBackground(tvCategoryBadge, ContextCompat.getColor(context, cat.getBadgeBgRes()));
+
+            boolean shouldShowDate = showDateBadge && !isOverdue && task.getDate() != null && !task.getDate().isEmpty();
+            tvDateBadge.setVisibility(shouldShowDate ? View.VISIBLE : View.GONE);
+            if (shouldShowDate) {
+                Date parsedDate = DateUtils.parseDbDate(task.getDate());
+                tvDateBadge.setText(parsedDate != null ? DateUtils.formatHeaderDate(parsedDate) : task.getDate());
+                tvDateBadge.setTextColor(ContextCompat.getColor(context, R.color.text_black));
+                UiUtils.applyBadgePillBackground(tvDateBadge, ContextCompat.getColor(context, R.color.divider_color));
+            }
 
             boolean hasTime = task.getStartHour() >= 0 && task.getStartHour() <= 23;
             tvTimeBadge.setVisibility(hasTime ? View.VISIBLE : View.GONE);
@@ -263,10 +342,12 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             LayoutInflater inf = LayoutInflater.from(context);
             for (Subtask sub : task.getSubtasks()) {
                 View v = inf.inflate(R.layout.item_subtask_row, layoutSubtasksContainer, false);
+                View flSubCb = v.findViewById(R.id.fl_subtask_checkbox);
                 CheckBox cb = v.findViewById(R.id.cb_subtask);
                 TextView tv = v.findViewById(R.id.tv_subtask_title);
                 tv.setText(sub.getTitle());
                 cb.setChecked(sub.isCompleted());
+                cb.setContentDescription(context.getString(R.string.cd_subtask_checkbox, sub.getTitle()));
                 updateTextStyle(tv, sub.isCompleted());
                 cb.setOnCheckedChangeListener((bv, checked) -> {
                     sub.setCompleted(checked);
@@ -274,6 +355,9 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                     updateSubtaskProgress(task);
                     if (listener != null) listener.onSubtaskStatusChanged(sub, checked);
                 });
+                if (flSubCb != null) {
+                    flSubCb.setOnClickListener(click -> cb.performClick());
+                }
                 layoutSubtasksContainer.addView(v);
             }
         }

@@ -78,42 +78,24 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_theme_system"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/AppChip.Choice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/theme_system"
-                    android:textColor="@color/chip_neutral_text"
-                    app:chipBackgroundColor="@color/chip_neutral_bg"
-                    app:chipStrokeColor="@color/chip_neutral_stroke"
-                    app:chipStrokeWidth="1.5dp"
-                    app:checkedIconVisible="true"
-                    app:checkedIconTint="@color/text_black" />
+                    android:text="@string/theme_system" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_theme_light"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/AppChip.Choice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/theme_light"
-                    android:textColor="@color/chip_neutral_text"
-                    app:chipBackgroundColor="@color/chip_neutral_bg"
-                    app:chipStrokeColor="@color/chip_neutral_stroke"
-                    app:chipStrokeWidth="1.5dp"
-                    app:checkedIconVisible="true"
-                    app:checkedIconTint="@color/text_black" />
+                    android:text="@string/theme_light" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_theme_dark"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/AppChip.Choice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/theme_dark"
-                    android:textColor="@color/chip_neutral_text"
-                    app:chipBackgroundColor="@color/chip_neutral_bg"
-                    app:chipStrokeColor="@color/chip_neutral_stroke"
-                    app:chipStrokeWidth="1.5dp"
-                    app:checkedIconVisible="true"
-                    app:checkedIconTint="@color/text_black" />
+                    android:text="@string/theme_dark" />
             </com.google.android.material.chip.ChipGroup>
 
             <!-- Reminder Lead Time Section -->
@@ -137,55 +119,31 @@
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_lead_0"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/AppChip.Choice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/lead_time_0"
-                    android:textColor="@color/chip_neutral_text"
-                    app:chipBackgroundColor="@color/chip_neutral_bg"
-                    app:chipStrokeColor="@color/chip_neutral_stroke"
-                    app:chipStrokeWidth="1.5dp"
-                    app:checkedIconVisible="true"
-                    app:checkedIconTint="@color/text_black" />
+                    android:text="@string/lead_time_0" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_lead_5"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/AppChip.Choice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/lead_time_5"
-                    android:textColor="@color/chip_neutral_text"
-                    app:chipBackgroundColor="@color/chip_neutral_bg"
-                    app:chipStrokeColor="@color/chip_neutral_stroke"
-                    app:chipStrokeWidth="1.5dp"
-                    app:checkedIconVisible="true"
-                    app:checkedIconTint="@color/text_black" />
+                    android:text="@string/lead_time_5" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_lead_15"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/AppChip.Choice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/lead_time_15"
-                    android:textColor="@color/chip_neutral_text"
-                    app:chipBackgroundColor="@color/chip_neutral_bg"
-                    app:chipStrokeColor="@color/chip_neutral_stroke"
-                    app:chipStrokeWidth="1.5dp"
-                    app:checkedIconVisible="true"
-                    app:checkedIconTint="@color/text_black" />
+                    android:text="@string/lead_time_15" />
 
                 <com.google.android.material.chip.Chip
                     android:id="@+id/chip_lead_30"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
+                    style="@style/AppChip.Choice"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/lead_time_30"
-                    android:textColor="@color/chip_neutral_text"
-                    app:chipBackgroundColor="@color/chip_neutral_bg"
-                    app:chipStrokeColor="@color/chip_neutral_stroke"
-                    app:chipStrokeWidth="1.5dp"
-                    app:checkedIconVisible="true"
-                    app:checkedIconTint="@color/text_black" />
+                    android:text="@string/lead_time_30" />
             </com.google.android.material.chip.ChipGroup>
 
             <!-- Quiet Hours Section -->

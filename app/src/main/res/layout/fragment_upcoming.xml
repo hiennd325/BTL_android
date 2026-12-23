@@ -89,7 +89,7 @@
                 android:id="@+id/et_upcoming_search"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
+                android:minHeight="@dimen/touch_target_min"
                 android:layout_weight="1"
                 android:background="@null"
                 android:hint="@string/search_all_tasks_hint"
@@ -97,7 +97,7 @@
                 android:textColor="@color/text_black"
                 android:textColorHint="@color/text_light_gray"
                 android:textSize="14sp"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:imeOptions="actionSearch"
                 android:inputType="text" />
 
@@ -134,49 +134,28 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_upcoming_all"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/AppChip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
                 android:text="@string/filter_upcoming_all"
-                android:textSize="12sp"
-                android:textColor="@color/chip_neutral_text"
-                app:chipBackgroundColor="@color/chip_neutral_bg"
-                app:chipStrokeColor="@color/chip_neutral_stroke"
-                app:chipStrokeWidth="1dp"
-                app:checkedIconVisible="true"
-                app:checkedIconTint="@color/text_black"
-                app:ensureMinTouchTargetSize="false" />
+                app:chipStrokeWidth="1dp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_upcoming_7days"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/AppChip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/filter_upcoming_7days"
-                android:textSize="12sp"
-                android:textColor="@color/chip_neutral_text"
-                app:chipBackgroundColor="@color/chip_neutral_bg"
-                app:chipStrokeColor="@color/chip_neutral_stroke"
-                app:chipStrokeWidth="1dp"
-                app:checkedIconVisible="true"
-                app:checkedIconTint="@color/text_black"
-                app:ensureMinTouchTargetSize="false" />
+                app:chipStrokeWidth="1dp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chip_upcoming_unscheduled"
-                style="@style/Widget.MaterialComponents.Chip.Choice"
+                style="@style/AppChip.Choice"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/filter_upcoming_unscheduled"
-                android:textSize="12sp"
-                android:textColor="@color/chip_neutral_text"
-                app:chipBackgroundColor="@color/chip_neutral_bg"
-                app:chipStrokeColor="@color/chip_neutral_stroke"
-                app:chipStrokeWidth="1dp"
-                app:checkedIconVisible="true"
-                app:checkedIconTint="@color/text_black"
-                app:ensureMinTouchTargetSize="false" />
+                app:chipStrokeWidth="1dp" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 

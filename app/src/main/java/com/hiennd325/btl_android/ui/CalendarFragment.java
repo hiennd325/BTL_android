@@ -28,12 +28,13 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySelectedListener, TimelineAdapter.OnTimelineTaskClickListener {
+public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySelectedListener, TimelineAdapter.OnTimelineTaskClickListener, MainActivity.ScrollableTab {
 
     private static final String KEY_SELECTED_DATE = "SELECTED_DATE";
     private static final int DEFAULT_SCROLL_HOUR = 6;
 
     private TextView tvCalendarHeaderDate, tvUnscheduledSummary, tvEmptyTimeline;
+    private View btnJumpToday;
     private ProgressBar progressLoading;
     private RecyclerView rvWeekDays, rvTimeline;
     private LinearLayoutManager timelineLayoutManager;
@@ -60,6 +61,7 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
         tvCalendarHeaderDate = view.findViewById(R.id.tv_calendar_header_date);
         tvUnscheduledSummary = view.findViewById(R.id.tv_unscheduled_summary);
         tvEmptyTimeline = view.findViewById(R.id.tv_empty_timeline);
+        btnJumpToday = view.findViewById(R.id.btn_jump_today);
         progressLoading = view.findViewById(R.id.progress_loading);
         rvWeekDays = view.findViewById(R.id.rv_week_days);
         rvTimeline = view.findViewById(R.id.rv_timeline);
@@ -77,6 +79,19 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
         view.findViewById(R.id.btn_calendar_settings).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SettingsActivity.class)));
         tvUnscheduledSummary.setOnClickListener(v -> showUnscheduledTasksDialog());
+        if (btnJumpToday != null) {
+            btnJumpToday.setOnClickListener(v -> {
+                Date today = new Date();
+                int visiblePos = weekDayAdapter.selectDateIfVisible(today);
+                if (visiblePos >= 0) {
+                    rvWeekDays.smoothScrollToPosition(visiblePos);
+                } else {
+                    weekDayAdapter.setAnchorDate(today);
+                    rvWeekDays.scrollToPosition(0);
+                }
+                applySelectedDate(today);
+            });
+        }
 
         Date initial = savedInstanceState != null ? DateUtils.parseDbDate(savedInstanceState.getString(KEY_SELECTED_DATE)) : null;
         if (initial != null) {
@@ -87,6 +102,18 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
         }
         selectedDate = DateUtils.formatDbDate(initial);
         tvCalendarHeaderDate.setText(DateUtils.formatHeaderDate(initial));
+        updateJumpTodayVisibility();
+    }
+
+    @Override
+    public void scrollToTop() {
+        if (rvTimeline != null) rvTimeline.smoothScrollToPosition(0);
+    }
+
+    private void updateJumpTodayVisibility() {
+        if (btnJumpToday == null || selectedDate == null) return;
+        String today = DateUtils.formatDbDate(new Date());
+        btnJumpToday.setVisibility(selectedDate.equals(today) ? View.GONE : View.VISIBLE);
     }
 
     @Override
@@ -121,6 +148,7 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
     private void applySelectedDate(Date date) {
         selectedDate = DateUtils.formatDbDate(date);
         tvCalendarHeaderDate.setText(DateUtils.formatHeaderDate(date));
+        updateJumpTodayVisibility();
         shouldAutoScroll = true;
         loadTimeline();
     }

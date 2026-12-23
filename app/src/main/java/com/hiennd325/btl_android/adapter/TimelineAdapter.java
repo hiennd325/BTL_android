@@ -128,14 +128,19 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
             }
             ev.findViewById(R.id.layout_event_badges).setVisibility(hasPri || hasRep ? View.VISIBLE : View.GONE);
 
+            View flCb = ev.findViewById(R.id.fl_timeline_checkbox);
             cb.setOnCheckedChangeListener(null);
             cb.setChecked(task.isCompleted());
+            cb.setContentDescription(context.getString(R.string.cd_task_checkbox, task.getTitle()));
             applyCompletionStyle(card, tvTitle, task.isCompleted());
             cb.setOnCheckedChangeListener((bv, checked) -> {
                 task.setCompleted(checked);
                 applyCompletionStyle(card, tvTitle, checked);
                 if (listener != null) listener.onTimelineTaskStatusChanged(task, checked);
             });
+            if (flCb != null) {
+                flCb.setOnClickListener(v -> cb.performClick());
+            }
             card.setOnClickListener(v -> { if (listener != null) listener.onTimelineTaskClick(task); });
             holder.layoutEventsContainer.addView(ev);
         }

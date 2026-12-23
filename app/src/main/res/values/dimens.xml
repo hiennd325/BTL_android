@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spacing Scale (8 values, consolidated from 13) -->
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">12dp</dimen>
+    <dimen name="space_lg">16dp</dimen>
+    <dimen name="space_xl">20dp</dimen>
+    <dimen name="space_2xl">24dp</dimen>
+    <dimen name="space_3xl">32dp</dimen>
+    <dimen name="space_bottom_nav">90dp</dimen>
+
+    <!-- Icon Sizes -->
+    <dimen name="icon_sm">18dp</dimen>
+    <dimen name="icon_md">24dp</dimen>
+    <dimen name="icon_lg">48dp</dimen>
+
+    <!-- Component Sizes -->
+    <dimen name="touch_target_min">48dp</dimen>
+    <dimen name="category_card_height">48dp</dimen>
+    <dimen name="fab_size">56dp</dimen>
+    <dimen name="bottom_nav_height">64dp</dimen>
+
+    <!-- Corner Radius -->
+    <dimen name="corner_radius_sm">8dp</dimen>
+    <dimen name="corner_radius_md">12dp</dimen>
+    <dimen name="corner_radius_lg">16dp</dimen>
+
+    <!-- Accent & Divider -->
+    <dimen name="accent_bar_width">4dp</dimen>
+    <dimen name="divider_height">1dp</dimen>
+
+    <!-- Progress -->
+    <dimen name="progress_bar_height">6dp</dimen>
+    <dimen name="progress_bar_width">64dp</dimen>
+
+    <!-- Badge Padding -->
+    <dimen name="badge_padding_horizontal">8dp</dimen>
+    <dimen name="badge_padding_vertical">4dp</dimen>
+</resources>

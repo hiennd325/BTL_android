@@ -4,12 +4,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -27,8 +30,10 @@ import com.hiennd325.btl_android.util.UiUtils;
 
 import java.util.Date;
 
-public class StatsFragment extends Fragment {
+public class StatsFragment extends Fragment implements MainActivity.ScrollableTab {
 
+    private ScrollView scrollStats;
+    private View layoutStatsEmpty;
     private TextView tvTotal, tvCompleted, tvPending, tvOverdue, tvRate;
     private CircularProgressIndicator pbRate;
     private LinearLayout ll7Days, llCategories;
@@ -47,6 +52,8 @@ public class StatsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         dbHelper = DatabaseHelper.getInstance(requireContext());
 
+        scrollStats = view.findViewById(R.id.scroll_stats);
+        layoutStatsEmpty = view.findViewById(R.id.layout_stats_empty);
         tvTotal = view.findViewById(R.id.tv_stats_total);
         tvCompleted = view.findViewById(R.id.tv_stats_completed);
         tvPending = view.findViewById(R.id.tv_stats_pending);
@@ -59,9 +66,33 @@ public class StatsFragment extends Fragment {
         view.findViewById(R.id.btn_stats_settings).setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), SettingsActivity.class)));
 
+        View cardTotal = view.findViewById(R.id.card_stats_total);
+        View cardPending = view.findViewById(R.id.card_stats_pending);
+        View cardOverdue = view.findViewById(R.id.card_stats_overdue);
+        if (cardTotal != null) {
+            cardTotal.setOnClickListener(v -> {
+                if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).navigateToTab(R.id.nav_upcoming);
+            });
+        }
+        if (cardPending != null) {
+            cardPending.setOnClickListener(v -> {
+                if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).navigateToTab(R.id.nav_upcoming);
+            });
+        }
+        if (cardOverdue != null) {
+            cardOverdue.setOnClickListener(v -> {
+                if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).openTodayWithCategory(null);
+            });
+        }
+
         if (!isHidden()) {
             loadStats();
         }
+    }
+
+    @Override
+    public void scrollToTop() {
+        if (scrollStats != null) scrollStats.smoothScrollTo(0, 0);
     }
 
     @Override
@@ -86,12 +117,17 @@ public class StatsFragment extends Fragment {
     }
 
     private void bindSummary(DatabaseHelper.StatsSummary summary) {
+        boolean isEmpty = summary.total == 0;
+        if (scrollStats != null) scrollStats.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
+        if (layoutStatsEmpty != null) layoutStatsEmpty.setVisibility(isEmpty ? View.VISIBLE : View.GONE);
+        if (isEmpty) return;
+
         tvTotal.setText(String.valueOf(summary.total));
         tvCompleted.setText(String.valueOf(summary.completed));
         tvPending.setText(String.valueOf(summary.pending));
         tvOverdue.setText(String.valueOf(summary.overdue));
 
-        int pct = summary.total > 0 ? Math.round((summary.completed * 100f) / summary.total) : 0;
+        int pct = Math.round((summary.completed * 100f) / summary.total);
         pbRate.setMax(100);
         pbRate.setProgress(pct);
         tvRate.setText(getString(R.string.stats_rate_format, pct, summary.completed, summary.total));
@@ -102,7 +138,7 @@ public class StatsFragment extends Fragment {
         ll7Days.removeAllViews();
         for (int i = 0; i < summary.dayLabels.length; i++) {
             addProgressRow(ll7Days, summary.dayLabels[i], summary.dayDone[i], summary.dayTotal[i],
-                    primaryColor, 52, i < summary.dayLabels.length - 1);
+                    primaryColor, 0.24f, i < summary.dayLabels.length - 1, null);
         }
 
         llCategories.removeAllViews();
@@ -111,26 +147,18 @@ public class StatsFragment extends Fragment {
             Category cat = categories[i];
             int idx = cat.ordinal();
             int tint = ContextCompat.getColor(ctx, cat.getAccentColorRes());
-            addProgressRow(llCategories, getCategoryLabel(cat), summary.categoryDone[idx],
-                    summary.categoryTotal[idx], tint, 108, i < categories.length - 1);
-        }
-    }
-
-    private String getCategoryLabel(Category category) {
-        switch (category) {
-            case HEALTH:
-                return getString(R.string.cat_health);
-            case WORK:
-                return getString(R.string.cat_work);
-            case MENTAL_HEALTH:
-                return getString(R.string.cat_mental);
-            default:
-                return getString(R.string.cat_others);
+            addProgressRow(llCategories, UiUtils.getCategoryDisplayName(ctx, cat), summary.categoryDone[idx],
+                    summary.categoryTotal[idx], tint, 0.36f, i < categories.length - 1, v -> {
+                        if (getActivity() instanceof MainActivity) {
+                            ((MainActivity) getActivity()).openTodayWithCategory(cat);
+                        }
+                    });
         }
     }
 
     private void addProgressRow(LinearLayout container, String label, int done, int total,
-                                int tintColor, int labelWidthDp, boolean addBottomMargin) {
+                                int tintColor, float labelWeight, boolean addBottomMargin,
+                                @Nullable View.OnClickListener clickListener) {
         Context ctx = requireContext();
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -141,17 +169,28 @@ public class StatsFragment extends Fragment {
             rowLp.bottomMargin = dp(ctx, 10);
         }
         row.setLayoutParams(rowLp);
+        if (clickListener != null) {
+            row.setMinimumHeight(dp(ctx, 40));
+            row.setClickable(true);
+            row.setFocusable(true);
+            TypedValue outValue = new TypedValue();
+            ctx.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, outValue, true);
+            row.setBackgroundResource(outValue.resourceId);
+            row.setOnClickListener(clickListener);
+        }
 
         TextView tvLabel = new TextView(ctx);
         tvLabel.setLayoutParams(new LinearLayout.LayoutParams(
-                dp(ctx, labelWidthDp), ViewGroup.LayoutParams.WRAP_CONTENT));
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, labelWeight));
         tvLabel.setText(label);
         tvLabel.setTextSize(13f);
+        tvLabel.setMaxLines(1);
+        tvLabel.setEllipsize(TextUtils.TruncateAt.END);
         tvLabel.setTextColor(ContextCompat.getColor(ctx, R.color.text_black));
         row.addView(tvLabel);
 
         ProgressBar pb = new ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal);
-        LinearLayout.LayoutParams pbLp = new LinearLayout.LayoutParams(0, dp(ctx, 7), 1f);
+        LinearLayout.LayoutParams pbLp = new LinearLayout.LayoutParams(0, dp(ctx, 7), 1f - labelWeight);
         pbLp.setMarginStart(dp(ctx, 8));
         pbLp.setMarginEnd(dp(ctx, 10));
         pb.setLayoutParams(pbLp);

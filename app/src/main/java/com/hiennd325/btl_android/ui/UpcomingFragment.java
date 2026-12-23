@@ -33,9 +33,11 @@ import com.hiennd325.btl_android.util.UiUtils;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
-public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClickListener {
+public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClickListener, MainActivity.ScrollableTab {
 
     private static final String KEY_FILTER_MODE = "KEY_FILTER_MODE";
     private static final String KEY_SEARCH_QUERY = "KEY_SEARCH_QUERY";
@@ -57,6 +59,8 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
     private String todayDate;
     private int filterMode = FILTER_ALL;
     private String searchQuery = "";
+    private int loadGeneration = 0;
+    private final List<Task> currentOverdueTasks = new ArrayList<>();
 
     @Nullable
     @Override
@@ -87,12 +91,18 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
 
         rvTasks.setLayoutManager(new LinearLayoutManager(requireContext()));
         taskAdapter = new TaskAdapter(requireContext(), this);
+        taskAdapter.setShowDateBadge(true);
         rvTasks.setAdapter(taskAdapter);
 
         todayDate = DateUtils.formatDbDate(new Date());
         setupSearch();
         setupFilterChips();
         UiUtils.attachSwipeToDelete(rvTasks, taskAdapter, this::handleSwipeDelete);
+    }
+
+    @Override
+    public void scrollToTop() {
+        if (rvTasks != null) rvTasks.smoothScrollToPosition(0);
     }
 
     @Override
@@ -156,6 +166,7 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
         final boolean unscheduledOnly = (filterMode == FILTER_UNSCHEDULED);
         final String query = searchQuery;
 
+        final int requestGen = ++loadGeneration;
         AppExecutors.getInstance().diskIO().execute(() -> {
             List<Task> tasks = dbHelper.getUpcomingOrSearchTasks(date, maxDate, unscheduledOnly, query);
             List<Task> overdue = new ArrayList<>();
@@ -169,9 +180,15 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
             }
             boolean hasQuery = query != null && !query.trim().isEmpty();
             AppExecutors.getInstance().mainThread().execute(() -> {
-                if (!isAdded()) return;
+                if (!isAdded() || requestGen != loadGeneration) return;
                 if (progressLoading != null) progressLoading.setVisibility(View.GONE);
-                taskAdapter.setSections(overdue, upcoming);
+                currentOverdueTasks.clear();
+                currentOverdueTasks.addAll(overdue);
+                taskAdapter.setSections(
+                        overdue,
+                        upcoming,
+                        hasQuery ? R.string.section_search_results_format : R.string.section_upcoming_format
+                );
                 tvUpcomingCount.setText(getString(
                         hasQuery ? R.string.search_results_count_format : R.string.upcoming_count_format,
                         tasks.size()));
@@ -235,6 +252,37 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
 
     @Override
     public void onRescheduleAllOverdueClick() {
-        // Not applicable in UpcomingFragment (no overdue section)
+        if (currentOverdueTasks.isEmpty()) return;
+        List<Long> taskIds = new ArrayList<>();
+        Map<Long, String> originalDates = new HashMap<>();
+        for (Task t : currentOverdueTasks) {
+            taskIds.add(t.getId());
+            originalDates.put(t.getId(), t.getDate());
+        }
+        String targetDate = todayDate != null ? todayDate : DateUtils.formatDbDate(new Date());
+        Context appCtx = requireContext().getApplicationContext();
+        AppExecutors.getInstance().diskIO().execute(() -> {
+            List<Task> updated = dbHelper.rescheduleTasksToDate(taskIds, targetDate);
+            for (Task t : updated) ReminderScheduler.scheduleReminder(appCtx, t);
+            int count = updated.size();
+            AppExecutors.getInstance().mainThread().execute(() -> {
+                if (!isAdded()) return;
+                loadData();
+                if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).onTaskSaved();
+                if (count > 0) {
+                    String msg = getResources().getQuantityString(R.plurals.overdue_all_rescheduled, count, count);
+                    UiUtils.makeSnackbar(rvTasks, msg, Snackbar.LENGTH_LONG)
+                            .setAction(R.string.undo, v -> AppExecutors.getInstance().diskIO().execute(() -> {
+                                for (Task t : dbHelper.rescheduleTasksToDates(originalDates)) {
+                                    ReminderScheduler.scheduleReminder(appCtx, t);
+                                }
+                                AppExecutors.getInstance().mainThread().execute(() -> {
+                                    if (isAdded()) loadData();
+                                    if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).onTaskSaved();
+                                });
+                            })).show();
+                }
+            });
+        });
     }
 }

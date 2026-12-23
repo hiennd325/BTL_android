@@ -23,13 +23,17 @@
         android:paddingTop="12dp"
         android:paddingBottom="12dp">
 
-        <!-- Completion checkbox with touch padding -->
+        <!-- Completion checkbox with full 48dp touch area -->
         <FrameLayout
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:id="@+id/fl_timeline_checkbox"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:layout_marginStart="-12dp"
             android:layout_marginTop="-12dp"
-            android:layout_marginEnd="0dp">
+            android:layout_marginEnd="0dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless">
 
             <CheckBox
                 android:id="@+id/cb_timeline_event"
@@ -60,6 +64,8 @@
                 android:id="@+id/tv_event_title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:ellipsize="end"
                 tools:text="Drink 8 glasses of water"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -83,7 +89,7 @@
                     android:paddingBottom="2dp"
                     android:layout_marginEnd="6dp"
                     android:textAllCaps="true"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:visibility="gone"
                     tools:text="HIGH" />
@@ -97,7 +103,7 @@
                     android:paddingTop="2dp"
                     android:paddingBottom="2dp"
                     android:textAllCaps="true"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_gray"
                     android:visibility="gone"

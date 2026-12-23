@@ -28,14 +28,18 @@
             android:layout_marginBottom="4dp"
             android:layout_marginEnd="10dp" />
 
-        <!-- Custom Checkbox with touch padding -->
+        <!-- Custom Checkbox with full 48dp clickable touch area -->
         <FrameLayout
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:id="@+id/fl_task_checkbox"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
             android:layout_gravity="top"
             android:layout_marginStart="-6dp"
             android:layout_marginTop="-10dp"
-            android:layout_marginEnd="2dp">
+            android:layout_marginEnd="2dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless">
 
             <CheckBox
                 android:id="@+id/cb_task"
@@ -59,6 +63,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 tools:text="Drink 8 glasses of water"
+                android:maxLines="2"
+                android:ellipsize="end"
                 android:textSize="16sp"
                 android:textStyle="bold"
                 android:textColor="@color/text_black"
@@ -77,7 +83,7 @@
                 android:visibility="gone"
                 tools:text="Notes preview..." />
 
-            <!-- Badges row (wraps cleanly on narrow screens, unified 11sp font size) -->
+            <!-- Badges row (wraps cleanly on narrow screens, unified 12sp font size) -->
             <com.google.android.material.chip.ChipGroup
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -96,9 +102,24 @@
                     android:paddingBottom="3dp"
                     tools:text="HEALTH"
                     android:textAllCaps="true"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/cat_health_badge_text" />
+
+                <TextView
+                    android:id="@+id/tv_task_date_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_category_badge"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_black"
+                    android:visibility="gone"
+                    tools:text="26 Dec" />
 
                 <TextView
                     android:id="@+id/tv_task_time_badge"
@@ -109,7 +130,7 @@
                     android:paddingEnd="8dp"
                     android:paddingTop="3dp"
                     android:paddingBottom="3dp"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_black"
                     android:visibility="gone"
@@ -125,7 +146,7 @@
                     android:paddingTop="3dp"
                     android:paddingBottom="3dp"
                     android:textAllCaps="true"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:visibility="gone"
                     tools:text="HIGH" />
@@ -140,7 +161,7 @@
                     android:paddingTop="3dp"
                     android:paddingBottom="3dp"
                     android:textAllCaps="true"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_gray"
                     android:visibility="gone"
@@ -155,7 +176,7 @@
                     android:paddingEnd="8dp"
                     android:paddingTop="3dp"
                     android:paddingBottom="3dp"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/text_gray"
                     android:visibility="gone"
@@ -170,7 +191,7 @@
                     android:paddingEnd="8dp"
                     android:paddingTop="3dp"
                     android:paddingBottom="3dp"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/priority_high_text"
                     android:visibility="gone"
@@ -222,7 +243,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:textSize="11sp"
+                    android:textSize="12sp"
                     android:textColor="@color/text_gray" />
             </LinearLayout>
 

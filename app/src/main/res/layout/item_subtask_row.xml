@@ -11,10 +11,14 @@
     android:paddingBottom="4dp">
 
     <FrameLayout
-        android:layout_width="48dp"
-        android:layout_height="48dp"
+        android:id="@+id/fl_subtask_checkbox"
+        android:layout_width="@dimen/touch_target_min"
+        android:layout_height="@dimen/touch_target_min"
         android:layout_marginStart="-6dp"
-        android:layout_marginEnd="2dp">
+        android:layout_marginEnd="2dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="?attr/selectableItemBackgroundBorderless">
 
         <CheckBox
             android:id="@+id/cb_subtask"
@@ -30,6 +34,8 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:maxLines="2"
+        android:ellipsize="end"
         tools:text="Get a notebook"
         android:textSize="14sp"
         android:textColor="@color/text_black" />

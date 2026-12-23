@@ -1,38 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Basic / Brand -->
-    <color name="primary_dark">#4C6EF5</color>
-    <color name="accent_black">#364FC7</color>
+    <color name="primary_dark">#3B5BDB</color>
+    <color name="accent_black">#2B47B8</color>
     <color name="background_white">#121212</color>
     <color name="background_light">#1E1E22</color>
     <color name="text_black">#F2F2F7</color>
-    <color name="text_gray">#98989D</color>
-    <color name="text_light_gray">#636366</color>
+    <color name="text_gray">#A1A1A8</color>
+    <color name="text_light_gray">#94949B</color>
     <color name="divider_color">#2C2C2E</color>
     <color name="input_border">#3A3A3E</color>
-    <color name="checkbox_unchecked">#636366</color>
-    <color name="delete_red">#FF453A</color>
+    <color name="checkbox_unchecked">#7C7C82</color>
+    <color name="checkbox_checked">#A1A1A8</color>
+    <color name="delete_red">#FF6B6B</color>
     <color name="action_link">#8AB4FF</color>
     <color name="snackbar_action_text">#91A7FF</color>
     <color name="chip_neutral_checked_bg">#334C6EF5</color>
 
     <!-- Category: Health -->
     <color name="cat_health_bg">#1A263D</color>
+    <color name="cat_health_accent">#8AB4FF</color>
     <color name="cat_health_badge_bg">#223456</color>
     <color name="cat_health_badge_text">#8AB4FF</color>
 
     <!-- Category: Work -->
     <color name="cat_work_bg">#182C21</color>
+    <color name="cat_work_accent">#6EE798</color>
     <color name="cat_work_badge_bg">#203B2C</color>
     <color name="cat_work_badge_text">#6EE798</color>
 
     <!-- Category: Mental Health -->
     <color name="cat_mental_bg">#331D29</color>
+    <color name="cat_mental_accent">#F48FB8</color>
     <color name="cat_mental_badge_bg">#452436</color>
     <color name="cat_mental_badge_text">#F48FB8</color>
 
     <!-- Category: Others -->
     <color name="cat_others_bg">#282521</color>
+    <color name="cat_others_accent">#D1C7BA</color>
     <color name="cat_others_badge_bg">#38332D</color>
     <color name="cat_others_badge_text">#D1C7BA</color>
 

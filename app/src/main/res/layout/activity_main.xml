@@ -2,25 +2,26 @@
 <androidx.coordinatorlayout.widget.CoordinatorLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main_coordinator"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
-    <RelativeLayout
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
         <FrameLayout
             android:id="@+id/fragment_container"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_above="@id/bottom_nav_divider" />
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
         <View
             android:id="@+id/bottom_nav_divider"
             android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_above="@id/bottom_navigation"
+            android:layout_height="@dimen/divider_height"
             android:background="@color/divider_color" />
 
         <!-- Bottom Navigation Bar -->
@@ -28,39 +29,29 @@
             android:id="@+id/bottom_navigation"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="56dp"
-            android:layout_alignParentBottom="true"
+            android:minHeight="@dimen/bottom_nav_height"
             android:background="@color/background_white"
-            app:elevation="8dp"
+            app:elevation="0dp"
+            app:itemActiveIndicatorStyle="@null"
             app:itemIconTint="@color/bottom_nav_color"
             app:itemTextColor="@color/bottom_nav_color"
             app:labelVisibilityMode="labeled"
             app:menu="@menu/bottom_nav_menu" />
+    </LinearLayout>
 
-        <!-- Rounded Rect FAB (+) matching mockup -->
-        <androidx.cardview.widget.CardView
-            android:id="@+id/fab_add_task"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            android:layout_above="@id/bottom_navigation"
-            android:layout_alignParentEnd="true"
-            android:layout_marginEnd="20dp"
-            android:layout_marginBottom="16dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground"
-            app:cardBackgroundColor="@color/primary_dark"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="6dp">
-
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:layout_gravity="center"
-                android:contentDescription="@string/add_task"
-                android:src="@drawable/ic_add"
-                app:tint="@color/white" />
-        </androidx.cardview.widget.CardView>
-    </RelativeLayout>
+    <!-- Material FAB inside CoordinatorLayout so it automatically dodges Snackbars -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fab_add_task"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="@dimen/space_xl"
+        android:layout_marginBottom="80dp"
+        android:contentDescription="@string/add_task"
+        android:src="@drawable/ic_add"
+        app:backgroundTint="@color/primary_dark"
+        app:elevation="6dp"
+        app:fabCustomSize="@dimen/fab_size"
+        app:tint="@color/white" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

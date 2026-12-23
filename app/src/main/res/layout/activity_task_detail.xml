@@ -6,21 +6,47 @@
     android:layout_height="match_parent"
     android:fitsSystemWindows="true">
 
-    <!-- Top Action Bar with Delete & Close Buttons -->
+    <!-- Top Action Bar: Close on start, Complete toggle & Delete separated on end -->
     <LinearLayout
         android:id="@+id/layout_top_bar"
         android:layout_width="match_parent"
         android:layout_height="56dp"
         android:orientation="horizontal"
-        android:gravity="center_vertical|end"
-        android:paddingStart="20dp"
+        android:gravity="center_vertical"
+        android:paddingStart="8dp"
         android:paddingEnd="8dp">
 
         <ImageView
+            android:id="@+id/btn_close"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:padding="@dimen/space_md"
+            android:src="@drawable/ic_close"
+            app:tint="@color/text_black"
+            android:contentDescription="@string/close"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackgroundBorderless" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chip_task_completed"
+            style="@style/AppChip.Choice"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/space_sm"
+            android:text="@string/mark_completed"
+            android:visibility="gone" />
+
+        <ImageView
             android:id="@+id/btn_delete_task"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:padding="12dp"
+            android:layout_width="@dimen/touch_target_min"
+            android:layout_height="@dimen/touch_target_min"
+            android:padding="@dimen/space_md"
             android:src="@drawable/ic_delete"
             app:tint="@color/delete_red"
             android:contentDescription="@string/delete"
@@ -28,18 +54,6 @@
             android:focusable="true"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:visibility="gone" />
-
-        <ImageView
-            android:id="@+id/btn_close"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:padding="12dp"
-            android:src="@drawable/ic_close"
-            app:tint="@color/text_black"
-            android:contentDescription="@string/close"
-            android:clickable="true"
-            android:focusable="true"
-            android:background="?attr/selectableItemBackgroundBorderless" />
     </LinearLayout>
 
     <!-- Scrollable Content -->
@@ -67,6 +81,7 @@
                 android:background="@android:color/transparent"
                 android:hint="@string/task_name_hint"
                 android:importantForAutofill="no"
+                android:imeOptions="actionNext"
                 android:textColor="@color/text_black"
                 android:textColorHint="@color/text_light_gray"
                 android:textSize="26sp"
@@ -193,10 +208,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/label_start_hour"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_gray"
-                        android:textAllCaps="true"
+                        android:textAppearance="@style/TextAppearance.App.Label"
                         android:layout_marginBottom="4dp" />
 
                     <FrameLayout
@@ -227,10 +239,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/label_duration"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/text_gray"
-                        android:textAllCaps="true"
+                        android:textAppearance="@style/TextAppearance.App.Label"
                         android:layout_marginBottom="4dp" />
 
                     <FrameLayout
@@ -437,15 +446,15 @@
                 android:id="@+id/et_task_tags"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="48dp"
+                android:minHeight="@dimen/touch_target_min"
                 android:gravity="center_vertical|start"
                 android:hint="@string/tags_hint"
                 android:importantForAutofill="no"
                 android:inputType="text"
-                android:singleLine="true"
+                android:maxLines="1"
                 android:textSize="14sp"
                 android:textColor="@color/text_black"
-                android:textColorHint="@color/text_gray"
+                android:textColorHint="@color/text_light_gray"
                 android:background="@drawable/bg_input_surface"
                 android:padding="14dp"
                 android:layout_marginBottom="24dp" />
@@ -499,51 +508,35 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-            <!-- Save & Archive Action Bar -->
-            <LinearLayout
-                android:id="@+id/layout_bottom_actions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_alignParentBottom="true"
-                android:layout_marginStart="24dp"
-                android:layout_marginEnd="24dp"
-                android:layout_marginBottom="24dp">
+    <!-- Save & Archive Action Bar -->
+    <LinearLayout
+        android:id="@+id/layout_bottom_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_alignParentBottom="true"
+        android:layout_marginStart="@dimen/space_2xl"
+        android:layout_marginEnd="@dimen/space_2xl"
+        android:layout_marginBottom="@dimen/space_2xl">
 
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_archive_task"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:minHeight="52dp"
-                    android:paddingStart="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:layout_marginEnd="10dp"
-                    android:background="@drawable/bg_input_surface"
-                    android:text="@string/archive"
-                    android:textAllCaps="false"
-                    android:textColor="@color/text_black"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_archive_task"
+            style="@style/AppButton.Secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:text="@string/archive"
+            android:visibility="gone" />
 
-                <androidx.appcompat.widget.AppCompatButton
-                    android:id="@+id/btn_save"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:minHeight="52dp"
-                    android:paddingTop="12dp"
-                    android:paddingBottom="12dp"
-                    android:background="@drawable/bg_button_save"
-                    android:text="@string/save"
-                    android:textAllCaps="false"
-                    android:textColor="@color/white"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_save"
+            style="@style/AppButton.Primary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/save" />
+    </LinearLayout>
 
     <ProgressBar
         android:id="@+id/progress_loading"

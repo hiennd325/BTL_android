@@ -7,6 +7,8 @@ import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
@@ -14,6 +16,10 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.chip.Chip;
@@ -25,6 +31,7 @@ import com.hiennd325.btl_android.model.Priority;
 import com.hiennd325.btl_android.model.Task;
 import com.hiennd325.btl_android.util.AppExecutors;
 import com.hiennd325.btl_android.util.DateUtils;
+import com.hiennd325.btl_android.util.ReminderScheduler;
 import com.hiennd325.btl_android.util.UiUtils;
 
 import java.util.Calendar;
@@ -38,14 +45,16 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
 
     private static final String ARG_INITIAL_DATE = "arg_initial_date";
     private static final String STATE_SELECTED_DATE = "state_selected_date";
+    private static final String STATE_SELECTED_HOUR = "state_selected_hour";
 
     private EditText etQuickTitle;
     private ChipGroup chipGroupCategory;
     private ChipGroup chipGroupPriority;
-    private Chip chipToday, chipTomorrow, chipPickDate;
+    private Chip chipToday, chipTomorrow, chipPickDate, chipQuickTime;
     private Button btnQuickMore, btnQuickSave;
 
     private String todayDate, tomorrowDate, selectedDate;
+    private int selectedStartHour = -1;
     private boolean isSaving;
 
     public static QuickAddBottomSheet newInstance(@Nullable String initialDate) {
@@ -75,8 +84,15 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         chipToday = view.findViewById(R.id.chip_quick_today);
         chipTomorrow = view.findViewById(R.id.chip_quick_tomorrow);
         chipPickDate = view.findViewById(R.id.chip_quick_pick_date);
+        chipQuickTime = view.findViewById(R.id.chip_quick_time);
         btnQuickMore = view.findViewById(R.id.btn_quick_more);
         btnQuickSave = view.findViewById(R.id.btn_quick_save);
+
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
+            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), sys.bottom);
+            return insets;
+        });
 
         UiUtils.applyCategoryChipColors(
                 view.findViewById(R.id.chip_quick_health),
@@ -88,15 +104,30 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
                 view.findViewById(R.id.chip_quick_priority_medium),
                 view.findViewById(R.id.chip_quick_priority_high));
 
+        if (savedInstanceState != null) {
+            selectedStartHour = savedInstanceState.getInt(STATE_SELECTED_HOUR, -1);
+        }
         initDates(savedInstanceState);
+        updateTimeChipLabel();
         setupListeners();
-        etQuickTitle.requestFocus();
+        UiUtils.showKeyboard(etQuickTitle);
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (getDialog() != null && getDialog().getWindow() != null) {
+            Window window = getDialog().getWindow();
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                    | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
     }
 
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(STATE_SELECTED_DATE, selectedDate);
+        outState.putInt(STATE_SELECTED_HOUR, selectedStartHour);
     }
 
     private void initDates(@Nullable Bundle savedInstanceState) {
@@ -127,6 +158,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
             chipPickDate.setText(R.string.pick_date);
         });
         chipPickDate.setOnClickListener(v -> showDatePicker());
+        chipQuickTime.setOnClickListener(v -> showHourPicker());
 
         etQuickTitle.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -144,7 +176,8 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
                 Intent intent = new Intent(ctx, TaskDetailActivity.class)
                         .putExtra(TaskDetailActivity.EXTRA_INITIAL_DATE, selectedDate)
                         .putExtra(TaskDetailActivity.EXTRA_INITIAL_CATEGORY, getSelectedCategory().name())
-                        .putExtra(TaskDetailActivity.EXTRA_INITIAL_PRIORITY, getSelectedPriority().getLevel());
+                        .putExtra(TaskDetailActivity.EXTRA_INITIAL_PRIORITY, getSelectedPriority().getLevel())
+                        .putExtra(TaskDetailActivity.EXTRA_INITIAL_START_HOUR, selectedStartHour);
                 String title = getTrimmedTitle();
                 if (!TextUtils.isEmpty(title)) {
                     intent.putExtra(TaskDetailActivity.EXTRA_INITIAL_TITLE, title);
@@ -153,6 +186,35 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
             }
             dismissAllowingStateLoss();
         });
+    }
+
+    private void showHourPicker() {
+        Context ctx = getContext();
+        if (ctx == null) return;
+        String[] labels = getResources().getStringArray(R.array.start_hour_labels);
+        int checked = selectedStartHour >= 0 ? selectedStartHour + 1 : 0;
+        new AlertDialog.Builder(ctx)
+                .setTitle(R.string.label_start_hour)
+                .setSingleChoiceItems(labels, checked, (d, which) -> {
+                    selectedStartHour = which == 0 ? -1 : which - 1;
+                    updateTimeChipLabel();
+                    d.dismiss();
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void updateTimeChipLabel() {
+        if (chipQuickTime == null) return;
+        if (selectedStartHour >= 0) {
+            chipQuickTime.setText(getString(R.string.quick_add_time_format, selectedStartHour));
+            chipQuickTime.setChipStrokeColorResource(R.color.primary_dark);
+            chipQuickTime.setChipBackgroundColorResource(R.color.chip_neutral_checked_bg);
+        } else {
+            chipQuickTime.setText(R.string.quick_add_time_none);
+            chipQuickTime.setChipStrokeColorResource(R.color.input_border);
+            chipQuickTime.setChipBackgroundColorResource(R.color.background_light);
+        }
     }
 
     private void showDatePicker() {
@@ -198,6 +260,8 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         task.setTitle(title);
         task.setCategory(getSelectedCategory());
         task.setDate(selectedDate);
+        task.setStartHour(selectedStartHour);
+        task.setDurationHours(1);
         task.setPriority(getSelectedPriority());
 
         isSaving = true;
@@ -205,6 +269,10 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
 
         AppExecutors.getInstance().diskIO().execute(() -> {
             long insertedId = DatabaseHelper.getInstance(appCtx).insertTask(task);
+            if (insertedId > 0) {
+                task.setId(insertedId);
+                ReminderScheduler.scheduleReminder(appCtx, task);
+            }
             AppExecutors.getInstance().mainThread().execute(() -> {
                 isSaving = false;
                 if (!isAdded()) return;

@@ -4,14 +4,17 @@ import android.app.DatePickerDialog;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 
 import androidx.annotation.ColorRes;
@@ -164,9 +167,11 @@ public final class UiUtils {
     }
 
     public static Snackbar makeSnackbar(View view, CharSequence text, int duration) {
-        Snackbar snackbar = Snackbar.make(view, text, duration);
-        snackbar.setActionTextColor(ContextCompat.getColor(view.getContext(), R.color.snackbar_action_text));
         View root = view.getRootView();
+        View coordinator = root != null ? root.findViewById(R.id.main_coordinator) : null;
+        View target = coordinator != null ? coordinator : view;
+        Snackbar snackbar = Snackbar.make(target, text, duration);
+        snackbar.setActionTextColor(ContextCompat.getColor(view.getContext(), R.color.snackbar_action_text));
         if (root != null) {
             View bottomNav = root.findViewById(R.id.bottom_navigation);
             if (bottomNav != null && bottomNav.getVisibility() == View.VISIBLE) {
@@ -176,9 +181,29 @@ public final class UiUtils {
         return snackbar;
     }
 
+    public static void showKeyboard(@NonNull View view) {
+        view.requestFocus();
+        view.postDelayed(() -> {
+            InputMethodManager imm = (InputMethodManager) view.getContext()
+                    .getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT);
+            }
+        }, 120);
+    }
+
+    public static void hideKeyboard(@NonNull View view) {
+        InputMethodManager imm = (InputMethodManager) view.getContext()
+                .getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+        }
+    }
+
     public static void attachSwipeToDelete(RecyclerView rv, TaskAdapter adapter, SwipeDeleteHandler onSwiped) {
         Context ctx = rv.getContext();
         int red = ContextCompat.getColor(ctx, R.color.delete_red);
+        int white = ContextCompat.getColor(ctx, R.color.white);
         float minSwipePx = dpToPx(ctx, 48);
         float textSizePx = spToPx(ctx, 15);
         String deleteLabel = ctx.getString(R.string.delete);
@@ -213,7 +238,7 @@ public final class UiUtils {
                     paint.setColor(red);
                     c.drawRect(new RectF(item.getRight() + dX, item.getTop(), item.getRight(), item.getBottom()), paint);
                     if (Math.abs(dX) > minSwipePx) {
-                        paint.setColor(Color.WHITE);
+                        paint.setColor(white);
                         paint.setTextSize(textSizePx);
                         paint.setAntiAlias(true);
                         paint.setTypeface(Typeface.DEFAULT_BOLD);
@@ -307,6 +332,10 @@ public final class UiUtils {
             etSearch.setText(initialQuery);
         }
         btnClear.setVisibility(initialQuery == null || initialQuery.isEmpty() ? View.GONE : View.VISIBLE);
+
+        Handler handler = new Handler(Looper.getMainLooper());
+        final Runnable[] pending = new Runnable[1];
+
         etSearch.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -314,10 +343,29 @@ public final class UiUtils {
             public void afterTextChanged(Editable s) {
                 String q = s != null ? s.toString().trim() : "";
                 btnClear.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
-                onQueryChanged.onQueryChanged(q);
+                if (pending[0] != null) handler.removeCallbacks(pending[0]);
+                if (q.isEmpty()) {
+                    onQueryChanged.onQueryChanged("");
+                } else {
+                    pending[0] = () -> onQueryChanged.onQueryChanged(q);
+                    handler.postDelayed(pending[0], 250);
+                }
             }
         });
-        btnClear.setOnClickListener(v -> etSearch.setText(""));
+        etSearch.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                if (pending[0] != null) handler.removeCallbacks(pending[0]);
+                String q = etSearch.getText() != null ? etSearch.getText().toString().trim() : "";
+                onQueryChanged.onQueryChanged(q);
+                hideKeyboard(etSearch);
+                return true;
+            }
+            return false;
+        });
+        btnClear.setOnClickListener(v -> {
+            if (pending[0] != null) handler.removeCallbacks(pending[0]);
+            etSearch.setText("");
+        });
     }
 
     public static void toggleSubtaskCompletion(
