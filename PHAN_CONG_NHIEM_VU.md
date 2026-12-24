@@ -1,7 +1,9 @@
-# 📋 Bảng Phân Công Nhiệm Vụ & Hướng Dẫn Tự Học (Nhóm 5 Thành Viên)
+# 📋 Bảng Phân Công Nhiệm Vụ & Hướng Dẫn Tự Học (Nhóm 7 — 5 Thành Viên)
 
 > **Dự án:** To-Do App — Ứng dụng Quản lý Công việc & Lịch trình Cá nhân (Android / Java)  
-> **Quy mô nhóm:** 5 thành viên  
+> **Học phần:** Phát triển ứng dụng trên thiết bị di động (`20261IT6029003` | Khóa 18)  
+> **Giảng viên hướng dẫn:** Lê Nguyên Khôi  
+> **Quy mô nhóm:** Nhóm 7 (5 thành viên)  
 > **Mục tiêu tài liệu:** Giúp từng thành viên biết chính xác mình phụ trách phần nào, cần đọc file nào trước, cần nắm kiến thức Android gì và chuẩn bị trả lời câu hỏi gì khi bảo vệ.
 
 ---
@@ -10,11 +12,11 @@
 
 | STT | Thành viên (Họ tên - MSSV) | Vai trò chính | Module / Phạm vi phụ trách | Tỷ lệ |
 | :-: | :--- | :--- | :--- | :-: |
-| 1 | *(Điền tên - MSSV)* | **Nhóm trưởng** — Core UI & Today | Kiến trúc tổng thể, `MainActivity`, màn hình `Today`, `TaskAdapter`, `UiUtils`, lọc/sắp xếp, Swipe + Undo | 20% |
-| 2 | *(Điền tên - MSSV)* | **Lịch, Sắp tới & Thêm nhanh** | Màn hình `Calendar` (14 ngày + Timeline 24h), `Upcoming` & tìm kiếm toàn cục, `QuickAdd`, `DateUtils` | 20% |
-| 3 | *(Điền tên - MSSV)* | **Chi tiết Task, Subtasks & Lặp lại** | `TaskDetailActivity` (ViewBinding, `TaskDetailDialogs`, `TaskDetailFormHelper`), Subtasks, `RepeatRule`, `Archive` | 20% |
-| 4 | *(Điền tên - MSSV)* | **Database SQLite (DAO) & Backup JSON** | `DatabaseHelper` & các lớp DAO (`TaskDao`, `CategoryDao`, `TagDao`, `SubtaskDao`), `AppExecutors`, Export/Import JSON | 20% |
-| 5 | *(Điền tên - MSSV)* | **Nhắc nhở, Cài đặt, Thống kê & Dark Mode** | `AlarmManager`, `Notification` (Done/Snooze), `BootReceiver`, `Quiet Hours`, `Settings`, `Stats` & `StatsDao`, Dark Mode, Unit Test | 20% |
+| 1 | **Nguyễn Đức Hiền** — `2023605872` | **Nhóm trưởng** — Core UI & Today | Kiến trúc tổng thể, `AndroidManifest`, `TodoApplication`, `MainActivity`, màn hình `Today`, `TaskAdapter`, `UiUtils`, lọc/sắp xếp, Swipe + Undo | 20% |
+| 2 | **Trần Hoàng Nam** — `2023605929` | **Lịch, Sắp tới & Thêm nhanh** | Màn hình `Calendar` (14 ngày + Timeline 24h + `DatePickerDialog`), `Upcoming` & tìm kiếm toàn cục, `QuickAdd`, `DateUtils` | 20% |
+| 3 | **Đặng Hải Nam** — `2023605947` | **Chi tiết Task, Subtasks & Lặp lại** | Models (`Task`, `Subtask`, `Priority`, `RepeatRule`), `TaskDetailActivity` (ViewBinding, `TaskDetailDialogs`, `TaskDetailFormHelper`), Subtasks, `Archive` | 20% |
+| 4 | **Lê Trung Kiên** — `2023604735` | **Database SQLite (DAO) & Backup JSON** | `DatabaseHelper` & các lớp DAO (`TaskDao`, `CategoryDao`, `TagDao`, `SubtaskDao`), `AppExecutors`, Export/Import JSON, `DatabaseHelperInstrumentedTest` | 20% |
+| 5 | **Đinh Thế Long** — `2023605549` | **Nhắc nhở, Cài đặt, Thống kê & Dark Mode** | `AppPreferences`, `ReminderScheduler` (`AlarmManager`, `Quiet Hours`), `TaskReminderReceiver` (Done/Snooze), `BootReceiver`, `Settings`, `Stats` & `StatsDao`, Dark Mode, Unit Test | 20% |
 
 ---
 
@@ -27,7 +29,7 @@
 
 ---
 
-### 👤 Thành viên 1 — Nhóm trưởng, Điều hướng & Màn hình Hôm nay (Today)
+### 👤 Thành viên 1 — Nguyễn Đức Hiền (`2023605872`) — Nhóm trưởng, Điều hướng & Màn hình Hôm nay (Today)
 
 #### 1. Thứ tự đọc file trong project
 1. `app/src/main/AndroidManifest.xml` — Xem khai báo các Activity, Receiver và quyền của app.
@@ -47,9 +49,14 @@
 - *Khi vuốt xoá 1 task rồi bấm Undo thì app khôi phục lại dữ liệu (kể cả subtasks và lịch nhắc) bằng cách nào?*
 - *Tại sao phải cập nhật lại ngày hiện tại trong `onResume()`?*
 
+#### 4. Vấn đề đã gặp & cách khắc phục
+- Dữ liệu chưa tự cập nhật khi chuyển giữa các tab → làm mới danh sách trong `onResume()`.
+- Vuốt xoá task xong bấm Undo bị mất subtask/lịch nhắc → lưu bản sao task kèm subtasks trước khi xoá để khôi phục đầy đủ.
+- Qua 0h ngày mới vẫn hiển thị danh sách ngày cũ → tính lại ngày hiện tại mỗi lần quay lại màn hình `Today`.
+
 ---
 
-### 👤 Thành viên 2 — Lịch tuần, Timeline 24h, Sắp tới & Thêm nhanh
+### 👤 Thành viên 2 — Trần Hoàng Nam (`2023605929`) — Lịch tuần, Timeline 24h, Sắp tới & Thêm nhanh
 
 #### 1. Thứ tự đọc file trong project
 1. `util/DateUtils.java` — Đọc trước để hiểu cách app lưu ngày dạng chuỗi (`yyyy-MM-dd`), parse ngày an toàn với `ThreadLocal<SimpleDateFormat>`.
@@ -71,9 +78,14 @@
 - *Nếu 2 công việc đặt trùng khung giờ trên Timeline 24h thì app hiển thị thế nào?*
 - *Công việc chưa hẹn giờ (không có giờ bắt đầu) được hiển thị ở đâu trên màn hình Calendar?*
 
+#### 4. Vấn đề đã gặp & cách khắc phục
+- Lỗi sai/crash khi parse ngày do `SimpleDateFormat` chạy đa luồng → bọc trong `ThreadLocal` ở `DateUtils`.
+- Thẻ sự kiện trên Timeline 24h bị đè khi 2 task trùng khung giờ → chia lại độ rộng theo cột và tính động `layoutParams.height` theo thời lượng.
+- Task chưa hẹn giờ không hiện trên Timeline → tách khu vực hiển thị riêng phía trên dòng thời gian.
+
 ---
 
-### 👤 Thành viên 3 — Chi tiết công việc, Subtasks, Lặp lại & Lưu trữ
+### 👤 Thành viên 3 — Đặng Hải Nam (`2023605947`) — Chi tiết công việc, Subtasks, Lặp lại & Lưu trữ
 
 #### 1. Thứ tự đọc file trong project
 1. `model/Task.java`, `model/Subtask.java`, `model/Priority.java`, `model/RepeatRule.java` — Đọc để nắm cấu trúc dữ liệu của 1 công việc.
@@ -91,9 +103,14 @@
 - *Cơ chế lặp lại (`RepeatRule`) hoạt động thế nào khi người dùng tích hoàn thành một công việc lặp lại?*
 - *Khác biệt giữa Xoá (Delete) và Lưu trữ (Archive) trong app là gì?*
 
+#### 4. Vấn đề đã gặp & cách khắc phục
+- Bấm Back làm mất dữ liệu đang nhập dở → lưu trạng thái ban đầu để so sánh và bật hộp thoại cảnh báo khi có thay đổi chưa lưu.
+- Hoàn thành task lặp lại làm mất lịch sử lần cũ → giữ bản ghi cũ đã hoàn thành và tự sinh bản ghi mới cho chu kỳ kế tiếp.
+- Code Activity bị dài → tách dialog và binding form sang `TaskDetailDialogs` và `TaskDetailFormHelper`.
+
 ---
 
-### 👤 Thành viên 4 — Cơ sở dữ liệu SQLite, Danh mục/Nhãn & Sao lưu JSON
+### 👤 Thành viên 4 — Lê Trung Kiên (`2023604735`) — Cơ sở dữ liệu SQLite, Danh mục/Nhãn & Sao lưu JSON
 
 #### 1. Thứ tự đọc file trong project
 1. `model/Category.java`, `model/CategoryItem.java`, `model/TagItem.java` — Model danh mục và nhãn.
@@ -118,9 +135,14 @@
 - *Khi xoá 1 Task thì các Subtask và liên kết Tag của nó xử lý ra sao?* (Nhờ `ON DELETE CASCADE`).
 - *Nếu file JSON nhập vào bị lỗi định dạng hoặc trùng dữ liệu thì `TaskBackupManager` xử lý thế nào?*
 
+#### 4. Vấn đề đã gặp & cách khắc phục
+- Xoá task nhưng còn sót subtask/liên kết tag → bật `PRAGMA foreign_keys = ON` trong `onConfigure()` và dùng `ON DELETE CASCADE`.
+- Truy vấn DB trực tiếp trên UI Thread gây khựng → chuyển toàn bộ sang `SingleThreadExecutor` trong `AppExecutors`.
+- File JSON nhập vào bị lỗi định dạng hoặc trùng dữ liệu → kiểm tra cấu trúc trước khi ghi, bọc transaction và hỗ trợ chế độ gộp/thay thế.
+
 ---
 
-### 👤 Thành viên 5 — Nhắc nhở, Cài đặt, Thống kê, Dark Mode & Unit Test
+### 👤 Thành viên 5 — Đinh Thế Long (`2023605549`) — Nhắc nhở, Cài đặt, Thống kê, Dark Mode & Unit Test
 
 #### 1. Thứ tự đọc file trong project
 1. `util/AppPreferences.java` — Lưu cấu hình người dùng bằng `SharedPreferences` (theme, thời gian nhắc trước, Quiet Hours).
@@ -142,6 +164,11 @@
 - *Nếu điện thoại tắt nguồn mở lại thì các báo thức đã hẹn có bị mất không? App xử lý thế nào?* (Mất trên hệ điều hành, nhưng `BootReceiver` bắt `BOOT_COMPLETED` để lập lịch lại từ SQLite).
 - *Cơ chế Giờ yên lặng (Quiet Hours) hoạt động ra sao?*
 - *Làm sao app đổi giao diện Sáng/Tối mà không phải viết `if/else` đổi màu từng View?* (Dùng thư mục resource `values-night/`).
+
+#### 4. Vấn đề đã gặp & cách khắc phục
+- Android 13+ không hiện thông báo nhắc việc → tạo `NotificationChannel` đúng chuẩn và xin quyền `POST_NOTIFICATIONS` lúc chạy.
+- Khởi động lại máy bị mất lịch nhắc → thêm `BootReceiver` lắng nghe `BOOT_COMPLETED` để đặt lại báo thức từ SQLite.
+- Tính sai giờ dời khi Quiet Hours qua đêm (vd: 22h–07h) → xử lý tách nhánh trường hợp giờ bắt đầu lớn hơn giờ kết thúc.
 
 ---
 
