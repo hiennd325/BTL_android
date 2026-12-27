@@ -47,12 +47,14 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
     private boolean hasLoadedOnce;
     private final List<Task> unscheduledTasks = new ArrayList<>();
 
+    // Khởi tạo giao diện fragment lịch
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_calendar, container, false);
     }
 
+    // Thiết lập view, adapter và các sự kiện ban đầu
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -107,33 +109,39 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
         updateJumpTodayVisibility();
     }
 
+    // Cuộn danh sách dòng thời gian lên đầu trang
     @Override
     public void scrollToTop() {
         if (rvTimeline != null) rvTimeline.smoothScrollToPosition(0);
     }
 
+    // Ẩn hoặc hiện nút quay về hôm nay
     private void updateJumpTodayVisibility() {
         if (btnJumpToday == null || selectedDate == null) return;
         String today = DateUtils.formatDbDate(new Date());
         btnJumpToday.setVisibility(selectedDate.equals(today) ? View.GONE : View.VISIBLE);
     }
 
+    // Lưu lại ngày đang chọn khi xoay màn hình
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(KEY_SELECTED_DATE, selectedDate);
     }
 
+    // Tải lại dòng thời gian khi fragment hiển thị lại
     @Override
     public void onResume() {
         super.onResume();
         if (!isHidden()) loadTimeline();
     }
 
+    // Trả về chuỗi ngày đang được chọn
     public String getSelectedDate() {
         return selectedDate;
     }
 
+    // Chuyển lịch sang ngày chỉ định
     public void selectDate(@Nullable String dbDate) {
         Date date = DateUtils.parseDbDate(dbDate);
         if (date == null) return;
@@ -149,6 +157,7 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
         applySelectedDate(date);
     }
 
+    // Mở hộp thoại chọn ngày trên lịch
     private void showDatePicker() {
         UiUtils.pickDate(requireContext(), selectedDate, (date, dbDate) -> {
             int visiblePos = weekDayAdapter.selectDateIfVisible(date);
@@ -162,6 +171,7 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
         });
     }
 
+    // Cập nhật ngày đã chọn và tải lại dữ liệu
     private void applySelectedDate(Date date) {
         selectedDate = DateUtils.formatDbDate(date);
         tvCalendarHeaderDate.setText(DateUtils.formatHeaderDate(date));
@@ -170,6 +180,7 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
         loadTimeline();
     }
 
+    // Tải danh sách công việc theo giờ và chưa lên lịch
     public void loadTimeline() {
         if (selectedDate == null) return;
         if (progressLoading != null && !hasLoadedOnce) {
@@ -217,6 +228,7 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
         });
     }
 
+    // Hiển thị hộp thoại các công việc chưa có giờ
     private void showUnscheduledTasksDialog() {
         if (unscheduledTasks.isEmpty()) return;
         String[] items = new String[unscheduledTasks.size()];
@@ -231,17 +243,20 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
                 .show();
     }
 
+    // Xử lý khi người dùng chọn một ngày trong tuần
     @Override
     public void onDaySelected(WeekDayAdapter.DayItem day) {
         applySelectedDate(day.date);
     }
 
+    // Mở màn hình chi tiết khi nhấn vào công việc
     @Override
     public void onTimelineTaskClick(Task task) {
         startActivity(new Intent(requireContext(), TaskDetailActivity.class)
                 .putExtra(TaskDetailActivity.EXTRA_TASK_ID, task.getId()));
     }
 
+    // Cập nhật trạng thái hoàn thành công việc trên timeline
     @Override
     public void onTimelineTaskStatusChanged(Task task, boolean isCompleted) {
         UiUtils.toggleTaskCompletion(requireContext(), dbHelper, task, isCompleted, getView(), () -> {

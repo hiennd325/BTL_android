@@ -37,6 +37,7 @@ public final class TaskBackupManager {
         public final int quietStartMinutes;
         public final int quietEndMinutes;
 
+        // Khởi tạo dữ liệu cài đặt đưa vào bản sao lưu
         public BackupSettings(int themeMode, int reminderLeadMinutes,
                               boolean quietHoursEnabled, int quietStartMinutes, int quietEndMinutes) {
             this.themeMode = themeMode;
@@ -53,10 +54,12 @@ public final class TaskBackupManager {
         public final List<Task> tasks;
         public final BackupSettings settings;
 
+        // Khởi tạo dữ liệu sao lưu không kèm cài đặt
         public BackupPayload(List<CategoryItem> categories, List<TagItem> tags, List<Task> tasks) {
             this(categories, tags, tasks, null);
         }
 
+        // Khởi tạo dữ liệu sao lưu đầy đủ
         public BackupPayload(List<CategoryItem> categories, List<TagItem> tags,
                              List<Task> tasks, BackupSettings settings) {
             this.categories = categories != null ? categories : new ArrayList<>();
@@ -66,17 +69,21 @@ public final class TaskBackupManager {
         }
     }
 
+    // Ngăn khởi tạo trực tiếp lớp quản lý sao lưu
     private TaskBackupManager() {}
 
+    // Chuyển danh sách công việc thành chuỗi JSON
     public static String serializeTasksToJson(List<Task> tasks) throws JSONException {
         return serializeBackupToJson(null, null, tasks, null);
     }
 
+    // Xuất danh mục, thẻ và công việc ra JSON
     public static String serializeBackupToJson(List<CategoryItem> categories, List<TagItem> tags,
                                                List<Task> tasks) throws JSONException {
         return serializeBackupToJson(categories, tags, tasks, null);
     }
 
+    // Xuất toàn bộ dữ liệu và cài đặt ra JSON
     public static String serializeBackupToJson(List<CategoryItem> categories, List<TagItem> tags,
                                                List<Task> tasks, BackupSettings settings) throws JSONException {
         JSONObject root = new JSONObject()
@@ -152,10 +159,12 @@ public final class TaskBackupManager {
         return root.put("tasks", arr).toString(2);
     }
 
+    // Đọc danh sách công việc từ chuỗi JSON sao lưu
     public static List<Task> parseTasksFromJson(String json) throws JSONException {
         return parseBackupFromJson(json).tasks;
     }
 
+    // Phân tích toàn bộ dữ liệu sao lưu từ chuỗi JSON
     public static BackupPayload parseBackupFromJson(String json) throws JSONException {
         if (json == null || json.trim().isEmpty()) throw new JSONException("Backup content is empty");
         JSONObject root = new JSONObject(json);
@@ -266,6 +275,7 @@ public final class TaskBackupManager {
         return new BackupPayload(categories, tags, result, settings);
     }
 
+    // Chuyển dữ liệu thẻ từ JSON thành danh sách chuỗi
     private static List<String> parseBackupTags(Object rawTags) {
         List<String> out = new ArrayList<>();
         if (rawTags instanceof JSONArray) {
@@ -282,12 +292,14 @@ public final class TaskBackupManager {
         return DatabaseHelper.parseTags(DatabaseHelper.serializeTags(out));
     }
 
+    // Đọc chuỗi từ JSONObject với giá trị mặc định an toàn
     private static String optStr(JSONObject o, String key, String fallback) {
         if (o == null || o.isNull(key)) return fallback;
         Object v = o.opt(key);
         return v instanceof String ? (String) v : fallback;
     }
 
+    // Ghi chuỗi UTF-8 vào Uri thông qua ContentResolver
     public static void writeStringToUri(ContentResolver resolver, Uri uri, String content) throws IOException {
         if (resolver == null || uri == null) throw new IOException("Invalid output destination");
         if (content == null) content = "";
@@ -305,6 +317,7 @@ public final class TaskBackupManager {
         }
     }
 
+    // Đọc nội dung tệp văn bản từ Uri có giới hạn dung lượng
     public static String readStringFromUri(ContentResolver resolver, Uri uri) throws IOException {
         if (resolver == null || uri == null) throw new IOException("Invalid input source");
         try (InputStream is = resolver.openInputStream(uri)) {

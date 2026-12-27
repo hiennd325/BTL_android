@@ -95,6 +95,7 @@ public class TaskDetailActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String> notifPermLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), g -> checkConflictsAndSave());
 
+    // Khởi tạo màn hình chi tiết công việc và tải dữ liệu
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -120,6 +121,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         }
     }
 
+    // Khởi tạo giá trị mặc định cho công việc tạo mới
     private void initNewTaskFromIntent() {
         binding.btnDeleteTask.setVisibility(View.GONE);
         binding.chipTaskCompleted.setVisibility(View.GONE);
@@ -147,6 +149,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         loadCategoriesAndTags(true);
     }
 
+    // Lưu trạng thái form và danh sách việc con
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -167,6 +170,7 @@ public class TaskDetailActivity extends AppCompatActivity {
                 STATE_SUBTASK_TITLES, STATE_SUBTASK_COMPLETED, STATE_SUBTASK_IDS);
     }
 
+    // Khôi phục trạng thái form sau khi xoay màn hình
     private void restoreInstanceState(@NonNull Bundle state) {
         selectedDate = state.getBoolean(STATE_NO_DATE, false) ? null
                 : state.getString(STATE_SELECTED_DATE, selectedDate);
@@ -203,10 +207,12 @@ public class TaskDetailActivity extends AppCompatActivity {
         loadCategoriesAndTags(false);
     }
 
+    // Bật hoặc tắt thanh tiến trình tải dữ liệu
     private void setLoading(boolean loading) {
         binding.progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
     }
 
+    // Ánh xạ nhóm chip và thiết lập ngày giờ ban đầu
     private void initViews() {
         priorityChips = new Chip[]{
                 binding.chipPriorityNone, binding.chipPriorityLow,
@@ -230,6 +236,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         updateTimeDisplay();
     }
 
+    // Gắn dữ liệu cho spinner thời lượng và nhắc nhở
     private void setupSpinners() {
         TaskDetailFormHelper.bindSpinner(this, binding.spinnerDuration, R.array.duration_minutes_labels);
         TaskDetailFormHelper.bindSpinner(this, binding.spinnerReminderLead, R.array.reminder_lead_labels);
@@ -238,6 +245,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         TaskDetailFormHelper.updateDurationState(binding, false);
     }
 
+    // Gắn sự kiện click và theo dõi thay đổi cho các control
     private void setupListeners() {
         binding.btnClose.setOnClickListener(v -> handleCloseAttempt());
         binding.tvTaskDate.setOnClickListener(v -> showDatePicker());
@@ -284,14 +292,17 @@ public class TaskDetailActivity extends AppCompatActivity {
         }));
     }
 
+    // Cập nhật chuỗi hiển thị ngày thực hiện
     private void updateDateDisplay() {
         TaskDetailFormHelper.updateDateDisplay(this, binding, selectedDate);
     }
 
+    // Cập nhật chuỗi hiển thị giờ bắt đầu
     private void updateTimeDisplay() {
         TaskDetailFormHelper.updateTimeDisplay(this, binding, selectedDate, selectedStartHour, selectedStartMinute);
     }
 
+    // Mở hộp thoại chọn ngày thực hiện
     private void showDatePicker() {
         UiUtils.pickDate(this, selectedDate != null ? selectedDate : DateUtils.formatDbDate(new Date()), (date, dbDate) -> {
             selectedDate = dbDate;
@@ -300,6 +311,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         });
     }
 
+    // Mở hộp thoại chọn giờ bắt đầu công việc
     private void showTimePicker() {
         if (selectedDate == null) {
             selectedDate = DateUtils.formatDbDate(new Date());
@@ -320,6 +332,7 @@ public class TaskDetailActivity extends AppCompatActivity {
                 });
     }
 
+    // Tải danh sách danh mục và nhãn từ database
     private void loadCategoriesAndTags(boolean captureInitialFingerprint) {
         AppExecutors.getInstance().diskIO().execute(() -> {
             List<CategoryItem> categories = dbHelper.getAllCategories();
@@ -332,6 +345,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         });
     }
 
+    // Tải thông tin chi tiết của công việc đang chỉnh sửa
     private void loadExistingTask(long id) {
         setLoading(true);
         AppExecutors.getInstance().diskIO().execute(() -> {
@@ -380,6 +394,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         });
     }
 
+    // Đổ danh sách danh mục vào nhóm chip
     private void bindCategories(List<CategoryItem> categories) {
         availableCategories.clear();
         if (categories != null) availableCategories.addAll(categories);
@@ -389,6 +404,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         if (effective != null) selectedCategoryCode = effective;
     }
 
+    // Đổ danh sách nhãn hiện có vào nhóm chip
     private void bindExistingTags(List<TagItem> tags) {
         availableTags.clear();
         if (tags != null) availableTags.addAll(tags);
@@ -404,10 +420,12 @@ public class TaskDetailActivity extends AppCompatActivity {
                 });
     }
 
+    // Lấy mã danh mục đang chọn hoặc mặc định
     private String getSelectedCategoryCode() {
         return !TextUtils.isEmpty(selectedCategoryCode) ? selectedCategoryCode : Category.OTHERS.name();
     }
 
+    // Tìm đối tượng danh mục tương ứng với mã đang chọn
     @Nullable
     private CategoryItem findSelectedCategoryItem() {
         String code = getSelectedCategoryCode();
@@ -417,32 +435,39 @@ public class TaskDetailActivity extends AppCompatActivity {
         return null;
     }
 
+    // Lấy mức độ ưu tiên đang chọn trên form
     private Priority getSelectedPriority() {
         return TaskDetailFormHelper.getSelectedEnum(PRIORITIES, priorityChips, 0);
     }
 
+    // Lấy quy tắc lặp lại đang chọn trên form
     private RepeatRule getSelectedRepeatRule() {
         return TaskDetailFormHelper.getSelectedEnum(REPEAT_RULES, repeatChips, 0);
     }
 
+    // Lấy giờ bắt đầu hợp lệ hoặc -1 nếu chưa chọn
     private int getSelectedStartHour() {
         return (selectedDate != null && selectedStartHour >= 0 && selectedStartHour <= 23) ? selectedStartHour : -1;
     }
 
+    // Lấy phút bắt đầu hợp lệ trong khoảng 0 đến 59
     private int getSelectedStartMinute() {
         return getSelectedStartHour() >= 0 ? Math.max(0, Math.min(59, selectedStartMinute)) : 0;
     }
 
+    // Lấy thời lượng công việc theo phút từ spinner
     private int getSelectedDurationMinutes() {
         int pos = binding.spinnerDuration.getSelectedItemPosition();
         return (pos >= 0 && pos < DURATION_MINUTES_VALUES.length) ? DURATION_MINUTES_VALUES[pos] : 60;
     }
 
+    // Lấy số phút nhắc trước từ spinner
     private int getSelectedReminderLeadMinutes() {
         int pos = binding.spinnerReminderLead.getSelectedItemPosition();
         return (pos >= 0 && pos < REMINDER_LEAD_VALUES.length) ? REMINDER_LEAD_VALUES[pos] : Task.REMINDER_USE_DEFAULT;
     }
 
+    // Tạo chuỗi dấu vân tay để phát hiện thay đổi trên form
     private String formFingerprint() {
         StringBuilder sb = new StringBuilder();
         sb.append(binding.etTaskTitle.getText().toString().trim()).append('\0')
@@ -464,23 +489,27 @@ public class TaskDetailActivity extends AppCompatActivity {
         return sb.toString();
     }
 
+    // Cập nhật nhãn nút lưu trữ hoặc khôi phục công việc
     private void updateArchiveButton(boolean archived) {
         binding.btnArchiveTask.setVisibility(View.VISIBLE);
         binding.btnArchiveTask.setText(archived ? R.string.restore : R.string.archive);
     }
 
+    // Cập nhật trạng thái chip đánh dấu hoàn thành
     private void updateCompletedChip(boolean completed) {
         binding.chipTaskCompleted.setVisibility(View.VISIBLE);
         binding.chipTaskCompleted.setChecked(completed);
         binding.chipTaskCompleted.setText(completed ? R.string.task_completed_status : R.string.mark_completed);
     }
 
+    // Thực thi tác vụ trên luồng UI nếu activity còn sống
     private void showOnUi(Runnable action) {
         runOnUiThread(() -> {
             if (!isFinishing() && !isDestroyed()) action.run();
         });
     }
 
+    // Kiểm tra thay đổi chưa lưu trước khi lưu trữ hoặc khôi phục
     private void toggleArchiveTask() {
         if (currentTask == null || taskId <= 0 || isSaving) return;
         if (initialFingerprint != null && !initialFingerprint.equals(formFingerprint())) {
@@ -491,6 +520,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         performToggleArchiveTask();
     }
 
+    // Cập nhật trạng thái lưu trữ trong database và lịch nhắc
     private void performToggleArchiveTask() {
         if (currentTask == null || taskId <= 0 || isSaving) return;
         boolean targetArchived = !currentTask.isArchived();
@@ -522,6 +552,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         });
     }
 
+    // Hỏi xác nhận bỏ thay đổi nếu form đã bị chỉnh sửa
     private void handleCloseAttempt() {
         if (initialFingerprint != null && !initialFingerprint.equals(formFingerprint())) {
             TaskDetailDialogs.showDiscardConfirm(this, this::finish);
@@ -530,6 +561,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         }
     }
 
+    // Hiển thị lại toàn bộ danh sách công việc con
     private void renderSubtasks() {
         TaskDetailFormHelper.renderSubtasks(this, binding.layoutDetailSubtasks, currentSubtasks,
                 new TaskDetailFormHelper.SubtaskRowListener() {
@@ -559,6 +591,7 @@ public class TaskDetailActivity extends AppCompatActivity {
                 });
     }
 
+    // Kiểm tra xem tất cả việc con đã hoàn thành chưa
     private boolean allSubtasksCompleted() {
         if (currentSubtasks.isEmpty()) return false;
         for (Subtask s : currentSubtasks) {
@@ -567,6 +600,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         return true;
     }
 
+    // Mở hộp thoại thêm mới hoặc sửa việc con
     private void openSubtaskDialog(@Nullable Subtask existing) {
         TaskDetailDialogs.showSubtaskDialog(this, existing, title -> {
             if (existing != null) existing.setTitle(title);
@@ -575,6 +609,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         });
     }
 
+    // Kiểm tra tiêu đề và quyền thông báo trước khi lưu
     private void saveTask() {
         if (isSaving) return;
         if (TextUtils.isEmpty(binding.etTaskTitle.getText().toString().trim())) {
@@ -593,6 +628,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         checkConflictsAndSave();
     }
 
+    // Kiểm tra trùng lịch trước khi tiến hành lưu công việc
     private void checkConflictsAndSave() {
         if (isSaving) return;
         int startH = getSelectedStartHour();
@@ -617,6 +653,7 @@ public class TaskDetailActivity extends AppCompatActivity {
         });
     }
 
+    // Lưu công việc, xử lý lặp lại và cập nhật lịch nhắc
     private void performSaveTask() {
         if (isSaving) return;
         String title = binding.etTaskTitle.getText().toString().trim();

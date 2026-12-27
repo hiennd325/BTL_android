@@ -73,6 +73,7 @@ public class SettingsActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String[]> importLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::handleImportUri);
 
+    // Khởi tạo màn hình cài đặt và các mục tùy chọn
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -91,6 +92,7 @@ public class SettingsActivity extends AppCompatActivity {
                 importLauncher.launch(new String[]{"application/json", "text/plain", "*/*"}));
     }
 
+    // Hiển thị danh sách danh mục để quản lý
     private void showManageCategoriesDialog() {
         AppExecutors.getInstance().diskIO().execute(() -> {
             List<CategoryItem> categories = dbHelper.getAllCategories();
@@ -115,6 +117,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // Mở hộp thoại thêm mới hoặc chỉnh sửa danh mục
     private void showCategoryEditorDialog(@Nullable CategoryItem existing) {
         boolean isEdit = existing != null;
         final String[] chosenColor = {isEdit ? existing.getColorHex() : CATEGORY_COLOR_PALETTE[0]};
@@ -283,6 +286,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // Xác nhận xóa danh mục và chọn danh mục chuyển tiếp
     private void confirmDeleteCategory(CategoryItem category) {
         AppExecutors.getInstance().diskIO().execute(() -> {
             int affectedCount = dbHelper.getTaskCountForCategory(category.getId());
@@ -324,6 +328,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // Thực hiện xóa danh mục trong database nền
     private void performDeleteCategory(long categoryId, long targetCategoryId) {
         AppExecutors.getInstance().diskIO().execute(() -> {
             boolean deleted = dbHelper.deleteCategory(categoryId, targetCategoryId);
@@ -337,6 +342,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // Hiển thị danh sách nhãn (tag) để quản lý
     private void showManageTagsDialog() {
         AppExecutors.getInstance().diskIO().execute(() -> {
             List<TagItem> tags = dbHelper.getAllTags();
@@ -361,6 +367,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // Mở hộp thoại chọn đổi tên hoặc xóa nhãn
     private void showTagOptionsDialog(TagItem tag) {
         String[] opts = {getString(R.string.rename), getString(R.string.delete)};
         new AlertDialog.Builder(this)
@@ -376,6 +383,7 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
+    // Mở hộp thoại tạo mới hoặc đổi tên nhãn
     private void showTagNameDialog(@Nullable TagItem existing) {
         boolean isRename = existing != null;
         EditText input = new EditText(this);
@@ -423,6 +431,7 @@ public class SettingsActivity extends AppCompatActivity {
         UiUtils.showKeyboard(input);
     }
 
+    // Xác nhận và thực hiện xóa nhãn khỏi database
     private void confirmDeleteTag(TagItem tag) {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_tag_title)
@@ -441,6 +450,7 @@ public class SettingsActivity extends AppCompatActivity {
                 .show();
     }
 
+    // Thiết lập công tắc và nút chọn giờ yên lặng
     private void setupQuietHoursControls() {
         MaterialSwitch switchQuiet = findViewById(R.id.switch_quiet_hours);
         TextView btnStart = findViewById(R.id.btn_quiet_start_time);
@@ -469,6 +479,7 @@ public class SettingsActivity extends AppCompatActivity {
         }));
     }
 
+    // Cập nhật trạng thái và nhãn hiển thị giờ yên lặng
     private void updateQuietHoursViews(View timesLayout, TextView btnStart, TextView btnEnd) {
         boolean enabled = AppPreferences.isQuietHoursEnabled(this);
         if (timesLayout != null) {
@@ -488,6 +499,7 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
+    // Mở hộp thoại chọn giờ bắt đầu hoặc kết thúc yên lặng
     private void showQuietTimePicker(boolean isStart, int currentMinutes, IntConsumer onPicked) {
         int normalized = AppPreferences.normalizeQuietMinutes(currentMinutes);
         TimePickerDialog dialog = new TimePickerDialog(
@@ -502,6 +514,7 @@ public class SettingsActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    // Định dạng số phút trong ngày thành chuỗi giờ
     private String formatMinutesOfDay(int minutesOfDay) {
         int normalized = AppPreferences.normalizeQuietMinutes(minutesOfDay);
         Calendar cal = Calendar.getInstance();
@@ -510,10 +523,12 @@ public class SettingsActivity extends AppCompatActivity {
         return DateFormat.getTimeFormat(this).format(cal.getTime());
     }
 
+    // Đặt lại lịch nhắc sau khi thay đổi giờ yên lặng
     private void rescheduleAfterQuietHoursChange() {
         rescheduleAllAndToast(R.string.quiet_hours_updated);
     }
 
+    // Đặt lại toàn bộ lịch nhắc và hiện thông báo
     private void rescheduleAllAndToast(int msgRes) {
         Context appCtx = getApplicationContext();
         AppExecutors.getInstance().diskIO().execute(() -> {
@@ -522,16 +537,19 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // Bật hoặc tắt thanh tiến trình tải dữ liệu
     private void setLoading(boolean loading) {
         if (progressLoading != null) progressLoading.setVisibility(loading ? View.VISIBLE : View.GONE);
     }
 
+    // Hiển thị thông báo ngắn trên luồng giao diện chính
     private void toastOnMain(String msg) {
         AppExecutors.getInstance().mainThread().execute(() -> {
             if (!isFinishing() && !isDestroyed()) Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
         });
     }
 
+    // Thiết lập nhóm chip chọn giao diện sáng tối
     private void setupThemeSelector() {
         ChipGroup group = findViewById(R.id.chip_group_theme);
         int cur = AppPreferences.getThemeMode(this);
@@ -550,6 +568,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // Thiết lập nhóm chip chọn thời gian nhắc nhở trước
     private void setupLeadTimeSelector() {
         ChipGroup group = findViewById(R.id.chip_group_lead_time);
         int cur = AppPreferences.getReminderLeadMinutes(this);
@@ -570,6 +589,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // Xuất toàn bộ dữ liệu và cài đặt ra file JSON
     private void handleExportUri(Uri uri) {
         if (uri == null) return;
         setLoading(true);
@@ -601,6 +621,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // Đọc file sao lưu JSON và hỏi cách nhập dữ liệu
     private void handleImportUri(Uri uri) {
         if (uri == null) return;
         setLoading(true);
@@ -641,6 +662,7 @@ public class SettingsActivity extends AppCompatActivity {
         });
     }
 
+    // Thực hiện gộp hoặc thay thế dữ liệu từ file sao lưu
     private void performImport(TaskBackupManager.BackupPayload payload, boolean replaceExisting) {
         setLoading(true);
         Context appCtx = getApplicationContext();

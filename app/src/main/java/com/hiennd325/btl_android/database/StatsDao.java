@@ -25,11 +25,13 @@ class StatsDao {
     private final DatabaseHelper helper;
     private final CategoryDao categoryDao;
 
+    // Khởi tạo StatsDao với DatabaseHelper và CategoryDao
     StatsDao(DatabaseHelper helper, CategoryDao categoryDao) {
         this.helper = helper;
         this.categoryDao = categoryDao;
     }
 
+    // Lấy số công việc hoàn thành và tổng số trong ngày
     int[] getDailyProgress(String date) {
         if (date == null || date.trim().isEmpty()) return new int[]{0, 0};
         String sql = "SELECT COUNT(*), COALESCE(SUM(CASE WHEN " + COL_TASK_COMPLETED + " = 1 THEN 1 ELSE 0 END), 0)"
@@ -40,6 +42,7 @@ class StatsDao {
         return new int[]{0, 0};
     }
 
+    // Đếm số công việc theo từng danh mục tích hợp trong ngày
     Map<Category, Integer> getCategoryCounts(String date) {
         Map<Category, Integer> counts = new HashMap<>();
         for (Category c : Category.values()) counts.put(c, 0);
@@ -52,6 +55,7 @@ class StatsDao {
         return counts;
     }
 
+    // Đếm số công việc theo mã danh mục trong ngày
     Map<String, Integer> getCategoryCountsByCode(String date) {
         Map<String, Integer> counts = new HashMap<>();
         if (date == null || date.trim().isEmpty()) return counts;
@@ -66,6 +70,7 @@ class StatsDao {
         return counts;
     }
 
+    // Tổng hợp dữ liệu thống kê theo khoảng thời gian
     StatsSummary getStatsSummary(String todayDate, StatsRange range) {
         SQLiteDatabase db = helper.getReadableDatabase();
         List<CategoryItem> allCategories = categoryDao.getAllCategoriesInternal(db);
@@ -193,6 +198,7 @@ class StatsDao {
                 categoryTotal, categoryDone, categoryStats, dayLabels, dayDates, dayTotal, dayDone);
     }
 
+    // Cộng hoặc trừ số ngày từ chuỗi ngày cơ sở
     static String offsetDbDate(String baseDate, int days) {
         Date parsed = DateUtils.parseDbDate(baseDate);
         Calendar cal = Calendar.getInstance();

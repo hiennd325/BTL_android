@@ -49,6 +49,7 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
     private DatabaseHelper dbHelper;
     private DatabaseHelper.StatsRange currentRange = DatabaseHelper.StatsRange.ALL;
 
+    // Khởi tạo giao diện fragment thống kê
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -56,6 +57,7 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         return inflater.inflate(R.layout.fragment_stats, container, false);
     }
 
+    // Ánh xạ view, bộ lọc thời gian và sự kiện click thẻ
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -142,17 +144,20 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         }
     }
 
+    // Cuộn nội dung thống kê lên đầu trang
     @Override
     public void scrollToTop() {
         if (scrollStats != null) scrollStats.smoothScrollTo(0, 0);
     }
 
+    // Lưu lại khoảng thời gian thống kê đang chọn
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString(KEY_STATS_RANGE, currentRange.name());
     }
 
+    // Tải lại số liệu khi fragment hiển thị lại
     @Override
     public void onResume() {
         super.onResume();
@@ -161,6 +166,7 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         }
     }
 
+    // Truy vấn dữ liệu thống kê ở luồng nền
     public void loadStats() {
         if (dbHelper == null || !isAdded()) return;
         final String today = DateUtils.formatDbDate(new Date());
@@ -175,6 +181,7 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         });
     }
 
+    // Gắn dữ liệu thống kê tổng quan, biểu đồ ngày và danh mục
     private void bindSummary(DatabaseHelper.StatsSummary summary) {
         boolean isEmpty = summary.total == 0;
         if (scrollStats != null) scrollStats.setVisibility(isEmpty ? View.GONE : View.VISIBLE);
@@ -231,6 +238,7 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         }
     }
 
+    // Xác định màu sắc hiển thị cho thanh tiến độ danh mục
     private int resolveCategoryStatColor(Context ctx, DatabaseHelper.CategoryStat stat) {
         if (stat != null && stat.code != null) {
             for (Category c : Category.values()) {
@@ -250,6 +258,7 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         return ContextCompat.getColor(ctx, R.color.cat_others_accent);
     }
 
+    // Tạo và thêm một hàng thanh tiến độ vào container
     private void addProgressRow(LinearLayout container, String label, int done, int total,
                                 int tintColor, float labelWeight, boolean addBottomMargin,
                                 @Nullable View.OnClickListener clickListener) {
@@ -319,6 +328,7 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         container.addView(row);
     }
 
+    // Chuyển đổi đơn vị dp sang pixel
     private static int dp(Context ctx, int dp) {
         return Math.round(UiUtils.dpToPx(ctx, dp));
     }

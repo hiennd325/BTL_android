@@ -19,10 +19,12 @@ class CategoryDao {
 
     private final DatabaseHelper helper;
 
+    // Khởi tạo CategoryDao với DatabaseHelper
     CategoryDao(DatabaseHelper helper) {
         this.helper = helper;
     }
 
+    // Tạo sẵn các danh mục mặc định nếu chưa có
     void seedDefaultCategories(SQLiteDatabase db) {
         Object[][] defaults = {
                 {Category.HEALTH.name(), "Sức khỏe", CategoryItem.DEFAULT_COLOR_HEALTH, CategoryItem.ICON_HEART, 0},
@@ -42,6 +44,7 @@ class CategoryDao {
         }
     }
 
+    // Gán category_id cho các công việc cũ chưa có liên kết
     void backfillTaskCategories(SQLiteDatabase db) {
         long othersId = findCategoryIdByCode(db, Category.OTHERS.name());
         db.execSQL("UPDATE " + TABLE_TASKS + " SET " + COL_TASK_CATEGORY_ID
@@ -55,10 +58,12 @@ class CategoryDao {
         }
     }
 
+    // Lấy tất cả danh mục theo thứ tự sắp xếp
     List<CategoryItem> getAllCategories() {
         return getAllCategoriesInternal(helper.getReadableDatabase());
     }
 
+    // Truy vấn tất cả danh mục từ kết nối db
     List<CategoryItem> getAllCategoriesInternal(SQLiteDatabase db) {
         List<CategoryItem> list = new ArrayList<>();
         try (Cursor c = db.query(TABLE_CATEGORIES, null, null, null, null, null,
@@ -68,11 +73,13 @@ class CategoryDao {
         return list;
     }
 
+    // Tìm danh mục theo mã code
     CategoryItem getCategoryByCode(String code) {
         if (code == null || code.trim().isEmpty()) return null;
         return getCategoryByCodeInternal(helper.getReadableDatabase(), CategoryItem.normalizeCode(code));
     }
 
+    // Tìm danh mục theo mã đã chuẩn hóa trong db
     CategoryItem getCategoryByCodeInternal(SQLiteDatabase db, String normalizedCode) {
         try (Cursor c = db.query(TABLE_CATEGORIES, null, COL_CAT_CODE + " = ?",
                 new String[]{normalizedCode}, null, null, null, "1")) {
@@ -81,6 +88,7 @@ class CategoryDao {
         return null;
     }
 
+    // Tìm danh mục theo id
     CategoryItem getCategoryById(long id) {
         if (id <= 0) return null;
         try (Cursor c = helper.getReadableDatabase().query(TABLE_CATEGORIES, null, COL_CAT_ID + " = ?",
@@ -90,6 +98,7 @@ class CategoryDao {
         return null;
     }
 
+    // Lấy id danh mục theo mã code
     long findCategoryIdByCode(SQLiteDatabase db, String code) {
         if (code == null || code.trim().isEmpty()) return -1;
         try (Cursor c = db.query(TABLE_CATEGORIES, new String[]{COL_CAT_ID}, COL_CAT_CODE + " = ?",
@@ -99,11 +108,13 @@ class CategoryDao {
         return -1;
     }
 
+    // Thêm danh mục mới trong transaction
     long insertCategory(CategoryItem item) {
         if (item == null || item.getName().trim().isEmpty()) return -1;
         return helper.inTx(db -> insertCategoryInternal(db, item));
     }
 
+    // Thực hiện chèn danh mục và sinh mã duy nhất
     private long insertCategoryInternal(SQLiteDatabase db, CategoryItem item) {
         String name = item.getName().trim();
         if (name.isEmpty()) return -1;
@@ -138,6 +149,7 @@ class CategoryDao {
         return id;
     }
 
+    // Tạo mã code duy nhất cho danh mục tùy chỉnh
     private String generateUniqueCategoryCode(SQLiteDatabase db, String name) {
         String base = "CUSTOM_" + CategoryItem.normalizeCode(name);
         if (base.length() > 28) base = base.substring(0, 28);
@@ -149,6 +161,7 @@ class CategoryDao {
         return candidate;
     }
 
+    // Cập nhật thông tin danh mục
     int updateCategory(CategoryItem item) {
         if (item == null || item.getId() <= 0 || item.getName().trim().isEmpty()) return 0;
         ContentValues cv = new ContentValues();
@@ -159,6 +172,7 @@ class CategoryDao {
                 new String[]{String.valueOf(item.getId())});
     }
 
+    // Xóa danh mục tùy chỉnh và chuyển công việc sang danh mục đích
     boolean deleteCategory(long categoryId, long targetCategoryId) {
         if (categoryId <= 0) return false;
         return helper.inTx(db -> {
@@ -199,6 +213,7 @@ class CategoryDao {
         });
     }
 
+    // Đếm tổng số công việc thuộc danh mục
     int getTaskCountForCategory(long categoryId) {
         if (categoryId <= 0) return 0;
         CategoryItem item = getCategoryById(categoryId);
@@ -210,6 +225,7 @@ class CategoryDao {
         return 0;
     }
 
+    // Đếm số công việc chưa lưu trữ theo từng mã danh mục
     Map<String, Integer> getCategoryTotalTaskCounts() {
         Map<String, Integer> counts = new HashMap<>();
         String sql = "SELECT " + COL_TASK_CATEGORY + ", COUNT(*) FROM " + TABLE_TASKS
@@ -223,6 +239,7 @@ class CategoryDao {
         return counts;
     }
 
+    // Xác định danh mục phù hợp nhất cho công việc
     CategoryItem resolveCategoryForTask(SQLiteDatabase db, Task t) {
         if (t.getCategoryId() > 0) {
             try (Cursor c = db.query(TABLE_CATEGORIES, null, COL_CAT_ID + " = ?",
@@ -235,6 +252,7 @@ class CategoryDao {
         return getCategoryByCodeInternal(db, Category.OTHERS.name());
     }
 
+    // Chuyển dòng Cursor thành đối tượng CategoryItem
     static CategoryItem parseCategory(Cursor c) {
         return new CategoryItem(
                 c.getLong(c.getColumnIndexOrThrow(COL_CAT_ID)),

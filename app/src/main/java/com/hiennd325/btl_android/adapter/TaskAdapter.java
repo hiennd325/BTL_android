@@ -50,6 +50,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         final boolean isOverdue;
         final Task task;
 
+        // Khởi tạo item tiêu đề nhóm
         ListItem(String headerTitle, boolean isOverdue) {
             this.viewType = TYPE_HEADER;
             this.headerTitle = headerTitle;
@@ -57,6 +58,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             this.task = null;
         }
 
+        // Khởi tạo item công việc
         ListItem(Task task, boolean isOverdue) {
             this.viewType = TYPE_TASK;
             this.headerTitle = null;
@@ -70,23 +72,28 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final OnTaskClickListener listener;
     private boolean showDateBadge;
 
+    // Khởi tạo TaskAdapter với context và listener
     public TaskAdapter(Context context, OnTaskClickListener listener) {
         this.context = context;
         this.listener = listener;
     }
 
+    // Bật hoặc tắt hiển thị badge ngày trên thẻ
     public void setShowDateBadge(boolean showDateBadge) {
         this.showDateBadge = showDateBadge;
     }
 
+    // Cập nhật danh sách công việc không có mục quá hạn
     public void setTasks(List<Task> newTasks) {
         setSections(Collections.emptyList(), newTasks, R.string.section_today_format);
     }
 
+    // Cập nhật nhóm quá hạn và nhóm công việc hôm nay
     public void setSections(List<Task> overdueTasks, List<Task> todayTasks) {
         setSections(overdueTasks, todayTasks, R.string.section_today_format);
     }
 
+    // Cập nhật danh sách theo nhóm và tính diff hiển thị
     public void setSections(List<Task> overdueTasks, List<Task> mainTasks, @StringRes int mainSectionTitleRes) {
         List<ListItem> newItems = new ArrayList<>();
         boolean hasOverdue = overdueTasks != null && !overdueTasks.isEmpty();
@@ -101,9 +108,12 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
 
         DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            // Trả về số phần tử của danh sách cũ
             @Override public int getOldListSize() { return items.size(); }
+            // Trả về số phần tử của danh sách mới
             @Override public int getNewListSize() { return newItems.size(); }
 
+            // Kiểm tra hai item có cùng đại diện một mục không
             @Override
             public boolean areItemsTheSame(int oldPos, int newPos) {
                 ListItem o = items.get(oldPos);
@@ -113,6 +123,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 return o.task != null && n.task != null && o.task.getId() == n.task.getId();
             }
 
+            // Kiểm tra nội dung hai item có giống hệt nhau không
             @Override
             public boolean areContentsTheSame(int oldPos, int newPos) {
                 ListItem o = items.get(oldPos);
@@ -142,6 +153,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                         && subtasksEqual(a.getSubtasks(), b.getSubtasks());
             }
 
+            // So sánh hai danh sách công việc con
             private boolean subtasksEqual(List<Subtask> a, List<Subtask> b) {
                 int sa = a == null ? 0 : a.size();
                 int sb = b == null ? 0 : b.size();
@@ -162,10 +174,12 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         diff.dispatchUpdatesTo(this);
     }
 
+    // Lấy công việc tại vị trí trong adapter
     public Task getTaskAt(int position) {
         return (position >= 0 && position < items.size()) ? items.get(position).task : null;
     }
 
+    // Xóa tạm công việc tại vị trí và ẩn tiêu đề rỗng
     public void removeTaskAt(int position) {
         if (position >= 0 && position < items.size() && items.get(position).viewType == TYPE_TASK) {
             items.remove(position);
@@ -178,11 +192,13 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
     }
 
+    // Trả về loại view của item tại vị trí
     @Override
     public int getItemViewType(int position) {
         return items.get(position).viewType;
     }
 
+    // Tạo ViewHolder cho tiêu đề hoặc công việc
     @NonNull
     @Override
     public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -192,6 +208,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                 : new TaskViewHolder(inf.inflate(R.layout.item_task, parent, false));
     }
 
+    // Gắn dữ liệu vào ViewHolder tương ứng
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         ListItem item = items.get(position);
@@ -199,6 +216,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         else if (holder instanceof TaskViewHolder && item.task != null) ((TaskViewHolder) holder).bind(item.task, item.isOverdue);
     }
 
+    // Trả về tổng số item hiển thị
     @Override
     public int getItemCount() {
         return items.size();
@@ -207,12 +225,14 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     public class HeaderViewHolder extends RecyclerView.ViewHolder {
         private final TextView tvTitle, tvAction;
 
+        // Ánh xạ view cho tiêu đề nhóm
         public HeaderViewHolder(@NonNull View itemView) {
             super(itemView);
             tvTitle = itemView.findViewById(R.id.tv_section_title);
             tvAction = itemView.findViewById(R.id.tv_section_action);
         }
 
+        // Gắn nội dung và hành động cho tiêu đề nhóm
         public void bind(ListItem item) {
             tvTitle.setText(item.headerTitle);
             tvTitle.setTextColor(ContextCompat.getColor(context, item.isOverdue ? R.color.priority_high_text : R.color.text_gray));
@@ -234,6 +254,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         private final ProgressBar pbSubtaskProgress;
         private final LinearLayout layoutSubtasksContainer;
 
+        // Ánh xạ các view của thẻ công việc
         public TaskViewHolder(@NonNull View itemView) {
             super(itemView);
             layoutContent = itemView.findViewById(R.id.layout_task_content);
@@ -256,6 +277,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             layoutSubtasksContainer = itemView.findViewById(R.id.layout_subtasks_container);
         }
 
+        // Gắn đầy đủ dữ liệu và sự kiện cho thẻ công việc
         public void bind(Task task, boolean isOverdue) {
             tvTitle.setText(task.getTitle());
             cbTask.setOnCheckedChangeListener(null);
@@ -344,6 +366,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             layoutContent.setOnClickListener(v -> { if (listener != null) listener.onTaskClick(task); });
         }
 
+        // Hiển thị danh sách công việc con và sự kiện tick
         private void bindSubtasks(Task task) {
             layoutSubtasksContainer.removeAllViews();
             updateSubtaskProgress(task);
@@ -375,6 +398,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             }
         }
 
+        // Cập nhật thanh tiến độ công việc con
         private void updateSubtaskProgress(Task task) {
             if (!task.hasSubtasks()) {
                 layoutSubtaskProgress.setVisibility(View.GONE);
@@ -388,6 +412,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             tvSubtaskProgress.setText(context.getString(R.string.subtask_progress_format, done, total));
         }
 
+        // Đổi màu thanh nhấn bên trái thẻ công việc
         private void updateAccentColor(Task task, boolean isOverdue) {
             int color;
             if (!task.isCompleted() && (isOverdue || task.getPriority() == Priority.HIGH)) {
@@ -400,6 +425,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             viewTaskAccent.setBackgroundColor(color);
         }
 
+        // Định dạng danh sách thẻ thành chuỗi hiển thị
         private String formatTagsBadge(List<String> tags) {
             if (tags == null || tags.isEmpty()) return null;
             StringBuilder sb = new StringBuilder();
@@ -413,6 +439,7 @@ public class TaskAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             return sb.length() > 0 ? sb.toString() : null;
         }
 
+        // Cập nhật gạch ngang và màu chữ theo trạng thái xong
         private void updateTextStyle(TextView tv, boolean completed) {
             tv.setPaintFlags(completed ? (tv.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
                     : (tv.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG));

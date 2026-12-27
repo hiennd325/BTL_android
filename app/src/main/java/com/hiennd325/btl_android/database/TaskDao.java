@@ -37,6 +37,7 @@ class TaskDao {
     private final TagDao tagDao;
     private final SubtaskDao subtaskDao;
 
+    // Khởi tạo TaskDao với các DAO phụ thuộc
     TaskDao(DatabaseHelper helper, CategoryDao categoryDao, TagDao tagDao, SubtaskDao subtaskDao) {
         this.helper = helper;
         this.categoryDao = categoryDao;
@@ -44,6 +45,7 @@ class TaskDao {
         this.subtaskDao = subtaskDao;
     }
 
+    // Chuyển đối tượng Task thành ContentValues để ghi db
     private ContentValues taskCv(SQLiteDatabase db, Task t) {
         CategoryItem resolvedCat = categoryDao.resolveCategoryForTask(db, t);
         String catCode = resolvedCat != null ? resolvedCat.getCode() : t.getCategoryCode();
@@ -71,6 +73,7 @@ class TaskDao {
         return cv;
     }
 
+    // Chèn công việc cùng công việc con và thẻ trong db
     private long insertTaskInternal(SQLiteDatabase db, Task task) {
         long id = db.insert(TABLE_TASKS, null, taskCv(db, task));
         task.setId(id);
@@ -79,10 +82,12 @@ class TaskDao {
         return id;
     }
 
+    // Thêm công việc mới trong transaction
     long insertTask(Task task) {
         return helper.inTx(db -> insertTaskInternal(db, task));
     }
 
+    // Cập nhật công việc, công việc con và thẻ liên quan
     int updateTask(Task task) {
         return helper.inTx(db -> {
             String[] idArg = {String.valueOf(task.getId())};
@@ -106,6 +111,7 @@ class TaskDao {
         });
     }
 
+    // Cập nhật trạng thái hoàn thành của công việc
     void updateTaskCompleted(long taskId, boolean isCompleted) {
         ContentValues cv = new ContentValues();
         cv.put(COL_TASK_COMPLETED, isCompleted ? 1 : 0);
@@ -113,12 +119,14 @@ class TaskDao {
                 new String[]{String.valueOf(taskId)});
     }
 
+    // Dời một công việc sang ngày mới
     Task rescheduleTaskToDate(long taskId, String newDate) {
         if (taskId <= 0 || newDate == null || newDate.trim().isEmpty()) return null;
         List<Task> res = rescheduleTasksToDates(Collections.singletonMap(taskId, newDate));
         return res.isEmpty() ? null : res.get(0);
     }
 
+    // Dời danh sách công việc sang cùng một ngày mới
     List<Task> rescheduleTasksToDate(List<Long> taskIds, String newDate) {
         if (taskIds == null || taskIds.isEmpty() || newDate == null || newDate.trim().isEmpty()) {
             return new ArrayList<>();
@@ -128,6 +136,7 @@ class TaskDao {
         return rescheduleTasksToDates(map);
     }
 
+    // Dời nhiều công việc sang các ngày đích tương ứng
     List<Task> rescheduleTasksToDates(Map<Long, String> taskDates) {
         if (taskDates == null || taskDates.isEmpty()) return new ArrayList<>();
         return helper.inTx(db -> {
@@ -148,6 +157,7 @@ class TaskDao {
         });
     }
 
+    // Cập nhật trạng thái lưu trữ của công việc
     void setTaskArchived(long taskId, boolean archived) {
         if (taskId <= 0) return;
         ContentValues cv = new ContentValues();
@@ -156,11 +166,13 @@ class TaskDao {
                 new String[]{String.valueOf(taskId)});
     }
 
+    // Lấy danh sách công việc đã lưu trữ theo từ khóa
     List<Task> getArchivedTasks(String searchQuery) {
         return queryTasks(SELECT_TASK_WITH_CAT + "WHERE t." + COL_TASK_ARCHIVED + " = 1 ORDER BY t."
                 + COL_TASK_DATE + " DESC, t." + COL_TASK_ID + " DESC", null, normalizeSearch(searchQuery), true);
     }
 
+    // Xóa công việc và gỡ tham chiếu lặp lại trỏ tới nó
     int deleteTask(long taskId) {
         return helper.inTx(db -> {
             ContentValues clearNext = new ContentValues();
@@ -171,10 +183,12 @@ class TaskDao {
         });
     }
 
+    // Lấy công việc theo id
     Task getTaskById(long id) {
         return getTaskByIdInternal(helper.getReadableDatabase(), id);
     }
 
+    // Truy vấn công việc kèm danh sách công việc con theo id
     private Task getTaskByIdInternal(SQLiteDatabase db, long id) {
         try (Cursor c = db.rawQuery(SELECT_TASK_WITH_CAT + "WHERE t." + COL_TASK_ID + " = ? LIMIT 1",
                 new String[]{String.valueOf(id)})) {
@@ -187,6 +201,7 @@ class TaskDao {
         return null;
     }
 
+    // Lấy danh sách công việc theo các bộ lọc và sắp xếp
     List<Task> getTasks(String dateFilter, String categoryCodeFilter, String searchQuery,
                         Priority priorityFilter, String tagFilter,
                         boolean hideCompleted, SortOrder sortOrder) {
@@ -226,6 +241,7 @@ class TaskDao {
         return queryTasks(sql.toString(), args.toArray(new String[0]), normalizeSearch(searchQuery), true);
     }
 
+    // Lấy danh sách công việc quá hạn chưa hoàn thành
     List<Task> getOverdueTasks(String todayDate, String minDateOrNull, String categoryCodeFilter,
                                String searchQuery, Priority priorityFilter, String tagFilter) {
         if (todayDate == null || todayDate.trim().isEmpty()) return new ArrayList<>();
@@ -257,6 +273,7 @@ class TaskDao {
         return queryTasks(sql.toString(), args.toArray(new String[0]), normalizeSearch(searchQuery), true);
     }
 
+    // Lấy các công việc đã đặt giờ trong một ngày
     List<Task> getScheduledTasksForDate(String date) {
         if (date == null || date.trim().isEmpty()) return new ArrayList<>();
         return queryTasks(SELECT_TASK_WITH_CAT + "WHERE t." + COL_TASK_ARCHIVED + " = 0 AND t." + COL_TASK_DATE
@@ -265,6 +282,7 @@ class TaskDao {
                 new String[]{date.trim()}, null, false);
     }
 
+    // Lấy các công việc chưa xong có giờ từ ngày chỉ định
     List<Task> getUnfinishedScheduledTasks(String fromDate) {
         StringBuilder sql = new StringBuilder(SELECT_TASK_WITH_CAT + "WHERE t." + COL_TASK_ARCHIVED
                 + " = 0 AND t." + COL_TASK_COMPLETED + " = 0 AND t." + COL_TASK_START_HOUR
@@ -278,6 +296,7 @@ class TaskDao {
         return queryTasks(sql.toString(), args.toArray(new String[0]), null, false);
     }
 
+    // Tìm các công việc bị trùng khung giờ trong ngày
     List<Task> findConflictingTasks(String date, int startHour, int startMinute,
                                     int durationMinutes, long excludeTaskId) {
         List<Task> conflicts = new ArrayList<>();
@@ -296,6 +315,7 @@ class TaskDao {
         return conflicts;
     }
 
+    // Lấy công việc sắp tới hoặc kết quả tìm kiếm nâng cao
     List<Task> getUpcomingOrSearchTasks(String todayDate, String maxDateOrNull,
                                         UpcomingMode mode, String searchQuery,
                                         String categoryCodeFilter, Priority priorityFilter,
@@ -384,11 +404,13 @@ class TaskDao {
         return queryTasks(sql.toString(), args.toArray(new String[0]), normalizedSearch, true);
     }
 
+    // Lấy toàn bộ công việc không phân biệt trạng thái
     List<Task> getAllTasks() {
         return queryTasks(SELECT_TASK_WITH_CAT + "ORDER BY t." + COL_TASK_DATE + " ASC, t." + COL_TASK_ID + " ASC",
                 null, null, true);
     }
 
+    // Nhập danh mục, thẻ và công việc từ bản sao lưu
     int importBackupData(List<CategoryItem> categories, List<TagItem> tags,
                          List<Task> tasks, boolean replaceExisting) {
         if (tasks == null && categories == null && tags == null) return 0;
@@ -461,6 +483,7 @@ class TaskDao {
         });
     }
 
+    // Kiểm tra công việc trùng tiêu đề, ngày và giờ
     private static boolean taskExists(SQLiteDatabase db, Task t) {
         String date = t.getDate();
         String sql = "SELECT 1 FROM " + TABLE_TASKS + " WHERE LOWER(TRIM(" + COL_TASK_TITLE + ")) = LOWER(TRIM(?)) AND "
@@ -476,6 +499,7 @@ class TaskDao {
         }
     }
 
+    // Tạo lần lặp tiếp theo cho công việc định kỳ
     Task createNextOccurrenceIfRecurring(Task completedTask, String todayDate) {
         if (completedTask == null || completedTask.getRepeatRule() == RepeatRule.NONE) return null;
         String nextDate = DateUtils.getNextRepeatDateFromToday(
@@ -531,6 +555,7 @@ class TaskDao {
         });
     }
 
+    // Hoàn tác lần lặp tiếp theo nếu chưa hoàn thành
     long revertNextOccurrenceIfUncompleted(long srcTaskId) {
         if (srcTaskId <= 0) return -1;
         return helper.inTx(db -> {
@@ -555,6 +580,7 @@ class TaskDao {
         });
     }
 
+    // Liên kết id lần lặp tiếp theo vào công việc gốc
     private void linkNextOccurrence(SQLiteDatabase db, long srcId, long nextId) {
         if (srcId <= 0) return;
         ContentValues cv = new ContentValues();
@@ -562,6 +588,7 @@ class TaskDao {
         db.update(TABLE_TASKS, cv, COL_TASK_ID + " = ?", new String[]{String.valueOf(srcId)});
     }
 
+    // Khởi tạo dữ liệu mẫu nếu bảng công việc trống
     void seedSampleDataIfEmpty(String currentDate) {
         if (currentDate == null || currentDate.trim().isEmpty()) return;
         helper.inTx(db -> {
@@ -638,6 +665,7 @@ class TaskDao {
         });
     }
 
+    // Tạo nhanh một đối tượng Task cho dữ liệu mẫu
     private static Task makeSeed(String title, Category category, String date, int startHour, int startMinute,
                                  int durationMinutes, boolean completed, Priority priority, RepeatRule repeat,
                                  String notes, List<String> tags, List<Subtask> subtasks) {
@@ -652,12 +680,14 @@ class TaskDao {
         return t;
     }
 
+    // Chuẩn hóa từ khóa tìm kiếm bỏ dấu tiếng Việt
     private static String normalizeSearch(String q) {
         if (q == null) return null;
         String t = DateUtils.normalizeForSearch(q);
         return t.isEmpty() ? null : t;
     }
 
+    // Kiểm tra công việc có khớp từ khóa tìm kiếm không
     private static boolean matchesSearch(Task t, String q) {
         if (q == null) return true;
         if (t.getTitle() != null && DateUtils.normalizeForSearch(t.getTitle()).contains(q)) return true;
@@ -671,6 +701,7 @@ class TaskDao {
         return false;
     }
 
+    // Chạy truy vấn SQL và lọc theo từ khóa tìm kiếm
     private List<Task> queryTasks(String sql, String[] args, String normalizedSearch, boolean withSubtasks) {
         List<Task> list = new ArrayList<>();
         SQLiteDatabase db = helper.getReadableDatabase();
@@ -685,6 +716,7 @@ class TaskDao {
         return list;
     }
 
+    // Chuyển dòng Cursor thành đối tượng Task đầy đủ
     private Task parseTask(SQLiteDatabase db, Cursor c) {
         String rawCatCode = c.getString(c.getColumnIndexOrThrow(COL_TASK_CATEGORY));
         Task task = new Task(

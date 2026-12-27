@@ -23,13 +23,16 @@ public final class AppPreferences {
     public static final int MIN_QUIET_MINUTES = 0;
     public static final int MAX_QUIET_MINUTES = 1439;
 
+    // Ngăn khởi tạo trực tiếp lớp tiện ích
     private AppPreferences() {
     }
 
+    // Lấy đối tượng SharedPreferences của ứng dụng
     private static SharedPreferences getPrefs(Context context) {
         return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
+    // Lấy chế độ giao diện sáng/tối đã lưu
     public static int getThemeMode(Context context) {
         if (context == null) {
             return AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
@@ -43,6 +46,7 @@ public final class AppPreferences {
         return AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
     }
 
+    // Lưu và áp dụng chế độ giao diện sáng/tối
     public static void setThemeMode(Context context, int mode) {
         if (context == null) {
             return;
@@ -55,10 +59,12 @@ public final class AppPreferences {
         AppCompatDelegate.setDefaultNightMode(safeMode);
     }
 
+    // Áp dụng chế độ giao diện đã lưu khi mở app
     public static void applySavedTheme(Context context) {
         AppCompatDelegate.setDefaultNightMode(getThemeMode(context));
     }
 
+    // Lấy số phút nhắc trước mặc định
     public static int getReminderLeadMinutes(Context context) {
         if (context == null) {
             return DEFAULT_REMINDER_LEAD_MINUTES;
@@ -67,6 +73,7 @@ public final class AppPreferences {
         return normalizeLeadMinutes(saved);
     }
 
+    // Lưu số phút nhắc trước mặc định
     public static void setReminderLeadMinutes(Context context, int minutes) {
         if (context == null) {
             return;
@@ -74,6 +81,7 @@ public final class AppPreferences {
         getPrefs(context).edit().putInt(KEY_REMINDER_LEAD_MINUTES, normalizeLeadMinutes(minutes)).apply();
     }
 
+    // Chuẩn hóa số phút nhắc trước về giá trị hợp lệ
     public static int normalizeLeadMinutes(int minutes) {
         for (int allowed : ALLOWED_LEAD_MINUTES) {
             if (allowed == minutes) {
@@ -83,6 +91,7 @@ public final class AppPreferences {
         return DEFAULT_REMINDER_LEAD_MINUTES;
     }
 
+    // Kiểm tra đã tạo dữ liệu mẫu lần đầu chưa
     public static boolean hasInitialSeedCompleted(Context context) {
         if (context == null) {
             return false;
@@ -90,6 +99,7 @@ public final class AppPreferences {
         return getPrefs(context).getBoolean(KEY_INITIAL_SEED_COMPLETED, false);
     }
 
+    // Đánh dấu đã hoàn tất tạo dữ liệu mẫu
     public static void markInitialSeedCompleted(Context context) {
         if (context == null) {
             return;
@@ -97,6 +107,7 @@ public final class AppPreferences {
         getPrefs(context).edit().putBoolean(KEY_INITIAL_SEED_COMPLETED, true).apply();
     }
 
+    // Giới hạn số phút giờ yên lặng từ 0 đến 1439
     public static int normalizeQuietMinutes(int minutes) {
         if (minutes < MIN_QUIET_MINUTES) {
             return MIN_QUIET_MINUTES;
@@ -107,6 +118,7 @@ public final class AppPreferences {
         return minutes;
     }
 
+    // Kiểm tra tính năng giờ yên lặng có bật không
     public static boolean isQuietHoursEnabled(Context context) {
         if (context == null) {
             return DEFAULT_QUIET_HOURS_ENABLED;
@@ -114,6 +126,7 @@ public final class AppPreferences {
         return getPrefs(context).getBoolean(KEY_QUIET_HOURS_ENABLED, DEFAULT_QUIET_HOURS_ENABLED);
     }
 
+    // Bật hoặc tắt chế độ giờ yên lặng
     public static void setQuietHoursEnabled(Context context, boolean enabled) {
         if (context == null) {
             return;
@@ -121,6 +134,7 @@ public final class AppPreferences {
         getPrefs(context).edit().putBoolean(KEY_QUIET_HOURS_ENABLED, enabled).apply();
     }
 
+    // Lấy phút bắt đầu giờ yên lặng
     public static int getQuietStartMinutes(Context context) {
         if (context == null) {
             return DEFAULT_QUIET_START_MINUTES;
@@ -128,6 +142,7 @@ public final class AppPreferences {
         return normalizeQuietMinutes(getPrefs(context).getInt(KEY_QUIET_START_MINUTES, DEFAULT_QUIET_START_MINUTES));
     }
 
+    // Lưu phút bắt đầu giờ yên lặng
     public static void setQuietStartMinutes(Context context, int minutes) {
         if (context == null) {
             return;
@@ -135,6 +150,7 @@ public final class AppPreferences {
         getPrefs(context).edit().putInt(KEY_QUIET_START_MINUTES, normalizeQuietMinutes(minutes)).apply();
     }
 
+    // Lấy phút kết thúc giờ yên lặng
     public static int getQuietEndMinutes(Context context) {
         if (context == null) {
             return DEFAULT_QUIET_END_MINUTES;
@@ -142,6 +158,7 @@ public final class AppPreferences {
         return normalizeQuietMinutes(getPrefs(context).getInt(KEY_QUIET_END_MINUTES, DEFAULT_QUIET_END_MINUTES));
     }
 
+    // Lưu phút kết thúc giờ yên lặng
     public static void setQuietEndMinutes(Context context, int minutes) {
         if (context == null) {
             return;

@@ -89,12 +89,14 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private final List<Task> currentOverdueTasks = new ArrayList<>();
     private final List<CategoryItem> availableCategories = new ArrayList<>();
 
+    // Khởi tạo giao diện fragment Hôm nay
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_today, container, false);
     }
 
+    // Ánh xạ view, khởi tạo dữ liệu mẫu và sự kiện
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -148,11 +150,13 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         UiUtils.attachSwipeToDelete(rvTasks, taskAdapter, this::handleSwipeDelete);
     }
 
+    // Cuộn danh sách công việc lên đầu trang
     @Override
     public void scrollToTop() {
         if (rvTasks != null) rvTasks.smoothScrollToPosition(0);
     }
 
+    // Áp dụng bộ lọc mã danh mục từ màn hình khác
     public void applyExternalCategoryCodeFilter(@Nullable String code) {
         overdueOnlyFilter = false;
         selectedCategoryCode = (code != null && !code.trim().isEmpty())
@@ -160,14 +164,17 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         if (isAdded()) loadData();
     }
 
+    // Áp dụng bộ lọc danh mục từ màn hình khác
     public void applyExternalCategoryFilter(@Nullable Category category) {
         applyExternalCategoryCodeFilter(category != null ? category.name() : null);
     }
 
+    // Bật chế độ chỉ hiển thị các công việc quá hạn
     public void applyOverdueOnlyFilter() {
         applyOverdueOnlyFilter(null);
     }
 
+    // Lọc chỉ công việc quá hạn theo khoảng thời gian
     public void applyOverdueOnlyFilter(@Nullable DatabaseHelper.StatsRange range) {
         selectedCategoryCode = null;
         selectedPriorityFilter = null;
@@ -191,6 +198,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         }
     }
 
+    // Xóa toàn bộ bộ lọc và tìm kiếm hiện tại
     private void clearAllFilters() {
         selectedCategoryCode = null;
         selectedPriorityFilter = null;
@@ -212,6 +220,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         loadData();
     }
 
+    // Khôi phục trạng thái lọc và tìm kiếm từ Bundle
     private void restoreState(@Nullable Bundle state) {
         if (state == null) return;
         String cat = state.getString(KEY_CATEGORY_FILTER);
@@ -241,6 +250,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         currentSearchQuery = state.getString(KEY_SEARCH_QUERY, "");
     }
 
+    // Lưu trạng thái bộ lọc và tìm kiếm khi xoay màn hình
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -254,6 +264,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         outState.putString(KEY_SEARCH_QUERY, currentSearchQuery);
     }
 
+    // Làm mới ngày hôm nay và tải lại dữ liệu khi quay lại
     @Override
     public void onResume() {
         super.onResume();
@@ -263,12 +274,14 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         }
     }
 
+    // Cập nhật ngày hiện tại và nhãn tiêu đề đầu trang
     private void refreshTodayDate() {
         Date now = new Date();
         currentDate = DateUtils.formatDbDate(now);
         if (tvHeaderDate != null) tvHeaderDate.setText(DateUtils.formatHeaderDate(now));
     }
 
+    // Thiết lập thanh tìm kiếm công việc
     private void setupSearch() {
         UiUtils.setupSearchBar(etSearch, btnClearSearch, currentSearchQuery, q -> {
             if (suppressFilterListeners) return;
@@ -277,6 +290,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         });
     }
 
+    // Thiết lập sự kiện cho các chip sắp xếp và lọc
     private void setupFilterSortControls() {
         updateSortAndFilterLabels();
 
@@ -331,6 +345,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         }
     }
 
+    // Hiển thị hộp thoại chọn lọc theo nhãn (tag)
     private void showTagFilterDialog() {
         AppExecutors.getInstance().diskIO().execute(() -> {
             List<TagItem> tags = dbHelper.getAllTags();
@@ -364,6 +379,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         });
     }
 
+    // Cập nhật nhãn và màu sắc các chip sắp xếp, bộ lọc
     private void updateSortAndFilterLabels() {
         chipSort.setText(currentSortOrder == DatabaseHelper.SortOrder.TIME ? R.string.sort_time
                 : currentSortOrder == DatabaseHelper.SortOrder.TITLE ? R.string.sort_title : R.string.sort_priority);
@@ -392,6 +408,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         }
     }
 
+    // Tải danh sách danh mục, tiến độ và công việc trong ngày
     public void loadData() {
         if (dbHelper == null || !isAdded()) return;
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -476,6 +493,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         });
     }
 
+    // Render các thẻ thống kê danh mục có thể nhấn để lọc
     private void renderCategoryCards(List<CategoryItem> categories, Map<String, Integer> counts) {
         if (layoutCategoryCards == null) return;
         layoutCategoryCards.removeAllViews();
@@ -560,6 +578,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         }
     }
 
+    // Tạo chuỗi tóm tắt các bộ lọc đang được bật
     @Nullable
     private String buildActiveFilterSummary() {
         List<String> parts = new ArrayList<>();
@@ -602,10 +621,12 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         return sb.toString();
     }
 
+    // Mở hộp thoại danh sách công việc đã lưu trữ
     private void showArchivedTasksDialog() {
         showArchivedTasksDialog("");
     }
 
+    // Mở hộp thoại công việc đã lưu trữ có ô tìm kiếm
     private void showArchivedTasksDialog(String initialQuery) {
         if (showingArchived) return;
         showingArchived = true;
@@ -739,6 +760,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         });
     }
 
+    // Cộng hoặc trừ số ngày từ một chuỗi ngày DB
     private static String offsetDbDate(String baseDate, int days) {
         java.util.Calendar cal = java.util.Calendar.getInstance();
         Date parsed = DateUtils.parseDbDate(baseDate);
@@ -747,12 +769,14 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         return DateUtils.formatDbDate(cal.getTime());
     }
 
+    // Bật hoặc tắt bộ lọc theo mã danh mục
     private void toggleCategoryCodeFilter(String code) {
         String norm = CategoryItem.normalizeCode(code);
         selectedCategoryCode = (selectedCategoryCode != null && selectedCategoryCode.equalsIgnoreCase(norm)) ? null : norm;
         loadData();
     }
 
+    // Xóa công việc khi vuốt ngang kèm nút hoàn tác
     private void handleSwipeDelete(int pos, Task deleted) {
         taskAdapter.removeTaskAt(pos);
         Context appCtx = requireContext().getApplicationContext();
@@ -774,12 +798,14 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 })).show();
     }
 
+    // Mở màn hình chi tiết khi nhấn vào công việc
     @Override
     public void onTaskClick(Task task) {
         startActivity(new Intent(requireContext(), TaskDetailActivity.class)
                 .putExtra(TaskDetailActivity.EXTRA_TASK_ID, task.getId()));
     }
 
+    // Đổi trạng thái hoàn thành của một công việc
     @Override
     public void onTaskStatusChanged(Task task, boolean isCompleted) {
         UiUtils.toggleTaskCompletion(requireContext(), dbHelper, task, isCompleted, rvTasks, () -> {
@@ -787,6 +813,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         });
     }
 
+    // Đổi trạng thái việc con và gợi ý hoàn thành việc cha
     @Override
     public void onSubtaskStatusChanged(Subtask subtask, boolean isCompleted) {
         UiUtils.toggleSubtaskCompletionWithParentPrompt(
@@ -795,6 +822,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 });
     }
 
+    // Mở hộp thoại dời ngày cho một công việc
     @Override
     public void onRescheduleTaskClick(Task task) {
         UiUtils.showRescheduleDialog(requireContext(), currentDate, task, targetDate ->
@@ -805,6 +833,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                         }));
     }
 
+    // Dời toàn bộ công việc quá hạn sang hôm nay kèm hoàn tác
     @Override
     public void onRescheduleAllOverdueClick() {
         if (currentOverdueTasks.isEmpty()) return;

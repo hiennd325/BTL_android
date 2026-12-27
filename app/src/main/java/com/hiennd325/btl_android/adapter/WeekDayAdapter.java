@@ -28,6 +28,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         public String dateString;// e.g. "2026-12-26"
         public Date date;
 
+        // Khởi tạo dữ liệu một ngày trên thanh tuần
         public DayItem(String dayName, String dayNumber, String dateString, Date date) {
             this.dayName = dayName;
             this.dayNumber = dayNumber;
@@ -46,12 +47,14 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
     private String todayDbDate;
     private final OnDaySelectedListener listener;
 
+    // Khởi tạo adapter và sinh danh sách 14 ngày
     public WeekDayAdapter(Context context, OnDaySelectedListener listener) {
         this.context = context;
         this.listener = listener;
         generateWeekDays(new Date());
     }
 
+    // Sinh 14 ngày tính từ trước ngày mốc 1 ngày
     private void generateWeekDays(Date anchorDate) {
         todayDbDate = DateUtils.formatDbDate(new Date());
         Calendar cal = Calendar.getInstance();
@@ -75,11 +78,13 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         selectedPosition = 1; // Default to index 1 (anchorDate)
     }
 
+    // Đặt lại ngày mốc và vẽ lại thanh ngày
     public void setAnchorDate(Date targetDate) {
         generateWeekDays(targetDate);
         notifyDataSetChanged();
     }
 
+    // Chọn ngày nếu nằm trong danh sách đang hiển thị
     public int selectDateIfVisible(Date targetDate) {
         if (targetDate == null) return -1;
         String target = DateUtils.formatDbDate(targetDate);
@@ -97,6 +102,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         return -1;
     }
 
+    // Lấy ngày đang được chọn
     public DayItem getSelectedDay() {
         if (selectedPosition >= 0 && selectedPosition < days.size()) {
             return days.get(selectedPosition);
@@ -104,6 +110,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         return null;
     }
 
+    // Tạo ViewHolder cho một ô ngày
     @NonNull
     @Override
     public DayViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -111,6 +118,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         return new DayViewHolder(view);
     }
 
+    // Gắn tên thứ, số ngày và xử lý nhấn chọn
     @Override
     public void onBindViewHolder(@NonNull DayViewHolder holder, int position) {
         DayItem item = days.get(position);
@@ -148,6 +156,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         });
     }
 
+    // Trả về số lượng ngày hiển thị
     @Override
     public int getItemCount() {
         return days.size();
@@ -158,6 +167,7 @@ public class WeekDayAdapter extends RecyclerView.Adapter<WeekDayAdapter.DayViewH
         TextView tvDayName;
         TextView tvDayNumber;
 
+        // Ánh xạ view của ô ngày
         public DayViewHolder(@NonNull View itemView) {
             super(itemView);
             layoutDayBox = itemView.findViewById(R.id.layout_day_box);

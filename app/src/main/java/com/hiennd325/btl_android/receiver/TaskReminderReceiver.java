@@ -24,6 +24,7 @@ import com.hiennd325.btl_android.util.ReminderScheduler;
 
 public class TaskReminderReceiver extends BroadcastReceiver {
 
+    // Nhận broadcast nhắc nhở và xử lý hành động từ thông báo
     @Override
     public void onReceive(Context context, Intent intent) {
         if (context == null || intent == null) {
@@ -113,6 +114,7 @@ public class TaskReminderReceiver extends BroadcastReceiver {
         });
     }
 
+    // Hủy thông báo theo id
     private void cancelNotification(Context context, int notificationId) {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         if (manager != null) {
@@ -120,6 +122,7 @@ public class TaskReminderReceiver extends BroadcastReceiver {
         }
     }
 
+    // Đánh dấu hoàn thành công việc từ nút trên thông báo
     private void handleCompleteAction(Context context, long taskId, int notificationId) {
         cancelNotification(context, notificationId);
         if (taskId <= 0) {
@@ -151,6 +154,7 @@ public class TaskReminderReceiver extends BroadcastReceiver {
         });
     }
 
+    // Hoãn nhắc nhở theo số phút người dùng chọn
     private void handleSnoozeAction(Context context, Intent intent, long taskId, String title, int notificationId) {
         int snoozeMinutes = intent.getIntExtra(
                 ReminderScheduler.EXTRA_LEAD_MINUTES,
@@ -160,6 +164,7 @@ public class TaskReminderReceiver extends BroadcastReceiver {
         ReminderScheduler.scheduleSnooze(context, taskId, title, snoozeMinutes);
     }
 
+    // Tạo và hiển thị thông báo nhắc nhở công việc
     private void showNotification(Context context, long taskId, int notificationId, String title, int leadMinutes) {
         String bodyText = leadMinutes <= 0
                 ? context.getString(R.string.reminder_notification_text_now)

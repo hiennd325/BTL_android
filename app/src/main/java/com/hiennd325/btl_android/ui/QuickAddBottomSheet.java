@@ -28,6 +28,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -78,6 +80,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
     private final ActivityResultLauncher<String> notifPermLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), g -> performSaveTask());
 
+    // Tạo instance bottom sheet với ngày mặc định ban đầu
     public static QuickAddBottomSheet newInstance(@Nullable String initialDate) {
         QuickAddBottomSheet sheet = new QuickAddBottomSheet();
         if (initialDate != null) {
@@ -88,6 +91,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         return sheet;
     }
 
+    // Khởi tạo giao diện bottom sheet thêm nhanh
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -95,6 +99,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         return inflater.inflate(R.layout.bottom_sheet_quick_add, container, false);
     }
 
+    // Ánh xạ view, khôi phục trạng thái và gắn sự kiện
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -111,8 +116,8 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         btnQuickSave = view.findViewById(R.id.btn_quick_save);
 
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
-            Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
-            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), sys.bottom);
+            Insets navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+            v.setPadding(v.getPaddingLeft(), v.getPaddingTop(), v.getPaddingRight(), navBars.bottom);
             return insets;
         });
 
@@ -137,6 +142,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         UiUtils.showKeyboard(etQuickTitle);
     }
 
+    // Tải danh sách danh mục và hiển thị thành các chip
     private void loadCategories() {
         Context ctx = getContext();
         if (ctx == null) return;
@@ -185,16 +191,27 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         });
     }
 
+    // Mở rộng bottom sheet và tự động đẩy bàn phím lên
     @Override
     public void onStart() {
         super.onStart();
-        if (getDialog() != null && getDialog().getWindow() != null) {
+        if (getDialog() instanceof BottomSheetDialog) {
+            BottomSheetDialog dialog = (BottomSheetDialog) getDialog();
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                        | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            }
+            BottomSheetBehavior<?> behavior = dialog.getBehavior();
+            behavior.setSkipCollapsed(true);
+            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+        } else if (getDialog() != null && getDialog().getWindow() != null) {
             Window window = getDialog().getWindow();
             window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
                     | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
     }
 
+    // Lưu lại các lựa chọn đang nhập khi xoay màn hình
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -206,6 +223,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         outState.putBoolean(STATE_PERM_SHOWN, permissionPromptShown);
     }
 
+    // Khởi tạo ngày hôm nay, ngày mai và ngày được chọn
     private void initDates(@Nullable Bundle savedInstanceState) {
         Calendar cal = Calendar.getInstance();
         todayDate = DateUtils.formatDbDate(cal.getTime());
@@ -230,6 +248,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         syncDateChipSelection();
     }
 
+    // Gắn sự kiện click cho các chip ngày, giờ và nút bấm
     private void setupListeners() {
         chipToday.setOnClickListener(v -> {
             selectedDate = todayDate;
@@ -283,6 +302,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         });
     }
 
+    // Mở hộp thoại chọn giờ bắt đầu cho công việc
     private void showTimePicker() {
         Context ctx = getContext();
         if (ctx == null) return;
@@ -311,6 +331,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         dialog.show();
     }
 
+    // Cập nhật nhãn hiển thị và trạng thái chip chọn giờ
     private void updateTimeChipLabel() {
         if (chipQuickTime == null) return;
         if (selectedDate != null && selectedStartHour >= 0) {
@@ -325,6 +346,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         chipQuickTime.setAlpha(selectedDate == null ? 0.55f : 1.0f);
     }
 
+    // Mở hộp thoại chọn ngày tùy ý
     private void showDatePicker() {
         Context ctx = getContext();
         if (ctx == null) return;
@@ -336,6 +358,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         }).setOnCancelListener(d -> syncDateChipSelection());
     }
 
+    // Đồng bộ trạng thái chọn của các chip ngày
     private void syncDateChipSelection() {
         if (selectedDate == null) {
             if (chipNoDate != null) chipNoDate.setChecked(true);
@@ -351,10 +374,12 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         }
     }
 
+    // Lấy tiêu đề công việc đã cắt khoảng trắng thừa
     private String getTrimmedTitle() {
         return etQuickTitle.getText() != null ? etQuickTitle.getText().toString().trim() : "";
     }
 
+    // Kiểm tra dữ liệu và quyền thông báo trước khi lưu
     private void saveTask() {
         if (isSaving) return;
         String title = getTrimmedTitle();
@@ -377,6 +402,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         performSaveTask();
     }
 
+    // Lưu công việc mới vào database và đặt lịch nhắc
     private void performSaveTask() {
         if (isSaving) return;
         String title = getTrimmedTitle();
@@ -434,6 +460,7 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         });
     }
 
+    // Thông báo cho fragment hoặc activity cha khi lưu xong
     private void notifyTaskSaved() {
         if (getParentFragment() instanceof OnTaskSavedListener) {
             ((OnTaskSavedListener) getParentFragment()).onTaskSaved();
@@ -442,10 +469,12 @@ public class QuickAddBottomSheet extends BottomSheetDialogFragment {
         }
     }
 
+    // Trả về mã danh mục đang chọn hoặc mặc định
     private String getSelectedCategoryCode() {
         return !TextUtils.isEmpty(selectedCategoryCode) ? selectedCategoryCode : Category.HEALTH.name();
     }
 
+    // Trả về mức độ ưu tiên đang được chọn
     private Priority getSelectedPriority() {
         int id = chipGroupPriority.getCheckedChipId();
         if (id == R.id.chip_quick_priority_low) return Priority.LOW;

@@ -15,16 +15,19 @@ class SubtaskDao {
 
     private final DatabaseHelper helper;
 
+    // Khởi tạo SubtaskDao với DatabaseHelper
     SubtaskDao(DatabaseHelper helper) {
         this.helper = helper;
     }
 
+    // Thêm công việc con mới vào cơ sở dữ liệu
     long insertSubtask(Subtask subtask) {
         long id = helper.getWritableDatabase().insert(TABLE_SUBTASKS, null, subtaskCv(subtask));
         subtask.setId(id);
         return id;
     }
 
+    // Cập nhật trạng thái hoàn thành của công việc con
     void updateSubtaskCompleted(long subtaskId, boolean isCompleted) {
         ContentValues cv = new ContentValues();
         cv.put(COL_SUBTASK_COMPLETED, isCompleted ? 1 : 0);
@@ -32,10 +35,12 @@ class SubtaskDao {
                 new String[]{String.valueOf(subtaskId)});
     }
 
+    // Lấy danh sách công việc con của một công việc
     List<Subtask> getSubtasksForTask(long taskId) {
         return getSubtasksForTaskInternal(helper.getReadableDatabase(), taskId);
     }
 
+    // Truy vấn danh sách công việc con từ kết nối db
     List<Subtask> getSubtasksForTaskInternal(SQLiteDatabase db, long taskId) {
         List<Subtask> list = new ArrayList<>();
         try (Cursor c = db.query(TABLE_SUBTASKS, null, COL_SUBTASK_TASK_ID + " = ?",
@@ -52,6 +57,7 @@ class SubtaskDao {
         return list;
     }
 
+    // Kiểm tra mọi công việc con đã hoàn thành hết chưa
     boolean areAllSubtasksCompleted(long taskId) {
         if (taskId <= 0) return false;
         String sql = "SELECT COUNT(*), COALESCE(SUM(CASE WHEN " + COL_SUBTASK_COMPLETED + " = 1 THEN 1 ELSE 0 END), 0) "
@@ -66,6 +72,7 @@ class SubtaskDao {
         return false;
     }
 
+    // Chèn hàng loạt công việc con cho một công việc cha
     void insertSubtasksForTask(SQLiteDatabase db, long taskId, List<Subtask> subtasks) {
         if (subtasks == null) return;
         for (Subtask s : subtasks) {
@@ -74,6 +81,7 @@ class SubtaskDao {
         }
     }
 
+    // Chuyển đối tượng Subtask thành ContentValues
     private static ContentValues subtaskCv(Subtask s) {
         ContentValues cv = new ContentValues();
         cv.put(COL_SUBTASK_TASK_ID, s.getTaskId());

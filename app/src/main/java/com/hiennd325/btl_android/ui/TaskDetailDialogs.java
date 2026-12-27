@@ -31,6 +31,7 @@ final class TaskDetailDialogs {
 
     private TaskDetailDialogs() {}
 
+    // Hiển thị hộp thoại chọn giờ có nút xóa giờ
     static void showTimePicker(@NonNull Context context, int initHour, int initMinute,
                                @NonNull TimeSelectedListener onSelected, @NonNull Runnable onCleared) {
         TimePickerDialog dialog = new TimePickerDialog(
@@ -45,6 +46,7 @@ final class TaskDetailDialogs {
         dialog.show();
     }
 
+    // Hiển thị hộp thoại thêm mới hoặc chỉnh sửa việc con
     static void showSubtaskDialog(@NonNull Context context, @Nullable Subtask existing,
                                   @NonNull SubtaskSaveListener onSave) {
         boolean isEdit = existing != null;
@@ -87,6 +89,7 @@ final class TaskDetailDialogs {
         UiUtils.showKeyboard(input);
     }
 
+    // Hiển thị hộp thoại xác nhận xóa công việc
     static void showDeleteConfirm(@NonNull Context context, @NonNull Runnable onConfirm) {
         new AlertDialog.Builder(context)
                 .setTitle(R.string.delete_task_title)
@@ -96,6 +99,7 @@ final class TaskDetailDialogs {
                 .show();
     }
 
+    // Hiển thị hộp thoại xác nhận bỏ các thay đổi chưa lưu
     static void showDiscardConfirm(@NonNull Context context, @NonNull Runnable onDiscard) {
         new AlertDialog.Builder(context)
                 .setTitle(R.string.discard_changes_title)
@@ -105,6 +109,7 @@ final class TaskDetailDialogs {
                 .show();
     }
 
+    // Hiển thị cảnh báo thay đổi chưa lưu trước khi lưu trữ
     static void showUnsavedBeforeArchiveConfirm(@NonNull Context context, boolean isArchived,
                                                 @NonNull Runnable onConfirm) {
         new AlertDialog.Builder(context)
@@ -115,6 +120,7 @@ final class TaskDetailDialogs {
                 .show();
     }
 
+    // Hiển thị cảnh báo các công việc bị trùng khung giờ
     static void showScheduleConflictDialog(@NonNull Context context, @NonNull List<Task> conflicts,
                                            @NonNull Runnable onSaveAnyway, @NonNull Runnable onChangeTime) {
         StringBuilder names = new StringBuilder();

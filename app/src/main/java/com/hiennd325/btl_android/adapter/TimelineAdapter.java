@@ -40,11 +40,13 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
     private final Set<Long> overlappingTaskIds = new HashSet<>();
     private final OnTimelineTaskClickListener listener;
 
+    // Khởi tạo TimelineAdapter với context và listener
     public TimelineAdapter(Context context, OnTimelineTaskClickListener listener) {
         this.context = context;
         this.listener = listener;
     }
 
+    // Phân nhóm công việc theo giờ và đánh dấu trùng lịch
     public void setScheduledTasks(List<Task> tasks) {
         scheduledTasks.clear();
         overlappingTaskIds.clear();
@@ -75,12 +77,14 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
         notifyDataSetChanged();
     }
 
+    // Tạo ViewHolder cho một hàng giờ trên timeline
     @NonNull
     @Override
     public TimelineViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         return new TimelineViewHolder(LayoutInflater.from(context).inflate(R.layout.item_timeline_hour, parent, false));
     }
 
+    // Gắn các thẻ công việc vào khung giờ tương ứng
     @Override
     public void onBindViewHolder(@NonNull TimelineViewHolder holder, int hour) {
         List<Task> tasksAtHour = scheduledTasks.get(hour);
@@ -165,6 +169,7 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
         }
     }
 
+    // Đổi kiểu chữ và độ mờ theo trạng thái hoàn thành
     private void applyCompletionStyle(CardView card, TextView tvTitle, boolean completed) {
         tvTitle.setPaintFlags(completed ? (tvTitle.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG)
                 : (tvTitle.getPaintFlags() & ~Paint.STRIKE_THRU_TEXT_FLAG));
@@ -172,6 +177,7 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
         card.setAlpha(completed ? 0.65f : 1.0f);
     }
 
+    // Trả về đủ 24 khung giờ trong ngày
     @Override
     public int getItemCount() {
         return 24;
@@ -181,6 +187,7 @@ public class TimelineAdapter extends RecyclerView.Adapter<TimelineAdapter.Timeli
         final TextView tvHourLabel;
         final ViewGroup layoutEventsContainer;
 
+        // Ánh xạ nhãn giờ và container sự kiện
         TimelineViewHolder(@NonNull View itemView) {
             super(itemView);
             tvHourLabel = itemView.findViewById(R.id.tv_hour_label);

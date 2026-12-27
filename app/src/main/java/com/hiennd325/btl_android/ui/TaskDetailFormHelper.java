@@ -49,6 +49,7 @@ final class TaskDetailFormHelper {
 
     private TaskDetailFormHelper() {}
 
+    // Gắn mảng chuỗi tài nguyên vào spinner
     static void bindSpinner(@NonNull Context context, @NonNull Spinner spinner, int arrayRes) {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(context, android.R.layout.simple_spinner_item,
                 context.getResources().getStringArray(arrayRes));
@@ -56,6 +57,7 @@ final class TaskDetailFormHelper {
         spinner.setAdapter(adapter);
     }
 
+    // Tạo các chip danh mục và chọn mục tương ứng
     @Nullable
     static String bindCategories(@NonNull Context context, @NonNull ChipGroup chipGroup,
                                  @NonNull List<CategoryItem> categories, @Nullable String selectedCode,
@@ -97,6 +99,7 @@ final class TaskDetailFormHelper {
         return effectiveCode;
     }
 
+    // Tạo các chip chọn nhanh cho nhãn đã tồn tại
     static void bindExistingTags(@NonNull Context context, @NonNull ChipGroup chipGroup,
                                  @NonNull List<TagItem> tags, @NonNull EditText etTaskTags,
                                  @NonNull TagToggleListener onToggle) {
@@ -121,6 +124,7 @@ final class TaskDetailFormHelper {
         syncExistingTagChipChecks(chipGroup, etTaskTags);
     }
 
+    // Thêm hoặc xóa tên nhãn khỏi chuỗi nhập hiện tại
     @NonNull
     static String buildToggledTagsText(@NonNull String currentInput, @NonNull String tagName, boolean shouldInclude) {
         List<String> current = DatabaseHelper.parseTags(currentInput);
@@ -138,6 +142,7 @@ final class TaskDetailFormHelper {
         return DatabaseHelper.serializeTags(updated);
     }
 
+    // Đồng bộ trạng thái chọn của chip nhãn theo ô nhập
     static void syncExistingTagChipChecks(@NonNull ChipGroup chipGroup, @NonNull EditText etTaskTags) {
         if (chipGroup.getChildCount() == 0) return;
         List<String> activeTags = DatabaseHelper.parseTags(etTaskTags.getText().toString());
@@ -156,6 +161,7 @@ final class TaskDetailFormHelper {
         }
     }
 
+    // Render danh sách dòng công việc con vào container
     static void renderSubtasks(@NonNull Context context, @NonNull LinearLayout container,
                                @NonNull List<Subtask> subtasks, @NonNull SubtaskRowListener listener) {
         container.removeAllViews();
@@ -181,11 +187,13 @@ final class TaskDetailFormHelper {
         }
     }
 
+    // Tìm vị trí chính xác của giá trị trong mảng số nguyên
     static int indexOf(int[] arr, int val) {
         for (int i = 0; i < arr.length; i++) if (arr[i] == val) return i;
         return 0;
     }
 
+    // Tìm vị trí có giá trị gần nhất trong mảng số nguyên
     static int closestIndexOf(int[] arr, int val) {
         int bestIdx = 0;
         int bestDiff = Integer.MAX_VALUE;
@@ -199,6 +207,7 @@ final class TaskDetailFormHelper {
         return bestIdx;
     }
 
+    // Đánh dấu chọn chip tương ứng với giá trị enum
     static <T> void selectChip(T value, T[] values, Chip[] chips, int defaultIdx) {
         for (int i = 0; i < values.length; i++) {
             if (values[i] == value) {
@@ -209,6 +218,7 @@ final class TaskDetailFormHelper {
         chips[defaultIdx].setChecked(true);
     }
 
+    // Lấy giá trị enum tương ứng với chip đang được chọn
     static <T> T getSelectedEnum(T[] values, Chip[] chips, int defaultIdx) {
         for (int i = 0; i < chips.length; i++) {
             if (chips[i].isChecked()) return values[i];
@@ -216,6 +226,7 @@ final class TaskDetailFormHelper {
         return values[defaultIdx];
     }
 
+    // Cập nhật giao diện hiển thị ngày thực hiện
     static void updateDateDisplay(@NonNull Context context, @NonNull ActivityTaskDetailBinding binding,
                                   @Nullable String selectedDate) {
         if (selectedDate == null || selectedDate.trim().isEmpty()) {
@@ -230,6 +241,7 @@ final class TaskDetailFormHelper {
         }
     }
 
+    // Cập nhật giao diện hiển thị giờ bắt đầu
     static void updateTimeDisplay(@NonNull Context context, @NonNull ActivityTaskDetailBinding binding,
                                   @Nullable String selectedDate, int startHour, int startMinute) {
         boolean hasSchedule = selectedDate != null && startHour >= 0;
@@ -244,6 +256,7 @@ final class TaskDetailFormHelper {
         updateDurationState(binding, hasSchedule);
     }
 
+    // Bật hoặc làm mờ chọn thời lượng và nhắc nhở
     static void updateDurationState(@NonNull ActivityTaskDetailBinding binding, boolean hasSchedule) {
         binding.spinnerDuration.setEnabled(hasSchedule);
         binding.layoutDurationContainer.setAlpha(hasSchedule ? 1.0f : 0.45f);
@@ -251,6 +264,7 @@ final class TaskDetailFormHelper {
         binding.layoutReminderContainer.setAlpha(hasSchedule ? 1.0f : 0.45f);
     }
 
+    // Lưu danh sách công việc con vào Bundle
     static void saveSubtasksToBundle(@NonNull Bundle outState, @NonNull List<Subtask> subtasks,
                                      @NonNull String titlesKey, @NonNull String completedKey, @NonNull String idsKey) {
         int count = subtasks.size();
@@ -268,6 +282,7 @@ final class TaskDetailFormHelper {
         outState.putLongArray(idsKey, ids);
     }
 
+    // Khôi phục danh sách công việc con từ Bundle
     static void restoreSubtasksFromBundle(@NonNull Bundle state, long taskId, @NonNull List<Subtask> outSubtasks,
                                           @NonNull String titlesKey, @NonNull String completedKey, @NonNull String idsKey) {
         outSubtasks.clear();

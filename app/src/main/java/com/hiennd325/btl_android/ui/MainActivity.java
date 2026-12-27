@@ -56,6 +56,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     };
 
+    // Khởi tạo activity chính, các tab và sự kiện điều hướng
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -162,12 +163,14 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         });
     }
 
+    // Chuyển sang tab tương ứng với mã menu điều hướng
     public void navigateToTab(int navId) {
         if (bottomNavigation != null) {
             bottomNavigation.setSelectedItemId(navId);
         }
     }
 
+    // Chuyển tab bằng code và lưu lại tab để quay về
     private void switchTabProgrammatically(int targetNavId) {
         int currentNavId = resolveNavId(activeFragment);
         if (currentNavId != targetNavId) {
@@ -183,6 +186,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
+    // Mở tab Hôm nay và lọc theo mã danh mục
     public void openTodayWithCategoryCode(@Nullable String categoryCode) {
         switchTabProgrammatically(R.id.nav_today);
         if (todayFragment != null) {
@@ -190,14 +194,17 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
+    // Mở tab Hôm nay và lọc theo danh mục
     public void openTodayWithCategory(@Nullable Category category) {
         openTodayWithCategoryCode(category != null ? category.name() : null);
     }
 
+    // Mở tab Hôm nay và chỉ hiển thị việc quá hạn
     public void openTodayOverdueOnly() {
         openTodayOverdueOnly(null);
     }
 
+    // Mở tab Hôm nay lọc việc quá hạn theo khoảng thời gian
     public void openTodayOverdueOnly(@Nullable DatabaseHelper.StatsRange range) {
         switchTabProgrammatically(R.id.nav_today);
         if (todayFragment != null) {
@@ -205,10 +212,12 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
+    // Mở tab Sắp tới với bộ lọc danh mục và hoàn thành
     public void openUpcomingWithFilter(@Nullable String categoryCode, boolean hideCompletedOnly) {
         openUpcomingFromStats(categoryCode, hideCompletedOnly, false, DatabaseHelper.StatsRange.ALL);
     }
 
+    // Mở tab Sắp tới từ màn hình thống kê kèm bộ lọc
     public void openUpcomingFromStats(@Nullable String categoryCode, boolean hideCompletedOnly,
                                       boolean completedOnly, @Nullable DatabaseHelper.StatsRange range) {
         switchTabProgrammatically(R.id.nav_upcoming);
@@ -217,6 +226,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
+    // Mở tab Lịch tại ngày chỉ định
     public void openCalendarForDate(@Nullable String dbDate) {
         switchTabProgrammatically(R.id.nav_calendar);
         if (calendarFragment != null) {
@@ -224,6 +234,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
+    // Đăng ký broadcast receiver theo dõi thay đổi công việc
     @Override
     protected void onStart() {
         super.onStart();
@@ -238,6 +249,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
+    // Hủy đăng ký broadcast receiver khi dừng activity
     @Override
     protected void onStop() {
         super.onStop();
@@ -247,6 +259,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
+    // Tìm fragment tương ứng theo tag
     private Fragment resolveFragmentByTag(String tag) {
         if (TAG_UPCOMING.equals(tag)) return upcomingFragment;
         if (TAG_CALENDAR.equals(tag)) return calendarFragment;
@@ -254,6 +267,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         return todayFragment;
     }
 
+    // Lấy ID menu điều hướng tương ứng với fragment
     private int resolveNavId(Fragment f) {
         if (f == upcomingFragment) return R.id.nav_upcoming;
         if (f == calendarFragment) return R.id.nav_calendar;
@@ -261,6 +275,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         return R.id.nav_today;
     }
 
+    // Làm mới dữ liệu của fragment đang hiển thị
     private void refreshFragment(Fragment target) {
         if (target == todayFragment) todayFragment.loadData();
         else if (target == upcomingFragment) upcomingFragment.loadData();
@@ -268,6 +283,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         else if (target == statsFragment) statsFragment.loadStats();
     }
 
+    // Ẩn nút thêm mới ở tab thống kê và hiện ở tab khác
     private void updateFabVisibility() {
         if (activeFragment == statsFragment) {
             fabAddTask.hide();
@@ -276,6 +292,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
+    // Làm mới tab hiện tại sau khi lưu công việc mới
     @Override
     public void onTaskSaved() {
         if (activeFragment != null) {
@@ -283,6 +300,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
+    // Lưu trạng thái tab đang mở và tab quay về
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);

@@ -65,21 +65,26 @@ public final class UiUtils {
             new int[]{}
     };
 
+    // Ngăn khởi tạo trực tiếp lớp tiện ích giao diện
     private UiUtils() {
     }
 
+    // Chuyển đổi đơn vị dp sang px
     public static float dpToPx(Context context, float dp) {
         return dp * context.getResources().getDisplayMetrics().density;
     }
 
+    // Chuyển đổi đơn vị sp sang px
     public static float spToPx(Context context, float sp) {
         return sp * context.getResources().getDisplayMetrics().scaledDensity;
     }
 
+    // Định dạng thời lượng theo giờ
     public static String formatDurationHours(Context context, int durationHours) {
         return context.getString(R.string.duration_hours_format, Math.max(durationHours, 1));
     }
 
+    // Định dạng thời lượng linh hoạt theo phút hoặc giờ
     public static String formatDurationMinutes(Context context, int durationMinutes) {
         int safe = Math.max(Task.MIN_DURATION_MINUTES, durationMinutes);
         if (safe < 60) {
@@ -93,15 +98,18 @@ public final class UiUtils {
         return context.getString(R.string.duration_hours_minutes_format, hours, mins);
     }
 
+    // Định dạng nhãn giờ bắt đầu và thời lượng theo giờ
     public static String formatTaskTimeBadge(Context context, int startHour, int durationHours) {
         return formatTaskTimeBadge(context, startHour, 0, Math.max(durationHours, 1) * 60);
     }
 
+    // Định dạng nhãn giờ:phút bắt đầu và thời lượng
     public static String formatTaskTimeBadge(Context context, int startHour, int startMinute, int durationMinutes) {
         String durLabel = formatDurationMinutes(context, durationMinutes);
         return context.getString(R.string.task_time_badge_hhmm_format, startHour, Math.max(0, startMinute), durLabel);
     }
 
+    // Lấy tên hiển thị tiếng Việt cho danh mục tích hợp
     public static String getCategoryDisplayName(Context context, Category category) {
         if (category == null) category = Category.OTHERS;
         switch (category) {
@@ -112,6 +120,7 @@ public final class UiUtils {
         }
     }
 
+    // Lấy nhãn badge cho danh mục tích hợp
     public static String getCategoryBadgeText(Context context, Category category) {
         if (category == null) category = Category.OTHERS;
         switch (category) {
@@ -122,6 +131,7 @@ public final class UiUtils {
         }
     }
 
+    // Tìm Category tích hợp tương ứng với mã code
     @Nullable
     private static Category resolveBuiltInForCode(@Nullable String code) {
         if (code == null || code.trim().isEmpty()) return null;
@@ -132,6 +142,7 @@ public final class UiUtils {
         return null;
     }
 
+    // Kiểm tra màu có đang dùng mặc định của danh mục gốc không
     private static boolean isBuiltInDefaultColor(@Nullable Category builtIn, @Nullable String colorHex) {
         if (builtIn == null) return false;
         if (colorHex == null || colorHex.trim().isEmpty()) return true;
@@ -139,6 +150,7 @@ public final class UiUtils {
                 .equalsIgnoreCase(CategoryItem.normalizeColorHex(colorHex));
     }
 
+    // Lấy tên hiển thị danh mục của một công việc
     public static String resolveTaskCategoryDisplayName(Context ctx, @Nullable Task task) {
         if (task != null && task.getCategoryName() != null && !task.getCategoryName().trim().isEmpty()) {
             return task.getCategoryName().trim();
@@ -146,6 +158,7 @@ public final class UiUtils {
         return getCategoryDisplayName(ctx, task != null ? task.getCategory() : Category.OTHERS);
     }
 
+    // Lấy chữ nhãn badge danh mục của công việc
     public static String resolveTaskCategoryBadgeText(Context ctx, @Nullable Task task) {
         if (task != null && task.getCategoryName() != null && !task.getCategoryName().trim().isEmpty()) {
             return task.getCategoryName().trim().toUpperCase(Locale.getDefault());
@@ -153,6 +166,7 @@ public final class UiUtils {
         return getCategoryBadgeText(ctx, task != null ? task.getCategory() : Category.OTHERS);
     }
 
+    // Lấy màu nhấn danh mục của công việc
     public static int resolveTaskCategoryAccentColor(Context ctx, @Nullable Task task) {
         Category builtIn = task != null ? resolveBuiltInForCode(task.getCategoryCode()) : Category.OTHERS;
         String colorHex = task != null ? task.getCategoryColorHex() : null;
@@ -169,6 +183,7 @@ public final class UiUtils {
         return ContextCompat.getColor(ctx, fallback.getAccentColorRes());
     }
 
+    // Lấy màu nền nhạt danh mục của công việc
     public static int resolveTaskCategorySoftBgColor(Context ctx, @Nullable Task task) {
         Category builtIn = task != null ? resolveBuiltInForCode(task.getCategoryCode()) : Category.OTHERS;
         String colorHex = task != null ? task.getCategoryColorHex() : null;
@@ -179,6 +194,7 @@ public final class UiUtils {
         return Color.argb(36, Color.red(accent), Color.green(accent), Color.blue(accent));
     }
 
+    // Lấy màu nền badge danh mục của công việc
     public static int resolveTaskCategoryBadgeBgColor(Context ctx, @Nullable Task task) {
         Category builtIn = task != null ? resolveBuiltInForCode(task.getCategoryCode()) : Category.OTHERS;
         String colorHex = task != null ? task.getCategoryColorHex() : null;
@@ -189,6 +205,7 @@ public final class UiUtils {
         return Color.argb(36, Color.red(accent), Color.green(accent), Color.blue(accent));
     }
 
+    // Lấy màu chữ badge danh mục của công việc
     public static int resolveTaskCategoryBadgeTextColor(Context ctx, @Nullable Task task) {
         Category builtIn = task != null ? resolveBuiltInForCode(task.getCategoryCode()) : Category.OTHERS;
         String colorHex = task != null ? task.getCategoryColorHex() : null;
@@ -198,6 +215,7 @@ public final class UiUtils {
         return resolveTaskCategoryAccentColor(ctx, task);
     }
 
+    // Lấy màu nhấn của một CategoryItem
     public static int resolveCategoryItemAccentColor(Context ctx, @Nullable CategoryItem item) {
         if (item == null) return ContextCompat.getColor(ctx, R.color.cat_others_accent);
         Category builtIn = item.toBuiltInCategoryOrNull();
@@ -207,6 +225,7 @@ public final class UiUtils {
         return item.parseAccentColor(ContextCompat.getColor(ctx, R.color.cat_others_accent));
     }
 
+    // Lấy màu nền nhạt của một CategoryItem
     public static int resolveCategoryItemSoftBgColor(Context ctx, @Nullable CategoryItem item) {
         if (item == null) return ContextCompat.getColor(ctx, R.color.cat_others_bg);
         Category builtIn = item.toBuiltInCategoryOrNull();
@@ -217,6 +236,7 @@ public final class UiUtils {
         return item.parseSoftBgColor(fallback, 36);
     }
 
+    // Áp dụng màu động cho chip danh mục
     public static void applyDynamicCategoryChipColors(Chip chip, @Nullable CategoryItem item) {
         Context ctx = chip.getContext();
         Category builtIn = item != null ? item.toBuiltInCategoryOrNull() : null;
@@ -239,6 +259,7 @@ public final class UiUtils {
         chip.setCheckedIconTint(ColorStateList.valueOf(checkedAccent));
     }
 
+    // Lấy nhãn hiển thị cho mức ưu tiên
     public static String getPriorityLabel(Context context, Priority priority) {
         if (priority == null) priority = Priority.NONE;
         switch (priority) {
@@ -249,6 +270,7 @@ public final class UiUtils {
         }
     }
 
+    // Lấy nhãn hiển thị cho quy tắc lặp
     public static String getRepeatLabel(Context context, RepeatRule repeatRule) {
         if (repeatRule == null) repeatRule = RepeatRule.NONE;
         switch (repeatRule) {
@@ -260,6 +282,7 @@ public final class UiUtils {
         }
     }
 
+    // Tạo nền bo góc 4dp cho các badge
     public static void applyBadgePillBackground(View view, int bgColor) {
         GradientDrawable badgeBg = new GradientDrawable();
         badgeBg.setShape(GradientDrawable.RECTANGLE);
@@ -268,6 +291,7 @@ public final class UiUtils {
         view.setBackground(badgeBg);
     }
 
+    // Áp dụng bảng màu chọn/không chọn cho Chip
     public static void applyChoiceChipColors(
             Chip chip,
             @ColorRes int checkedBgRes,
@@ -288,6 +312,7 @@ public final class UiUtils {
         chip.setCheckedIconTint(ColorStateList.valueOf(checkedText));
     }
 
+    // Áp dụng màu cho nhóm 4 chip danh mục cố định
     public static void applyCategoryChipColors(Chip health, Chip work, Chip mental, Chip others) {
         applyChoiceChipColors(health, R.color.cat_health_bg, R.color.cat_health_accent, R.color.cat_health_badge_text);
         applyChoiceChipColors(work, R.color.cat_work_bg, R.color.cat_work_accent, R.color.cat_work_badge_text);
@@ -295,16 +320,19 @@ public final class UiUtils {
         applyChoiceChipColors(others, R.color.cat_others_bg, R.color.cat_others_accent, R.color.cat_others_badge_text);
     }
 
+    // Áp dụng màu cho nhóm 3 chip mức ưu tiên
     public static void applyPriorityChipColors(Chip low, Chip medium, Chip high) {
         applyChoiceChipColors(low, R.color.priority_low_bg, R.color.priority_low_text, R.color.priority_low_text);
         applyChoiceChipColors(medium, R.color.priority_medium_bg, R.color.priority_medium_text, R.color.priority_medium_text);
         applyChoiceChipColors(high, R.color.priority_high_bg, R.color.priority_high_text, R.color.priority_high_text);
     }
 
+    // Tạo Snackbar từ chuỗi resource
     public static Snackbar makeSnackbar(View view, @StringRes int resId, int duration) {
         return makeSnackbar(view, view.getContext().getString(resId), duration);
     }
 
+    // Tạo Snackbar neo trên thanh điều hướng dưới nếu có
     public static Snackbar makeSnackbar(View view, CharSequence text, int duration) {
         View root = view.getRootView();
         View coordinator = root != null ? root.findViewById(R.id.main_coordinator) : null;
@@ -320,6 +348,7 @@ public final class UiUtils {
         return snackbar;
     }
 
+    // Hiển thị bàn phím ảo cho view chỉ định
     public static void showKeyboard(@NonNull View view) {
         view.requestFocus();
         view.postDelayed(() -> {
@@ -331,6 +360,7 @@ public final class UiUtils {
         }, 120);
     }
 
+    // Ẩn bàn phím ảo khỏi view hiện tại
     public static void hideKeyboard(@NonNull View view) {
         InputMethodManager imm = (InputMethodManager) view.getContext()
                 .getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -339,6 +369,7 @@ public final class UiUtils {
         }
     }
 
+    // Gắn thao tác vuốt trái để xóa công việc trên RecyclerView
     public static void attachSwipeToDelete(RecyclerView rv, TaskAdapter adapter, SwipeDeleteHandler onSwiped) {
         Context ctx = rv.getContext();
         int red = ContextCompat.getColor(ctx, R.color.delete_red);
@@ -350,17 +381,20 @@ public final class UiUtils {
         new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
             private final Paint paint = new Paint();
 
+            // Chỉ cho phép vuốt đối với item công việc
             @Override
             public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder vh) {
                 return vh instanceof TaskAdapter.TaskViewHolder ? super.getSwipeDirs(recyclerView, vh) : 0;
             }
 
+            // Không hỗ trợ kéo thả sắp xếp lại
             @Override
             public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder vh,
                                   @NonNull RecyclerView.ViewHolder target) {
                 return false;
             }
 
+            // Gọi callback xóa khi vuốt xong item
             @Override
             public void onSwiped(@NonNull RecyclerView.ViewHolder vh, int direction) {
                 int pos = vh.getAdapterPosition();
@@ -368,6 +402,7 @@ public final class UiUtils {
                 if (deleted != null) onSwiped.onDelete(pos, deleted);
             }
 
+            // Vẽ nền đỏ và chữ Xóa khi vuốt sang trái
             @Override
             public void onChildDraw(@NonNull Canvas c, @NonNull RecyclerView recyclerView,
                                     @NonNull RecyclerView.ViewHolder vh, float dX, float dY,
@@ -392,6 +427,7 @@ public final class UiUtils {
         }).attachToRecyclerView(rv);
     }
 
+    // Đổi trạng thái xong của công việc, nhắc nhở và lặp lại
     public static void toggleTaskCompletion(
             Context context,
             DatabaseHelper db,
@@ -428,6 +464,7 @@ public final class UiUtils {
         });
     }
 
+    // Hiện hộp thoại chọn dời công việc sang hôm nay hoặc ngày khác
     public static void showRescheduleDialog(
             Context context,
             String defaultDate,
@@ -449,6 +486,7 @@ public final class UiUtils {
                 .show();
     }
 
+    // Mở DatePickerDialog chọn ngày
     public static DatePickerDialog pickDate(
             Context context,
             @Nullable String currentDbDate,
@@ -468,6 +506,7 @@ public final class UiUtils {
         return dialog;
     }
 
+    // Thiết lập thanh tìm kiếm kèm debounce và nút xóa nhanh
     public static void setupSearchBar(
             EditText etSearch,
             View btnClear,
@@ -483,8 +522,11 @@ public final class UiUtils {
         final Runnable[] pending = new Runnable[1];
 
         etSearch.addTextChangedListener(new TextWatcher() {
+            // Bỏ qua sự kiện trước khi chữ thay đổi
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            // Bỏ qua sự kiện trong khi chữ đang thay đổi
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            // Trì hoãn gọi tìm kiếm sau khi ngừng gõ 250ms
             @Override
             public void afterTextChanged(Editable s) {
                 String q = s != null ? s.toString().trim() : "";
@@ -514,6 +556,7 @@ public final class UiUtils {
         });
     }
 
+    // Cập nhật trạng thái hoàn thành của công việc con
     public static void toggleSubtaskCompletion(
             DatabaseHelper db,
             long subtaskId,
@@ -526,6 +569,7 @@ public final class UiUtils {
         });
     }
 
+    // Cập nhật công việc con và gợi ý hoàn thành công việc cha
     public static void toggleSubtaskCompletionWithParentPrompt(
             Context context,
             DatabaseHelper db,
@@ -561,6 +605,7 @@ public final class UiUtils {
         });
     }
 
+    // Dời ngày một công việc kèm Snackbar hoàn tác
     public static void rescheduleSingleTask(
             Context context,
             DatabaseHelper db,

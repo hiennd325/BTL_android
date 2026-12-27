@@ -19,10 +19,12 @@ class TagDao {
 
     private final DatabaseHelper helper;
 
+    // Khởi tạo TagDao với DatabaseHelper
     TagDao(DatabaseHelper helper) {
         this.helper = helper;
     }
 
+    // Đồng bộ thẻ từ cột chuỗi cũ sang bảng quan hệ
     void backfillTaskTags(SQLiteDatabase db) {
         String sql = "SELECT t." + COL_TASK_ID + ", t." + COL_TASK_TAGS + " FROM " + TABLE_TASKS + " t "
                 + "WHERE t." + COL_TASK_TAGS + " IS NOT NULL AND t." + COL_TASK_TAGS + " != '' "
@@ -40,6 +42,7 @@ class TagDao {
         }
     }
 
+    // Lấy tất cả thẻ kèm số lượng công việc chưa lưu trữ
     List<TagItem> getAllTags() {
         List<TagItem> list = new ArrayList<>();
         String sql = "SELECT tg." + COL_TAG_ID + ", tg." + COL_TAG_NAME + ", tg." + COL_TAG_COLOR_HEX + ", "
@@ -57,12 +60,14 @@ class TagDao {
         return list;
     }
 
+    // Thêm thẻ mới hoặc lấy id thẻ đã tồn tại
     long insertOrGetTag(String rawName, String colorHex) {
         String norm = normalizeTag(rawName);
         if (norm.isEmpty()) return -1;
         return helper.inTx(db -> insertOrGetTagInternal(db, norm, colorHex));
     }
 
+    // Tìm hoặc thêm thẻ trong kết nối db hiện tại
     long insertOrGetTagInternal(SQLiteDatabase db, String normalizedName, String colorHex) {
         if (normalizedName == null || normalizedName.isEmpty()) return -1;
         try (Cursor c = db.query(TABLE_TAGS, new String[]{COL_TAG_ID},
@@ -76,6 +81,7 @@ class TagDao {
         return db.insert(TABLE_TAGS, null, cv);
     }
 
+    // Đổi tên thẻ và gộp nếu trùng thẻ khác
     boolean renameTag(long tagId, String newRawName) {
         String norm = normalizeTag(newRawName);
         if (tagId <= 0 || norm.isEmpty()) return false;
@@ -107,6 +113,7 @@ class TagDao {
         });
     }
 
+    // Xóa thẻ và cập nhật lại cache thẻ của công việc
     boolean deleteTag(long tagId) {
         if (tagId <= 0) return false;
         return helper.inTx(db -> {
@@ -120,6 +127,7 @@ class TagDao {
         });
     }
 
+    // Lấy danh sách id công việc đang gắn thẻ
     private List<Long> getTaskIdsForTagInternal(SQLiteDatabase db, long tagId) {
         List<Long> ids = new ArrayList<>();
         try (Cursor c = db.query(TABLE_TASK_TAGS, new String[]{COL_TT_TASK_ID},
@@ -129,6 +137,7 @@ class TagDao {
         return ids;
     }
 
+    // Lấy tên các thẻ thuộc về một công việc
     List<String> getTagsForTaskInternal(SQLiteDatabase db, long taskId) {
         List<String> tags = new ArrayList<>();
         String sql = "SELECT tg." + COL_TAG_NAME + " FROM " + TABLE_TAGS + " tg "
@@ -143,6 +152,7 @@ class TagDao {
         return tags;
     }
 
+    // Đồng bộ lại liên kết thẻ cho một công việc
     void syncTaskTagsInternal(SQLiteDatabase db, long taskId, List<String> tags) {
         if (taskId <= 0) return;
         db.delete(TABLE_TASK_TAGS, COL_TT_TASK_ID + " = ?", new String[]{String.valueOf(taskId)});
@@ -158,6 +168,7 @@ class TagDao {
         }
     }
 
+    // Cập nhật lại chuỗi thẻ cache trên bảng công việc
     private void refreshTaskTagsCacheInternal(SQLiteDatabase db, long taskId) {
         List<String> currentTags = getTagsForTaskInternal(db, taskId);
         ContentValues cv = new ContentValues();
@@ -165,6 +176,7 @@ class TagDao {
         db.update(TABLE_TASKS, cv, COL_TASK_ID + " = ?", new String[]{String.valueOf(taskId)});
     }
 
+    // Chuẩn hóa tên thẻ và bỏ ký tự # ở đầu
     static String normalizeTag(String raw) {
         if (raw == null) return "";
         String norm = raw.trim();
@@ -172,6 +184,7 @@ class TagDao {
         return norm;
     }
 
+    // Ghép danh sách thẻ thành chuỗi phân tách bằng dấu phẩy
     static String serializeTags(List<String> tags) {
         if (tags == null || tags.isEmpty()) return "";
         List<String> cleaned = new ArrayList<>();
@@ -191,6 +204,7 @@ class TagDao {
         return sb.toString();
     }
 
+    // Tách chuỗi thẻ thành danh sách đã loại trùng
     static List<String> parseTags(String raw) {
         List<String> out = new ArrayList<>();
         if (raw == null || raw.trim().isEmpty()) return out;

@@ -9,6 +9,7 @@ import com.hiennd325.btl_android.util.ReminderScheduler;
 
 public class BootReceiver extends BroadcastReceiver {
 
+    // Đặt lại toàn bộ nhắc nhở sau khi khởi động lại máy
     @Override
     public void onReceive(Context context, Intent intent) {
         if (context == null || intent == null) {

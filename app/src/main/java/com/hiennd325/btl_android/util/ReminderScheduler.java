@@ -32,9 +32,11 @@ public final class ReminderScheduler {
     private static final int SNOOZE_REQUEST_OFFSET = 100_000_000;
     private static final int COMPLETE_REQUEST_OFFSET = 200_000_000;
 
+    // Ngăn khởi tạo trực tiếp lớp lập lịch nhắc nhở
     private ReminderScheduler() {
     }
 
+    // Tạo kênh thông báo nhắc nhở cho Android 8+
     public static void createNotificationChannel(Context context) {
         if (context == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             return;
@@ -53,6 +55,7 @@ public final class ReminderScheduler {
         manager.createNotificationChannel(channel);
     }
 
+    // Đặt lịch thông báo nhắc nhở cho một công việc
     public static void scheduleReminder(Context context, Task task) {
         if (context == null || task == null || task.getId() <= 0) {
             return;
@@ -104,10 +107,12 @@ public final class ReminderScheduler {
         );
     }
 
+    // Kiểm tra giờ nhắc sau khi dời có bị quá hạn không
     public static boolean isStaleAfterQuietHours(long adjustedTriggerAtMillis, long taskEndMillis) {
         return taskEndMillis > 0 && adjustedTriggerAtMillis >= taskEndMillis;
     }
 
+    // Đặt lại nhắc nhở cho tất cả công việc sắp tới
     public static void rescheduleAllReminders(Context context) {
         if (context == null) {
             return;
@@ -120,6 +125,7 @@ public final class ReminderScheduler {
         }
     }
 
+    // Hủy nhắc nhở của một danh sách công việc
     public static void cancelReminders(Context context, List<Task> tasks) {
         if (context == null || tasks == null) {
             return;
@@ -132,6 +138,7 @@ public final class ReminderScheduler {
         }
     }
 
+    // Hủy cả nhắc nhở chính lẫn nhắc hoãn của công việc
     public static void cancelReminder(Context context, long taskId) {
         if (context == null || taskId <= 0) {
             return;
@@ -153,6 +160,7 @@ public final class ReminderScheduler {
         ));
     }
 
+    // Hủy một PendingIntent khỏi AlarmManager nếu tồn tại
     private static void cancelPendingIntent(AlarmManager alarmManager, PendingIntent pendingIntent) {
         if (pendingIntent == null) {
             return;
@@ -163,6 +171,7 @@ public final class ReminderScheduler {
         pendingIntent.cancel();
     }
 
+    // Tạo Intent gửi tới TaskReminderReceiver kèm dữ liệu công việc
     private static Intent buildReminderIntent(Context appContext, long taskId, String title, int leadMinutes) {
         Intent intent = new Intent(appContext, TaskReminderReceiver.class);
         intent.putExtra(EXTRA_TASK_ID, taskId);
@@ -173,6 +182,7 @@ public final class ReminderScheduler {
         return intent;
     }
 
+    // Lên lịch phát broadcast bằng AlarmManager
     private static void scheduleBroadcast(Context appContext, int requestCode, Intent intent, long triggerAtMillis) {
         createNotificationChannel(appContext);
         AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(Context.ALARM_SERVICE);
@@ -196,6 +206,7 @@ public final class ReminderScheduler {
         }
     }
 
+    // Đặt lịch nhắc lại sau khi người dùng bấm hoãn
     public static void scheduleSnooze(Context context, long taskId, String title, int snoozeMinutes) {
         if (context == null || taskId <= 0) {
             return;
@@ -208,6 +219,7 @@ public final class ReminderScheduler {
         scheduleBroadcast(appContext, snoozeRequestCode(taskId), intent, triggerAtMillis);
     }
 
+    // Dời lịch nhắc tới lúc kết thúc giờ yên lặng
     public static void scheduleDeferredForQuietHours(Context context, long taskId, String title, int leadMinutes) {
         if (context == null || taskId <= 0) {
             return;
@@ -219,6 +231,7 @@ public final class ReminderScheduler {
         scheduleBroadcast(appContext, snoozeRequestCode(taskId), intent, triggerAtMillis);
     }
 
+    // Tạo Intent cho các nút hành động trên thông báo
     private static Intent buildActionIntent(Context appContext, String action, long taskId, String title) {
         Intent intent = new Intent(appContext, TaskReminderReceiver.class);
         intent.setAction(action + "." + taskId);
@@ -229,6 +242,7 @@ public final class ReminderScheduler {
         return intent;
     }
 
+    // Tạo PendingIntent cho nút hoãn trên thông báo
     public static PendingIntent buildSnoozeActionPendingIntent(
             Context appContext,
             long taskId,
@@ -247,6 +261,7 @@ public final class ReminderScheduler {
         );
     }
 
+    // Tạo PendingIntent cho nút hoàn thành trên thông báo
     public static PendingIntent buildCompleteActionPendingIntent(
             Context context,
             long taskId,
@@ -262,18 +277,22 @@ public final class ReminderScheduler {
         );
     }
 
+    // Tạo requestCode cho báo thức hoãn của công việc
     private static int snoozeRequestCode(long taskId) {
         return offsetRequestCode(SNOOZE_REQUEST_OFFSET, taskId);
     }
 
+    // Tạo requestCode cho nút hoàn thành của công việc
     private static int completeRequestCode(long taskId) {
         return offsetRequestCode(COMPLETE_REQUEST_OFFSET, taskId);
     }
 
+    // Tính requestCode duy nhất theo offset và id công việc
     private static int offsetRequestCode(int offset, long taskId) {
         return (int) (offset + (Math.abs(taskId) % 900_000_000L));
     }
 
+    // Dời mốc thời gian thông báo nếu rơi vào giờ yên lặng
     public static long adjustForQuietHours(Context context, long triggerAtMillis) {
         if (context == null || !AppPreferences.isQuietHoursEnabled(context)) {
             return triggerAtMillis;
