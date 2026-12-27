@@ -52,6 +52,9 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
     private static final String KEY_PRIORITY_FILTER = "KEY_PRIORITY_FILTER";
     private static final String KEY_TAG_FILTER = "KEY_TAG_FILTER";
     private static final String KEY_HIDE_COMPLETED = "KEY_HIDE_COMPLETED";
+    private static final String KEY_INCLUDE_PAST = "KEY_INCLUDE_PAST";
+    private static final String KEY_COMPLETED_ONLY = "KEY_COMPLETED_ONLY";
+    private static final String KEY_STATS_RANGE = "KEY_STATS_RANGE";
     private static final String KEY_SORT_ORDER = "KEY_SORT_ORDER";
 
     private static final int FILTER_ALL = 0;
@@ -77,6 +80,10 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
     private Priority selectedPriorityFilter;
     private String selectedTagFilter;
     private boolean hideCompleted;
+    private boolean includePastTasks;
+    private boolean completedOnly;
+    private DatabaseHelper.StatsRange statsRangeFilter;
+    private boolean suppressFilterListeners;
     private DatabaseHelper.SortOrder currentSortOrder = DatabaseHelper.SortOrder.TIME;
     private int loadGeneration = 0;
     private final List<Task> currentOverdueTasks = new ArrayList<>();
@@ -103,6 +110,16 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
             String tag = savedInstanceState.getString(KEY_TAG_FILTER);
             if (tag != null && !tag.trim().isEmpty()) selectedTagFilter = tag.trim();
             hideCompleted = savedInstanceState.getBoolean(KEY_HIDE_COMPLETED, false);
+            includePastTasks = savedInstanceState.getBoolean(KEY_INCLUDE_PAST, false);
+            completedOnly = savedInstanceState.getBoolean(KEY_COMPLETED_ONLY, false);
+            String rangeName = savedInstanceState.getString(KEY_STATS_RANGE);
+            if (rangeName != null) {
+                try {
+                    statsRangeFilter = DatabaseHelper.StatsRange.valueOf(rangeName);
+                } catch (IllegalArgumentException ignored) {
+                    statsRangeFilter = null;
+                }
+            }
             String sort = savedInstanceState.getString(KEY_SORT_ORDER);
             if (sort != null) {
                 try {
@@ -148,17 +165,30 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
     }
 
     public void applyExternalFilter(@Nullable String categoryCode, boolean hideCompletedOnly) {
+        applyStatsFilter(categoryCode, hideCompletedOnly, false, DatabaseHelper.StatsRange.ALL);
+    }
+
+    public void applyStatsFilter(@Nullable String categoryCode, boolean hideCompletedOnly,
+                                 boolean onlyCompleted, @Nullable DatabaseHelper.StatsRange range) {
         filterMode = FILTER_ALL;
         selectedCategoryCode = (categoryCode != null && !categoryCode.trim().isEmpty())
                 ? CategoryItem.normalizeCode(categoryCode) : null;
         selectedPriorityFilter = null;
         selectedTagFilter = null;
-        hideCompleted = hideCompletedOnly;
+        completedOnly = onlyCompleted;
+        hideCompleted = !onlyCompleted && hideCompletedOnly;
+        includePastTasks = true;
+        statsRangeFilter = range;
         searchQuery = "";
-        if (cgFilter != null) cgFilter.check(R.id.chip_upcoming_all);
-        if (chipHideCompleted != null) chipHideCompleted.setChecked(hideCompletedOnly);
-        if (etSearch != null && etSearch.getText() != null && etSearch.getText().length() > 0) {
-            etSearch.setText("");
+        suppressFilterListeners = true;
+        try {
+            if (cgFilter != null) cgFilter.check(R.id.chip_upcoming_all);
+            if (chipHideCompleted != null) chipHideCompleted.setChecked(hideCompleted);
+            if (etSearch != null && etSearch.getText() != null && etSearch.getText().length() > 0) {
+                etSearch.setText("");
+            }
+        } finally {
+            suppressFilterListeners = false;
         }
         if (isAdded()) {
             updateSecondaryFilterLabels();
@@ -171,7 +201,15 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
         selectedPriorityFilter = null;
         selectedTagFilter = null;
         hideCompleted = false;
-        if (chipHideCompleted != null) chipHideCompleted.setChecked(false);
+        includePastTasks = false;
+        completedOnly = false;
+        statsRangeFilter = null;
+        suppressFilterListeners = true;
+        try {
+            if (chipHideCompleted != null) chipHideCompleted.setChecked(false);
+        } finally {
+            suppressFilterListeners = false;
+        }
         updateSecondaryFilterLabels();
         loadData();
     }
@@ -185,6 +223,9 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
         outState.putInt(KEY_PRIORITY_FILTER, selectedPriorityFilter != null ? selectedPriorityFilter.getLevel() : -1);
         if (selectedTagFilter != null) outState.putString(KEY_TAG_FILTER, selectedTagFilter);
         outState.putBoolean(KEY_HIDE_COMPLETED, hideCompleted);
+        outState.putBoolean(KEY_INCLUDE_PAST, includePastTasks);
+        outState.putBoolean(KEY_COMPLETED_ONLY, completedOnly);
+        if (statsRangeFilter != null) outState.putString(KEY_STATS_RANGE, statsRangeFilter.name());
         outState.putString(KEY_SORT_ORDER, currentSortOrder.name());
     }
 
@@ -199,6 +240,7 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
 
     private void setupSearch() {
         UiUtils.setupSearchBar(etSearch, btnClearSearch, searchQuery, q -> {
+            if (suppressFilterListeners) return;
             searchQuery = q;
             loadData();
         });
@@ -211,12 +253,16 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
                 : R.id.chip_upcoming_all);
 
         cgFilter.setOnCheckedStateChangeListener((group, checkedIds) -> {
-            if (checkedIds.isEmpty()) return;
+            if (suppressFilterListeners || checkedIds.isEmpty()) return;
             int id = checkedIds.get(0);
             filterMode = id == R.id.chip_upcoming_7days ? FILTER_7_DAYS
                     : id == R.id.chip_upcoming_no_date ? FILTER_NO_DATE
                     : id == R.id.chip_upcoming_unscheduled ? FILTER_UNSCHEDULED
                     : FILTER_ALL;
+            if (filterMode != FILTER_ALL) {
+                includePastTasks = false;
+                statsRangeFilter = null;
+            }
             loadData();
         });
     }
@@ -274,7 +320,9 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
         if (chipHideCompleted != null) {
             chipHideCompleted.setChecked(hideCompleted);
             chipHideCompleted.setOnCheckedChangeListener((btn, isChecked) -> {
+                if (suppressFilterListeners) return;
                 hideCompleted = isChecked;
+                if (isChecked) completedOnly = false;
                 updateSecondaryFilterLabels();
                 loadData();
             });
@@ -400,10 +448,18 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
     @Nullable
     private String buildActiveFilterSummary() {
         List<String> parts = new ArrayList<>();
+        if (statsRangeFilter == DatabaseHelper.StatsRange.WEEK) {
+            parts.add(getString(R.string.filter_range_last_7_days));
+        } else if (statsRangeFilter == DatabaseHelper.StatsRange.MONTH) {
+            parts.add(getString(R.string.filter_range_last_30_days));
+        } else if (includePastTasks) {
+            parts.add(getString(R.string.filter_include_past));
+        }
         if (selectedCategoryCode != null) parts.add(resolveCategoryName(selectedCategoryCode));
         if (selectedPriorityFilter != null) parts.add(UiUtils.getPriorityLabel(requireContext(), selectedPriorityFilter));
         if (selectedTagFilter != null && !selectedTagFilter.isEmpty()) parts.add("#" + selectedTagFilter);
-        if (hideCompleted) parts.add(getString(R.string.hide_completed));
+        if (completedOnly) parts.add(getString(R.string.filter_completed_only));
+        else if (hideCompleted) parts.add(getString(R.string.hide_completed));
         if (parts.isEmpty()) return null;
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < parts.size(); i++) {
@@ -411,6 +467,14 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
             sb.append(parts.get(i));
         }
         return sb.toString();
+    }
+
+    private static String offsetDbDate(String baseDate, int days) {
+        Calendar cal = Calendar.getInstance();
+        Date parsed = DateUtils.parseDbDate(baseDate);
+        if (parsed != null) cal.setTime(parsed);
+        cal.add(Calendar.DAY_OF_MONTH, days);
+        return DateUtils.formatDbDate(cal.getTime());
     }
 
     public void loadData() {
@@ -423,14 +487,26 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
         }
 
         final String date = todayDate != null ? todayDate : DateUtils.formatDbDate(new Date());
+        final boolean includePast = includePastTasks && filterMode == FILTER_ALL;
+        final boolean onlyCompleted = completedOnly;
+        final String minDate;
         final String maxDate;
-        if (filterMode == FILTER_7_DAYS) {
-            Calendar cal = Calendar.getInstance();
-            Date parsed = DateUtils.parseDbDate(date);
-            if (parsed != null) cal.setTime(parsed);
-            cal.add(Calendar.DAY_OF_MONTH, 7);
-            maxDate = DateUtils.formatDbDate(cal.getTime());
+        if (includePast) {
+            if (statsRangeFilter == DatabaseHelper.StatsRange.WEEK) {
+                minDate = offsetDbDate(date, -6);
+                maxDate = date;
+            } else if (statsRangeFilter == DatabaseHelper.StatsRange.MONTH) {
+                minDate = offsetDbDate(date, -29);
+                maxDate = date;
+            } else {
+                minDate = null;
+                maxDate = null;
+            }
+        } else if (filterMode == FILTER_7_DAYS) {
+            minDate = null;
+            maxDate = offsetDbDate(date, 7);
         } else {
+            minDate = null;
             maxDate = null;
         }
         final DatabaseHelper.UpcomingMode mode = filterMode == FILTER_7_DAYS ? DatabaseHelper.UpcomingMode.NEXT_7_DAYS
@@ -448,7 +524,8 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
         AppExecutors.getInstance().diskIO().execute(() -> {
             List<CategoryItem> cats = dbHelper.getAllCategories();
             List<Task> tasks = dbHelper.getUpcomingOrSearchTasks(
-                    date, maxDate, mode, query, catFilter, priFilter, tagFilter, hideDone, sortOrder);
+                    date, maxDate, mode, query, catFilter, priFilter, tagFilter,
+                    hideDone, onlyCompleted, includePast, minDate, sortOrder);
             List<Task> overdue = new ArrayList<>();
             List<Task> upcoming = new ArrayList<>();
             for (Task t : tasks) {
@@ -468,15 +545,18 @@ public class UpcomingFragment extends Fragment implements TaskAdapter.OnTaskClic
 
                 currentOverdueTasks.clear();
                 currentOverdueTasks.addAll(overdue);
-                taskAdapter.setSections(
-                        overdue,
-                        upcoming,
-                        hasQuery ? R.string.section_search_results_format : R.string.section_upcoming_format
-                );
-                tvUpcomingCount.setText(getString(
-                        hasQuery ? R.string.search_results_count_format : R.string.upcoming_count_format,
-                        tasks.size()));
+                int sectionRes = hasQuery ? R.string.section_search_results_format
+                        : onlyCompleted ? R.string.section_completed_format
+                        : includePast ? R.string.section_all_tasks_format
+                        : R.string.section_upcoming_format;
+                taskAdapter.setSections(overdue, upcoming, sectionRes);
+                int countRes = hasQuery ? R.string.search_results_count_format
+                        : onlyCompleted ? R.string.completed_tasks_count_format
+                        : includePast ? R.string.all_tasks_count_format
+                        : R.string.upcoming_count_format;
+                tvUpcomingCount.setText(getString(countRes, tasks.size()));
                 tvEmptyUpcoming.setText(hasQuery ? R.string.no_search_results
+                        : onlyCompleted ? R.string.no_completed_tasks
                         : (filterMode == FILTER_NO_DATE ? R.string.no_inbox_tasks
                         : (filterMode == FILTER_UNSCHEDULED ? R.string.no_unscheduled_tasks : R.string.no_upcoming_tasks)));
                 tvEmptyUpcoming.setVisibility(tasks.isEmpty() ? View.VISIBLE : View.GONE);

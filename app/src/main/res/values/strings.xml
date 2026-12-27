@@ -357,4 +357,13 @@
     <string name="delete_category_affected_message">Có %1$d công việc thuộc \"%2$s\". Chọn danh mục đích:</string>
     <string name="delete_category_empty_message">Danh mục \"%1$s\" chưa có công việc nào. Bạn có chắc muốn xóa?</string>
     <string name="no_date_badge">Không ngày</string>
+    <string name="filter_include_past">Bao gồm quá khứ</string>
+    <string name="filter_completed_only">Đã hoàn thành</string>
+    <string name="filter_range_last_7_days">7 ngày qua</string>
+    <string name="filter_range_last_30_days">30 ngày qua</string>
+    <string name="section_all_tasks_format">Tất cả (%1$d)</string>
+    <string name="section_completed_format">Đã hoàn thành (%1$d)</string>
+    <string name="all_tasks_count_format">%1$d công việc</string>
+    <string name="completed_tasks_count_format">%1$d việc đã xong</string>
+    <string name="no_completed_tasks">Không có công việc đã hoàn thành</string>
 </resources>

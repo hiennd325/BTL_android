@@ -285,13 +285,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public List<Task> getOverdueTasks(String todayDate, Category categoryFilter,
                                       String searchQuery, Priority priorityFilter) {
-        return taskDao.getOverdueTasks(todayDate, categoryFilter != null ? categoryFilter.name() : null,
+        return taskDao.getOverdueTasks(todayDate, null, categoryFilter != null ? categoryFilter.name() : null,
                 searchQuery, priorityFilter, null);
     }
 
     public List<Task> getOverdueTasks(String todayDate, String categoryCodeFilter,
                                       String searchQuery, Priority priorityFilter, String tagFilter) {
-        return taskDao.getOverdueTasks(todayDate, categoryCodeFilter, searchQuery, priorityFilter, tagFilter);
+        return taskDao.getOverdueTasks(todayDate, null, categoryCodeFilter, searchQuery, priorityFilter, tagFilter);
+    }
+
+    public List<Task> getOverdueTasks(String todayDate, String minDateOrNull, String categoryCodeFilter,
+                                      String searchQuery, Priority priorityFilter, String tagFilter) {
+        return taskDao.getOverdueTasks(todayDate, minDateOrNull, categoryCodeFilter, searchQuery, priorityFilter, tagFilter);
     }
 
     public List<Task> getScheduledTasksForDate(String date) { return taskDao.getScheduledTasksForDate(date); }
@@ -308,7 +313,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 : (maxDateOrNull != null && !maxDateOrNull.trim().isEmpty()) ? UpcomingMode.NEXT_7_DAYS
                 : UpcomingMode.ALL;
         return taskDao.getUpcomingOrSearchTasks(todayDate, maxDateOrNull, mode, searchQuery,
-                null, null, null, false, SortOrder.TIME);
+                null, null, null, false, false, false, null, SortOrder.TIME);
     }
 
     public List<Task> getUpcomingOrSearchTasks(String todayDate, String maxDateOrNull,
@@ -316,7 +321,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                                                String categoryCodeFilter, Priority priorityFilter,
                                                String tagFilter, boolean hideCompleted, SortOrder sortOrder) {
         return taskDao.getUpcomingOrSearchTasks(todayDate, maxDateOrNull, mode, searchQuery,
-                categoryCodeFilter, priorityFilter, tagFilter, hideCompleted, sortOrder);
+                categoryCodeFilter, priorityFilter, tagFilter, hideCompleted, false, false, null, sortOrder);
+    }
+
+    public List<Task> getUpcomingOrSearchTasks(String todayDate, String maxDateOrNull,
+                                               UpcomingMode mode, String searchQuery,
+                                               String categoryCodeFilter, Priority priorityFilter,
+                                               String tagFilter, boolean hideCompleted,
+                                               boolean completedOnly, boolean includePast,
+                                               String minDateOrNull, SortOrder sortOrder) {
+        return taskDao.getUpcomingOrSearchTasks(todayDate, maxDateOrNull, mode, searchQuery,
+                categoryCodeFilter, priorityFilter, tagFilter, hideCompleted,
+                completedOnly, includePast, minDateOrNull, sortOrder);
     }
 
     public List<Task> getAllTasks() { return taskDao.getAllTasks(); }
@@ -380,6 +396,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         public final int[] categoryDone;
         public final List<CategoryStat> categoryStats;
         public final String[] dayLabels;
+        public final String[] dayDates;
         public final int[] dayTotal;
         public final int[] dayDone;
 
@@ -388,7 +405,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                             List<CategoryStat> categoryStats,
                             String[] dayLabels, int[] dayTotal, int[] dayDone) {
             this(total, completed, pending, overdue, 0, 0,
-                    categoryTotal, categoryDone, categoryStats, dayLabels, dayTotal, dayDone);
+                    categoryTotal, categoryDone, categoryStats, dayLabels, null, dayTotal, dayDone);
         }
 
         public StatsSummary(int total, int completed, int pending, int overdue,
@@ -396,6 +413,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                             int[] categoryTotal, int[] categoryDone,
                             List<CategoryStat> categoryStats,
                             String[] dayLabels, int[] dayTotal, int[] dayDone) {
+            this(total, completed, pending, overdue, currentStreak, scheduledMinutes,
+                    categoryTotal, categoryDone, categoryStats, dayLabels, null, dayTotal, dayDone);
+        }
+
+        public StatsSummary(int total, int completed, int pending, int overdue,
+                            int currentStreak, int scheduledMinutes,
+                            int[] categoryTotal, int[] categoryDone,
+                            List<CategoryStat> categoryStats,
+                            String[] dayLabels, String[] dayDates, int[] dayTotal, int[] dayDone) {
             this.total = total;
             this.completed = completed;
             this.pending = pending;
@@ -406,6 +432,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             this.categoryDone = categoryDone;
             this.categoryStats = categoryStats != null ? categoryStats : Collections.emptyList();
             this.dayLabels = dayLabels;
+            this.dayDates = dayDates != null ? dayDates : new String[0];
             this.dayTotal = dayTotal;
             this.dayDone = dayDone;
         }

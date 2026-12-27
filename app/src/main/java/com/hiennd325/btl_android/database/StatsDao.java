@@ -80,6 +80,7 @@ class StatsDao {
         }
 
         String[] dayLabels = new String[7];
+        String[] dayDates = new String[7];
         int[] dayTotal = new int[7];
         int[] dayDone = new int[7];
 
@@ -100,7 +101,9 @@ class StatsDao {
         Map<String, Integer> dayIndexMap = new HashMap<>();
         for (int i = 0; i < 7; i++) {
             Date d = cal.getTime();
-            dayIndexMap.put(DateUtils.formatDbDate(d), i);
+            String dbDate = DateUtils.formatDbDate(d);
+            dayIndexMap.put(dbDate, i);
+            dayDates[i] = dbDate;
             dayLabels[i] = DateUtils.formatDayName(d);
             cal.add(Calendar.DAY_OF_MONTH, 1);
         }
@@ -187,7 +190,7 @@ class StatsDao {
         }
         int pending = total - completed;
         return new StatsSummary(total, completed, pending, overdue, streak, scheduledMinutes,
-                categoryTotal, categoryDone, categoryStats, dayLabels, dayTotal, dayDone);
+                categoryTotal, categoryDone, categoryStats, dayLabels, dayDates, dayTotal, dayDone);
     }
 
     static String offsetDbDate(String baseDate, int days) {

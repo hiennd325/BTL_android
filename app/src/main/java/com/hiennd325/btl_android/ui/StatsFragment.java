@@ -11,6 +11,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -104,26 +105,34 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         }
 
         View cardTotal = view.findViewById(R.id.card_stats_total);
+        View cardCompleted = view.findViewById(R.id.card_stats_completed);
         View cardPending = view.findViewById(R.id.card_stats_pending);
         View cardOverdue = view.findViewById(R.id.card_stats_overdue);
         if (cardTotal != null) {
             cardTotal.setOnClickListener(v -> {
                 if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).openUpcomingWithFilter(null, false);
+                    ((MainActivity) getActivity()).openUpcomingFromStats(null, false, false, currentRange);
+                }
+            });
+        }
+        if (cardCompleted != null) {
+            cardCompleted.setOnClickListener(v -> {
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).openUpcomingFromStats(null, false, true, currentRange);
                 }
             });
         }
         if (cardPending != null) {
             cardPending.setOnClickListener(v -> {
                 if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).openUpcomingWithFilter(null, true);
+                    ((MainActivity) getActivity()).openUpcomingFromStats(null, true, false, currentRange);
                 }
             });
         }
         if (cardOverdue != null) {
             cardOverdue.setOnClickListener(v -> {
                 if (getActivity() instanceof MainActivity) {
-                    ((MainActivity) getActivity()).openTodayOverdueOnly();
+                    ((MainActivity) getActivity()).openTodayOverdueOnly(currentRange);
                 }
             });
         }
@@ -197,8 +206,15 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
 
         ll7Days.removeAllViews();
         for (int i = 0; i < summary.dayLabels.length; i++) {
+            final String dayDate = (summary.dayDates != null && i < summary.dayDates.length)
+                    ? summary.dayDates[i] : null;
+            View.OnClickListener dayClick = dayDate != null ? v -> {
+                if (getActivity() instanceof MainActivity) {
+                    ((MainActivity) getActivity()).openCalendarForDate(dayDate);
+                }
+            } : null;
             addProgressRow(ll7Days, summary.dayLabels[i], summary.dayDone[i], summary.dayTotal[i],
-                    primaryColor, 0.24f, i < summary.dayLabels.length - 1, null);
+                    primaryColor, 0.24f, i < summary.dayLabels.length - 1, dayClick);
         }
 
         llCategories.removeAllViews();
@@ -209,7 +225,7 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
             addProgressRow(llCategories, stat.name, stat.done, stat.total,
                     tint, 0.36f, i < catStats.size() - 1, v -> {
                         if (getActivity() instanceof MainActivity) {
-                            ((MainActivity) getActivity()).openUpcomingWithFilter(stat.code, false);
+                            ((MainActivity) getActivity()).openUpcomingFromStats(stat.code, false, false, currentRange);
                         }
                     });
         }
@@ -288,6 +304,17 @@ public class StatsFragment extends Fragment implements MainActivity.ScrollableTa
         tvCount.setTextSize(12f);
         tvCount.setTextColor(ContextCompat.getColor(ctx, R.color.text_gray));
         row.addView(tvCount);
+
+        if (clickListener != null) {
+            ImageView ivChevron = new ImageView(ctx);
+            LinearLayout.LayoutParams chevLp = new LinearLayout.LayoutParams(dp(ctx, 16), dp(ctx, 16));
+            chevLp.setMarginStart(dp(ctx, 4));
+            ivChevron.setLayoutParams(chevLp);
+            ivChevron.setImageResource(R.drawable.ic_chevron_right);
+            ivChevron.setAlpha(0.65f);
+            ivChevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            row.addView(ivChevron);
+        }
 
         container.addView(row);
     }

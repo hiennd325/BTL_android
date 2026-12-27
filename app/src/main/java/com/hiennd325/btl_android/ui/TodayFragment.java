@@ -57,6 +57,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private static final String KEY_TAG_FILTER = "KEY_TAG_FILTER";
     private static final String KEY_HIDE_COMPLETED = "KEY_HIDE_COMPLETED";
     private static final String KEY_OVERDUE_ONLY = "KEY_OVERDUE_ONLY";
+    private static final String KEY_OVERDUE_RANGE = "KEY_OVERDUE_RANGE";
     private static final String KEY_SORT_ORDER = "KEY_SORT_ORDER";
     private static final String KEY_SEARCH_QUERY = "KEY_SEARCH_QUERY";
 
@@ -78,6 +79,8 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     private String selectedTagFilter;
     private boolean hideCompleted;
     private boolean overdueOnlyFilter;
+    private DatabaseHelper.StatsRange overdueRangeFilter;
+    private boolean suppressFilterListeners;
     private boolean showingArchived;
     private boolean initialSeedDone;
     private int loadGeneration = 0;
@@ -162,15 +165,25 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
     }
 
     public void applyOverdueOnlyFilter() {
+        applyOverdueOnlyFilter(null);
+    }
+
+    public void applyOverdueOnlyFilter(@Nullable DatabaseHelper.StatsRange range) {
         selectedCategoryCode = null;
         selectedPriorityFilter = null;
         selectedTagFilter = null;
         hideCompleted = false;
         overdueOnlyFilter = true;
+        overdueRangeFilter = range;
         currentSearchQuery = "";
-        if (chipHideCompleted != null) chipHideCompleted.setChecked(false);
-        if (etSearch != null && etSearch.getText() != null && etSearch.getText().length() > 0) {
-            etSearch.setText("");
+        suppressFilterListeners = true;
+        try {
+            if (chipHideCompleted != null) chipHideCompleted.setChecked(false);
+            if (etSearch != null && etSearch.getText() != null && etSearch.getText().length() > 0) {
+                etSearch.setText("");
+            }
+        } finally {
+            suppressFilterListeners = false;
         }
         if (isAdded()) {
             updateSortAndFilterLabels();
@@ -184,10 +197,16 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         selectedTagFilter = null;
         hideCompleted = false;
         overdueOnlyFilter = false;
+        overdueRangeFilter = null;
         currentSearchQuery = "";
-        if (chipHideCompleted != null) chipHideCompleted.setChecked(false);
-        if (etSearch != null && etSearch.getText() != null && etSearch.getText().length() > 0) {
-            etSearch.setText("");
+        suppressFilterListeners = true;
+        try {
+            if (chipHideCompleted != null) chipHideCompleted.setChecked(false);
+            if (etSearch != null && etSearch.getText() != null && etSearch.getText().length() > 0) {
+                etSearch.setText("");
+            }
+        } finally {
+            suppressFilterListeners = false;
         }
         updateSortAndFilterLabels();
         loadData();
@@ -203,6 +222,14 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         if (tag != null && !tag.trim().isEmpty()) selectedTagFilter = tag.trim();
         hideCompleted = state.getBoolean(KEY_HIDE_COMPLETED, false);
         overdueOnlyFilter = state.getBoolean(KEY_OVERDUE_ONLY, false);
+        String rangeName = state.getString(KEY_OVERDUE_RANGE);
+        if (rangeName != null) {
+            try {
+                overdueRangeFilter = DatabaseHelper.StatsRange.valueOf(rangeName);
+            } catch (IllegalArgumentException ignored) {
+                overdueRangeFilter = null;
+            }
+        }
         String sort = state.getString(KEY_SORT_ORDER);
         if (sort != null) {
             try {
@@ -222,6 +249,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         if (selectedTagFilter != null) outState.putString(KEY_TAG_FILTER, selectedTagFilter);
         outState.putBoolean(KEY_HIDE_COMPLETED, hideCompleted);
         outState.putBoolean(KEY_OVERDUE_ONLY, overdueOnlyFilter);
+        if (overdueRangeFilter != null) outState.putString(KEY_OVERDUE_RANGE, overdueRangeFilter.name());
         outState.putString(KEY_SORT_ORDER, currentSortOrder.name());
         outState.putString(KEY_SEARCH_QUERY, currentSearchQuery);
     }
@@ -243,6 +271,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
 
     private void setupSearch() {
         UiUtils.setupSearchBar(etSearch, btnClearSearch, currentSearchQuery, q -> {
+            if (suppressFilterListeners) return;
             currentSearchQuery = q;
             loadData();
         });
@@ -292,6 +321,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
 
         chipHideCompleted.setChecked(hideCompleted);
         chipHideCompleted.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressFilterListeners) return;
             hideCompleted = isChecked;
             loadData();
         });
@@ -376,6 +406,15 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         final String tagFilter = selectedTagFilter;
         final boolean hideDone = hideCompleted;
         final boolean onlyOverdue = overdueOnlyFilter;
+        final DatabaseHelper.StatsRange overdueRange = overdueRangeFilter;
+        final String minOverdueDate;
+        if (onlyOverdue && overdueRange == DatabaseHelper.StatsRange.WEEK) {
+            minOverdueDate = offsetDbDate(date, -6);
+        } else if (onlyOverdue && overdueRange == DatabaseHelper.StatsRange.MONTH) {
+            minOverdueDate = offsetDbDate(date, -29);
+        } else {
+            minOverdueDate = null;
+        }
         final DatabaseHelper.SortOrder sortOrder = currentSortOrder;
         final String query = currentSearchQuery;
 
@@ -384,7 +423,7 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
             List<CategoryItem> categories = dbHelper.getAllCategories();
             Map<String, Integer> counts = dbHelper.getCategoryCountsByCode(date);
             int[] progress = dbHelper.getDailyProgress(date);
-            List<Task> overdueTasks = dbHelper.getOverdueTasks(date, catCodeFilter, query, priFilter, tagFilter);
+            List<Task> overdueTasks = dbHelper.getOverdueTasks(date, minOverdueDate, catCodeFilter, query, priFilter, tagFilter);
             List<Task> todayTasks = onlyOverdue
                     ? new ArrayList<>()
                     : dbHelper.getTasks(date, catCodeFilter, query, priFilter, tagFilter, hideDone, sortOrder);
@@ -548,6 +587,11 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
         }
         if (overdueOnlyFilter) {
             parts.add(getString(R.string.filter_overdue_only));
+            if (overdueRangeFilter == DatabaseHelper.StatsRange.WEEK) {
+                parts.add(getString(R.string.filter_range_last_7_days));
+            } else if (overdueRangeFilter == DatabaseHelper.StatsRange.MONTH) {
+                parts.add(getString(R.string.filter_range_last_30_days));
+            }
         }
         if (parts.isEmpty()) return null;
         StringBuilder sb = new StringBuilder();
@@ -693,6 +737,14 @@ public class TodayFragment extends Fragment implements TaskAdapter.OnTaskClickLi
                 listDialog.show();
             });
         });
+    }
+
+    private static String offsetDbDate(String baseDate, int days) {
+        java.util.Calendar cal = java.util.Calendar.getInstance();
+        Date parsed = DateUtils.parseDbDate(baseDate);
+        if (parsed != null) cal.setTime(parsed);
+        cal.add(java.util.Calendar.DAY_OF_MONTH, days);
+        return DateUtils.formatDbDate(cal.getTime());
     }
 
     private void toggleCategoryCodeFilter(String code) {

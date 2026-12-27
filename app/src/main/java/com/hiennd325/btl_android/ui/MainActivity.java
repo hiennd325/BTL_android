@@ -18,6 +18,7 @@ import androidx.fragment.app.FragmentTransaction;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.hiennd325.btl_android.R;
+import com.hiennd325.btl_android.database.DatabaseHelper;
 import com.hiennd325.btl_android.model.Category;
 
 public class MainActivity extends AppCompatActivity implements QuickAddBottomSheet.OnTaskSavedListener {
@@ -31,6 +32,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
     private static final String TAG_CALENDAR = "CALENDAR";
     private static final String TAG_STATS = "STATS";
     private static final String KEY_ACTIVE_TAG = "ACTIVE_TAG";
+    private static final String KEY_RETURN_NAV_ID = "RETURN_NAV_ID";
     private static final String ACTION_TASK_STATE_CHANGED = "com.hiennd325.btl_android.action.TASK_STATE_CHANGED";
 
     private BottomNavigationView bottomNavigation;
@@ -41,6 +43,8 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
     private CalendarFragment calendarFragment;
     private StatsFragment statsFragment;
     private Fragment activeFragment;
+    private int returnNavId;
+    private boolean suppressNavRefresh;
     private boolean taskStateReceiverRegistered;
 
     private final BroadcastReceiver taskStateReceiver = new BroadcastReceiver() {
@@ -64,6 +68,7 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         String activeTag = TAG_TODAY;
         if (savedInstanceState != null) {
             activeTag = savedInstanceState.getString(KEY_ACTIVE_TAG, TAG_TODAY);
+            returnNavId = savedInstanceState.getInt(KEY_RETURN_NAV_ID, 0);
             todayFragment = (TodayFragment) fm.findFragmentByTag(TAG_TODAY);
             upcomingFragment = (UpcomingFragment) fm.findFragmentByTag(TAG_UPCOMING);
             calendarFragment = (CalendarFragment) fm.findFragmentByTag(TAG_CALENDAR);
@@ -107,6 +112,9 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
             else if (itemId == R.id.nav_stats) target = statsFragment;
 
             if (target == null) return false;
+            if (!suppressNavRefresh) {
+                returnNavId = 0;
+            }
             if (activeFragment != target) {
                 fm.beginTransaction()
                         .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
@@ -114,7 +122,9 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
                         .show(target)
                         .commit();
                 activeFragment = target;
-                refreshFragment(target);
+                if (!suppressNavRefresh) {
+                    refreshFragment(target);
+                }
                 updateFabVisibility();
             }
             return true;
@@ -129,7 +139,11 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (activeFragment != todayFragment && bottomNavigation != null) {
+                if (returnNavId != 0 && returnNavId != resolveNavId(activeFragment) && bottomNavigation != null) {
+                    int targetNav = returnNavId;
+                    returnNavId = 0;
+                    bottomNavigation.setSelectedItemId(targetNav);
+                } else if (activeFragment != todayFragment && bottomNavigation != null) {
                     bottomNavigation.setSelectedItemId(R.id.nav_today);
                 } else {
                     setEnabled(false);
@@ -154,10 +168,23 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         }
     }
 
-    public void openTodayWithCategoryCode(@Nullable String categoryCode) {
-        if (bottomNavigation != null) {
-            bottomNavigation.setSelectedItemId(R.id.nav_today);
+    private void switchTabProgrammatically(int targetNavId) {
+        int currentNavId = resolveNavId(activeFragment);
+        if (currentNavId != targetNavId) {
+            returnNavId = currentNavId;
         }
+        if (bottomNavigation != null) {
+            suppressNavRefresh = true;
+            try {
+                bottomNavigation.setSelectedItemId(targetNavId);
+            } finally {
+                suppressNavRefresh = false;
+            }
+        }
+    }
+
+    public void openTodayWithCategoryCode(@Nullable String categoryCode) {
+        switchTabProgrammatically(R.id.nav_today);
         if (todayFragment != null) {
             todayFragment.applyExternalCategoryCodeFilter(categoryCode);
         }
@@ -168,20 +195,32 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
     }
 
     public void openTodayOverdueOnly() {
-        if (bottomNavigation != null) {
-            bottomNavigation.setSelectedItemId(R.id.nav_today);
-        }
+        openTodayOverdueOnly(null);
+    }
+
+    public void openTodayOverdueOnly(@Nullable DatabaseHelper.StatsRange range) {
+        switchTabProgrammatically(R.id.nav_today);
         if (todayFragment != null) {
-            todayFragment.applyOverdueOnlyFilter();
+            todayFragment.applyOverdueOnlyFilter(range);
         }
     }
 
     public void openUpcomingWithFilter(@Nullable String categoryCode, boolean hideCompletedOnly) {
-        if (bottomNavigation != null) {
-            bottomNavigation.setSelectedItemId(R.id.nav_upcoming);
-        }
+        openUpcomingFromStats(categoryCode, hideCompletedOnly, false, DatabaseHelper.StatsRange.ALL);
+    }
+
+    public void openUpcomingFromStats(@Nullable String categoryCode, boolean hideCompletedOnly,
+                                      boolean completedOnly, @Nullable DatabaseHelper.StatsRange range) {
+        switchTabProgrammatically(R.id.nav_upcoming);
         if (upcomingFragment != null) {
-            upcomingFragment.applyExternalFilter(categoryCode, hideCompletedOnly);
+            upcomingFragment.applyStatsFilter(categoryCode, hideCompletedOnly, completedOnly, range);
+        }
+    }
+
+    public void openCalendarForDate(@Nullable String dbDate) {
+        switchTabProgrammatically(R.id.nav_calendar);
+        if (calendarFragment != null) {
+            calendarFragment.selectDate(dbDate);
         }
     }
 
@@ -252,5 +291,6 @@ public class MainActivity extends AppCompatActivity implements QuickAddBottomShe
         else if (activeFragment == calendarFragment) tag = TAG_CALENDAR;
         else if (activeFragment == statsFragment) tag = TAG_STATS;
         outState.putString(KEY_ACTIVE_TAG, tag);
+        outState.putInt(KEY_RETURN_NAV_ID, returnNavId);
     }
 }

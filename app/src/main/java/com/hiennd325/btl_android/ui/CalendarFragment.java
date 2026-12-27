@@ -67,6 +67,8 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
         rvTimeline = view.findViewById(R.id.rv_timeline);
 
         rvWeekDays.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        rvWeekDays.setHasFixedSize(true);
+        rvWeekDays.setItemAnimator(null);
         weekDayAdapter = new WeekDayAdapter(requireContext(), this);
         rvWeekDays.setAdapter(weekDayAdapter);
 
@@ -130,6 +132,21 @@ public class CalendarFragment extends Fragment implements WeekDayAdapter.OnDaySe
 
     public String getSelectedDate() {
         return selectedDate;
+    }
+
+    public void selectDate(@Nullable String dbDate) {
+        Date date = DateUtils.parseDbDate(dbDate);
+        if (date == null) return;
+        if (weekDayAdapter != null && rvWeekDays != null) {
+            int visiblePos = weekDayAdapter.selectDateIfVisible(date);
+            if (visiblePos >= 0) {
+                rvWeekDays.smoothScrollToPosition(visiblePos);
+            } else {
+                weekDayAdapter.setAnchorDate(date);
+                rvWeekDays.scrollToPosition(0);
+            }
+        }
+        applySelectedDate(date);
     }
 
     private void showDatePicker() {

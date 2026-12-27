@@ -226,7 +226,7 @@ class TaskDao {
         return queryTasks(sql.toString(), args.toArray(new String[0]), normalizeSearch(searchQuery), true);
     }
 
-    List<Task> getOverdueTasks(String todayDate, String categoryCodeFilter,
+    List<Task> getOverdueTasks(String todayDate, String minDateOrNull, String categoryCodeFilter,
                                String searchQuery, Priority priorityFilter, String tagFilter) {
         if (todayDate == null || todayDate.trim().isEmpty()) return new ArrayList<>();
         StringBuilder sql = new StringBuilder(SELECT_TASK_WITH_CAT
@@ -234,6 +234,10 @@ class TaskDao {
                 + " IS NOT NULL AND t." + COL_TASK_DATE + " != '' AND t." + COL_TASK_DATE + " < ?");
         List<String> args = new ArrayList<>();
         args.add(todayDate.trim());
+        if (minDateOrNull != null && !minDateOrNull.trim().isEmpty()) {
+            sql.append(" AND t." + COL_TASK_DATE + " >= ?");
+            args.add(minDateOrNull.trim());
+        }
         if (categoryCodeFilter != null && !categoryCodeFilter.trim().isEmpty()) {
             sql.append(" AND t." + COL_TASK_CATEGORY + " = ?");
             args.add(CategoryItem.normalizeCode(categoryCodeFilter));
@@ -295,7 +299,9 @@ class TaskDao {
     List<Task> getUpcomingOrSearchTasks(String todayDate, String maxDateOrNull,
                                         UpcomingMode mode, String searchQuery,
                                         String categoryCodeFilter, Priority priorityFilter,
-                                        String tagFilter, boolean hideCompleted, SortOrder sortOrder) {
+                                        String tagFilter, boolean hideCompleted,
+                                        boolean completedOnly, boolean includePast,
+                                        String minDateOrNull, SortOrder sortOrder) {
         String normalizedSearch = normalizeSearch(searchQuery);
         UpcomingMode safeMode = mode != null ? mode : UpcomingMode.ALL;
         StringBuilder sql = new StringBuilder(SELECT_TASK_WITH_CAT + "WHERE t." + COL_TASK_ARCHIVED + " = 0");
@@ -304,6 +310,20 @@ class TaskDao {
         if (normalizedSearch == null) {
             if (safeMode == UpcomingMode.NO_DATE) {
                 sql.append(" AND (t." + COL_TASK_DATE + " IS NULL OR t." + COL_TASK_DATE + " = '')");
+            } else if (includePast) {
+                boolean hasMinRange = minDateOrNull != null && !minDateOrNull.trim().isEmpty();
+                boolean hasMaxRange = maxDateOrNull != null && !maxDateOrNull.trim().isEmpty();
+                if (hasMinRange || hasMaxRange) {
+                    sql.append(" AND t." + COL_TASK_DATE + " IS NOT NULL AND t." + COL_TASK_DATE + " != ''");
+                    if (hasMinRange) {
+                        sql.append(" AND t." + COL_TASK_DATE + " >= ?");
+                        args.add(minDateOrNull.trim());
+                    }
+                    if (hasMaxRange) {
+                        sql.append(" AND t." + COL_TASK_DATE + " <= ?");
+                        args.add(maxDateOrNull.trim());
+                    }
+                }
             } else {
                 boolean hasMin = todayDate != null && !todayDate.trim().isEmpty();
                 boolean hasMax = safeMode == UpcomingMode.NEXT_7_DAYS
@@ -341,7 +361,9 @@ class TaskDao {
                     + " = t." + COL_TASK_ID + " AND tg." + COL_TAG_NAME + " = ? COLLATE NOCASE)");
             args.add(normTag);
         }
-        if (hideCompleted) {
+        if (completedOnly) {
+            sql.append(" AND t." + COL_TASK_COMPLETED + " = 1");
+        } else if (hideCompleted) {
             sql.append(" AND t." + COL_TASK_COMPLETED + " = 0");
         }
 
