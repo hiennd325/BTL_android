@@ -568,60 +568,82 @@ class TaskDao {
             try (Cursor c = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_TASKS, null)) {
                 if (c.moveToFirst() && c.getInt(0) > 0) return null;
             }
+            String minus3 = StatsDao.offsetDbDate(currentDate, -3);
+            String minus2 = StatsDao.offsetDbDate(currentDate, -2);
             String yesterday = StatsDao.offsetDbDate(currentDate, -1);
             String tomorrow = StatsDao.offsetDbDate(currentDate, 1);
             String plus2 = StatsDao.offsetDbDate(currentDate, 2);
             String plus4 = StatsDao.offsetDbDate(currentDate, 4);
 
             Task[] seeds = {
-                    makeSeed("Chạy bộ buổi sáng 3km", Category.HEALTH, yesterday, 6, 1, true,
+                    makeSeed("Thiết kế cơ sở dữ liệu SQLite", Category.WORK, minus3, 9, 0, 90, true,
+                            Priority.HIGH, RepeatRule.NONE, "Chuẩn hóa bảng danh mục và nhãn",
+                            Arrays.asList("đồ-án", "code"), null),
+                    makeSeed("Chạy bộ buổi sáng 3km", Category.HEALTH, minus2, 6, 30, 45, true,
                             Priority.LOW, RepeatRule.DAILY, null, Arrays.asList("chạy-bộ", "sức-khỏe"), null),
-                    makeSeed("Đọc 20 trang sách", Category.MENTAL_HEALTH, yesterday, 21, 1, true,
+                    makeSeed("Kiểm thử giao diện chế độ tối", Category.WORK, minus2, 15, 0, 60, true,
+                            Priority.MEDIUM, RepeatRule.NONE, "Kiểm tra tương phản màu và các thẻ thống kê",
+                            Arrays.asList("android", "đồ-án"), null),
+                    makeSeed("Đóng gói và kiểm thử APK", Category.WORK, yesterday, 16, 0, 60, true,
+                            Priority.HIGH, RepeatRule.NONE, "Chạy thử trên máy thật qua ADB",
+                            Arrays.asList("đồ-án", "android"), null),
+                    makeSeed("Đọc 20 trang sách", Category.MENTAL_HEALTH, yesterday, 21, 0, 30, true,
                             Priority.NONE, RepeatRule.DAILY, null, Collections.singletonList("đọc-sách"), null),
-                    makeSeed("Nộp báo cáo tiến độ tuần", Category.WORK, yesterday, -1, 1, false,
-                            Priority.HIGH, RepeatRule.NONE, "Gửi bản PDF qua email trước 17:00",
-                            Arrays.asList("báo-cáo", "gấp"), null),
-                    makeSeed("Uống đủ 2 lít nước", Category.HEALTH, currentDate, 7, 1, true,
+                    makeSeed("Gửi slide thuyết trình bản cuối", Category.WORK, yesterday, -1, 0, 60, false,
+                            Priority.HIGH, RepeatRule.NONE, "Gửi bản PDF cho giảng viên và nhóm",
+                            Arrays.asList("bảo-vệ", "gấp"), null),
+                    makeSeed("Uống đủ 2 lít nước", Category.HEALTH, currentDate, 7, 0, 30, true,
                             Priority.LOW, RepeatRule.DAILY, null, Collections.singletonList("sức-khỏe"), null),
-                    makeSeed("Họp nhóm đồ án Android", Category.WORK, currentDate, 9, 2, false,
-                            Priority.HIGH, RepeatRule.WEEKLY, "Thống nhất giao diện và kiểm thử",
-                            Arrays.asList("đồ-án", "nhóm"),
-                            Arrays.asList(new Subtask(-1, -1, "Chuẩn bị slide demo", true),
-                                    new Subtask(-1, -1, "Kiểm tra lại chức năng nhắc nhở", false))),
-                    makeSeed("Hoàn thiện tính năng Tìm kiếm", Category.WORK, currentDate, 14, 2, false,
-                            Priority.MEDIUM, RepeatRule.NONE, null, Arrays.asList("code", "android"), null),
-                    makeSeed("Thiền thư giãn 15 phút", Category.MENTAL_HEALTH, currentDate, 19, 1, false,
+                    makeSeed("Họp tổng duyệt nhóm trước giờ G", Category.WORK, currentDate, 8, 0, 45, true,
+                            Priority.HIGH, RepeatRule.NONE, "Chốt kịch bản demo và phân công trình bày",
+                            Arrays.asList("đồ-án", "nhóm"), null),
+                    makeSeed("Demo & Thuyết trình Bài tập lớn Android", Category.WORK, currentDate, 9, 0, 90, false,
+                            Priority.HIGH, RepeatRule.NONE, "Kiểm tra máy chiếu, cáp và APK cài sẵn trên máy",
+                            Arrays.asList("bảo-vệ", "đồ-án"),
+                            Arrays.asList(
+                                    new Subtask(-1, -1, "Kiểm tra dữ liệu mẫu trên thiết bị thật", true),
+                                    new Subtask(-1, -1, "Trình bày Lịch, Nhắc nhở và Thống kê", false),
+                                    new Subtask(-1, -1, "Hỏi đáp cùng giảng viên", false))),
+                    makeSeed("Hoàn thiện báo cáo tổng kết", Category.WORK, currentDate, 14, 30, 90, false,
+                            Priority.MEDIUM, RepeatRule.NONE, "Bổ sung ảnh chụp màn hình bản cuối",
+                            Arrays.asList("báo-cáo", "đồ-án"), null),
+                    makeSeed("Thiền thư giãn 15 phút", Category.MENTAL_HEALTH, currentDate, 19, 30, 15, false,
                             Priority.NONE, RepeatRule.DAILY, null, Collections.singletonList("thư-giãn"), null),
-                    makeSeed("Tập giãn cơ cổ vai gáy", Category.HEALTH, currentDate, -1, 1, false,
+                    makeSeed("Tập giãn cơ cổ vai gáy", Category.HEALTH, currentDate, -1, 0, 30, false,
                             Priority.MEDIUM, RepeatRule.DAILY, null, Collections.singletonList("sức-khỏe"), null),
-                    makeSeed("Viết nhật ký cuối ngày", Category.MENTAL_HEALTH, currentDate, -1, 1, false,
+                    makeSeed("Viết nhật ký sau buổi bảo vệ", Category.MENTAL_HEALTH, currentDate, -1, 0, 30, false,
                             Priority.NONE, RepeatRule.NONE, null, null,
-                            Arrays.asList(new Subtask("Ghi 3 điều tích cực"), new Subtask("Lên kế hoạch ngày mai"))),
-                    makeSeed("Dọn dẹp góc học tập", Category.OTHERS, currentDate, -1, 1, true,
+                            Arrays.asList(
+                                    new Subtask("Ghi lại góp ý của giảng viên"),
+                                    new Subtask("Tổng kết bài học kinh nghiệm"))),
+                    makeSeed("Dọn dẹp góc học tập", Category.OTHERS, currentDate, -1, 0, 30, true,
                             Priority.LOW, RepeatRule.NONE, null, null, null),
-                    makeSeed("Mua đồ dùng cá nhân", Category.OTHERS, currentDate, -1, 1, false,
-                            Priority.NONE, RepeatRule.NONE, "Kem đánh răng, sổ tay, bút bi", null, null),
-                    makeSeed("Ôn tập kiến thức SQLite", Category.WORK, currentDate, -1, 1, false,
-                            Priority.HIGH, RepeatRule.NONE, null, Collections.singletonList("ôn-thi"), null),
-                    makeSeed("Khám sức khỏe định kỳ", Category.HEALTH, tomorrow, 8, 2, false,
+                    makeSeed("Mua đồ dùng cá nhân", Category.OTHERS, currentDate, -1, 0, 60, false,
+                            Priority.NONE, RepeatRule.NONE, "Sổ tay, bút bi, kẹp tài liệu", null, null),
+                    makeSeed("Khám sức khỏe định kỳ", Category.HEALTH, tomorrow, 8, 30, 90, false,
                             Priority.HIGH, RepeatRule.NONE, "Mang theo thẻ BHYT", Collections.singletonList("sức-khỏe"), null),
-                    makeSeed("Thuyết trình bài tập lớn", Category.WORK, plus2, 10, 2, false,
-                            Priority.HIGH, RepeatRule.NONE, "Kiểm tra máy chiếu và APK cài sẵn",
-                            Arrays.asList("bảo-vệ", "đồ-án"), null),
-                    makeSeed("Gặp gỡ bạn bè cuối tuần", Category.MENTAL_HEALTH, plus4, 18, 2, false,
+                    makeSeed("Nộp bản báo cáo hoàn chỉnh", Category.WORK, plus2, 10, 0, 60, false,
+                            Priority.HIGH, RepeatRule.NONE, "Cập nhật theo góp ý sau buổi demo",
+                            Arrays.asList("báo-cáo", "đồ-án"), null),
+                    makeSeed("Gặp gỡ nhóm ăn mừng", Category.MENTAL_HEALTH, plus4, 18, 30, 120, false,
                             Priority.LOW, RepeatRule.NONE, null, Collections.singletonList("cuối-tuần"), null),
-                    makeSeed("Thanh toán hóa đơn điện nước", Category.OTHERS, plus4, -1, 1, false,
-                            Priority.MEDIUM, RepeatRule.MONTHLY, null, Collections.singletonList("sinh-hoạt"), null)
+                    makeSeed("Thanh toán hóa đơn điện nước", Category.OTHERS, plus4, -1, 0, 60, false,
+                            Priority.MEDIUM, RepeatRule.MONTHLY, null, Collections.singletonList("sinh-hoạt"), null),
+                    makeSeed("Tìm hiểu Jetpack Compose cho phiên bản v2", Category.WORK, null, -1, 0, 60, false,
+                            Priority.LOW, RepeatRule.NONE, "Lên ý tưởng nâng cấp giao diện sau môn học",
+                            Arrays.asList("ý-tưởng", "android"), null)
             };
             for (Task t : seeds) insertTaskInternal(db, t);
             return null;
         });
     }
 
-    private static Task makeSeed(String title, Category category, String date, int startHour, int duration,
-                                 boolean completed, Priority priority, RepeatRule repeat, String notes,
-                                 List<String> tags, List<Subtask> subtasks) {
-        Task t = new Task(-1, title, category, date, startHour, duration, completed);
+    private static Task makeSeed(String title, Category category, String date, int startHour, int startMinute,
+                                 int durationMinutes, boolean completed, Priority priority, RepeatRule repeat,
+                                 String notes, List<String> tags, List<Subtask> subtasks) {
+        Task t = new Task(-1, title, category, date, startHour, 1, completed);
+        if (startHour >= 0) t.setStartMinute(startMinute);
+        t.setDurationMinutes(durationMinutes);
         t.setPriority(priority);
         t.setRepeatRule(repeat);
         if (notes != null) t.setNotes(notes);

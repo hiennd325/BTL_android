@@ -245,7 +245,7 @@ public class DatabaseHelperInstrumentedTest {
         dbHelper.seedSampleDataIfEmpty(date);
 
         List<Task> firstSeed = dbHelper.getTasks(null, null, null);
-        assertEquals(16, firstSeed.size());
+        assertEquals(20, firstSeed.size());
 
         Map<Category, Integer> todayCounts = dbHelper.getCategoryCounts(date);
         assertEquals(Integer.valueOf(3), todayCounts.get(Category.WORK));
@@ -254,12 +254,12 @@ public class DatabaseHelperInstrumentedTest {
         assertEquals(Integer.valueOf(2), todayCounts.get(Category.OTHERS));
 
         assertEquals(1, dbHelper.getOverdueTasks(date, null, null, null).size());
-        assertEquals(13, dbHelper.getUpcomingOrSearchTasks(date, null, false, null).size());
+        assertEquals(14, dbHelper.getUpcomingOrSearchTasks(date, null, false, null).size());
 
         // Second call must not duplicate rows
         dbHelper.seedSampleDataIfEmpty(date);
         List<Task> secondSeed = dbHelper.getTasks(null, null, null);
-        assertEquals(16, secondSeed.size());
+        assertEquals(20, secondSeed.size());
     }
 
     @Test
